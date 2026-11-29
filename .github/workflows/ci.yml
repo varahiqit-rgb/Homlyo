@@ -1,0 +1,85 @@
+# HOMLYO continuous integration.
+# Runs on every push / pull request. Uses only throw-away CI values - no real
+# credentials are needed or used (payments use the mock provider, e-mail the
+# in-memory backend, and Razorpay HTTP calls are stubbed in the tests).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-sqlite:
+    name: Backend (SQLite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DJANGO_SECRET_KEY: ci-only-not-secret-${{ github.run_id }}
+      MEDIA_ROOT: /tmp/homlyo-media
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test
+
+  backend-postgres:
+    name: Backend (PostgreSQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: homlyo
+          POSTGRES_PASSWORD: homlyo-ci
+          POSTGRES_DB: homlyo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U homlyo"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-only-not-secret-${{ github.run_id }}
+      DATABASE_URL: postgres://homlyo:homlyo-ci@localhost:5432/homlyo
+      DB_SSLMODE: disable
+      MEDIA_ROOT: /tmp/homlyo-media
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python manage.py migrate --noinput
+      - run: python manage.py test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

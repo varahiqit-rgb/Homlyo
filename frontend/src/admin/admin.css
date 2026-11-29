@@ -1,0 +1,379 @@
+/* ==========================================================================
+   HOMLYO Admin Dashboard
+   Builds on the shared design system (tokens.css, global.css, app.css:
+   .ap-shell / .ap-side / .ap-card / .ap-table / .hm-btn / .hm-input ...).
+   Loaded only with the lazily-imported admin bundle.
+   ========================================================================== */
+
+/* ---------- shell variant ---------- */
+.adm-shell .ap-side {
+  background: linear-gradient(180deg, #0b1222 0%, var(--hm-navy) 100%);
+}
+.adm-brand__tag {
+  margin-left: auto;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--hm-radius-pill);
+  background: rgba(37, 99, 235, 0.25);
+  color: var(--hm-primary-200);
+}
+.adm-topbar__role {
+  font-size: var(--hm-fs-xs);
+  font-weight: 600;
+  color: var(--hm-primary-dark);
+  background: var(--hm-primary-light);
+  border: 1px solid var(--hm-primary-200);
+  border-radius: var(--hm-radius-pill);
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+}
+
+/* Grid cards may shrink below their table's natural width; the table then
+   scrolls inside .ap-table-wrap instead of widening the page on mobile. */
+.adm-shell .ap-grid > * {
+  min-width: 0;
+}
+
+/* ---------- toolbar / filters ---------- */
+.adm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+.adm-toolbar .hm-input,
+.adm-toolbar .hm-select {
+  width: auto;
+  min-width: 150px;
+  flex: 0 1 auto;
+}
+.adm-toolbar .adm-search {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+.adm-toolbar__spacer {
+  flex: 1;
+}
+
+/* ---------- tables ---------- */
+.adm-table td.adm-num,
+.adm-table th.adm-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.adm-table tr.is-clickable {
+  cursor: pointer;
+}
+.adm-table tr.is-clickable:focus-visible td {
+  outline: 2px solid var(--hm-primary);
+  outline-offset: -2px;
+}
+.adm-cell-main {
+  font-weight: 600;
+  color: var(--hm-navy);
+}
+.adm-cell-sub {
+  display: block;
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+  margin-top: 2px;
+}
+.adm-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+/* ---------- pagination ---------- */
+.adm-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+  flex-wrap: wrap;
+}
+.adm-pager__btns {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ---------- drawer (record detail) ---------- */
+.adm-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+}
+.adm-drawer {
+  background: var(--hm-surface);
+  width: min(560px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  box-shadow: var(--hm-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+.adm-drawer__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--hm-border);
+  position: sticky;
+  top: 0;
+  background: var(--hm-surface);
+  z-index: 1;
+}
+.adm-drawer__head h2 {
+  margin: 0;
+  font-size: var(--hm-fs-lg);
+}
+.adm-drawer__head p {
+  margin: 0.2rem 0 0;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+.adm-drawer__close {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  padding: 0.35rem;
+  border-radius: var(--hm-radius-sm);
+  color: var(--hm-text-muted);
+}
+.adm-drawer__close:hover {
+  background: var(--hm-bg-alt);
+}
+.adm-drawer__body {
+  padding: 1.25rem 1.5rem 2rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.adm-section-title {
+  margin: 0 0 0.6rem;
+  font-size: var(--hm-fs-sm);
+  font-weight: 700;
+  color: var(--hm-navy);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* key/value grid */
+.adm-kv {
+  display: grid;
+  grid-template-columns: minmax(120px, 38%) 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  font-size: var(--hm-fs-sm);
+}
+.adm-kv dt {
+  color: var(--hm-text-muted);
+}
+.adm-kv dd {
+  margin: 0;
+  color: var(--hm-navy);
+  word-break: break-word;
+}
+
+.adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.adm-note {
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+  margin: 0.4rem 0 0;
+}
+
+/* ---------- tabs ---------- */
+.adm-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--hm-border);
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+.adm-tab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.65rem 0.95rem;
+  font-weight: 600;
+  color: var(--hm-text-muted);
+  white-space: nowrap;
+}
+.adm-tab.is-active {
+  color: var(--hm-primary-dark);
+  border-bottom-color: var(--hm-primary);
+}
+.adm-tab__count {
+  margin-left: 0.4rem;
+  font-size: var(--hm-fs-xs);
+  background: var(--hm-bg-alt);
+  border-radius: var(--hm-radius-pill);
+  padding: 0.05rem 0.45rem;
+}
+
+/* ---------- stats / charts ---------- */
+.adm-stat-sub {
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+  margin-top: 0.25rem;
+}
+.adm-bars {
+  display: grid;
+  gap: 0.55rem;
+}
+.adm-bar {
+  display: grid;
+  grid-template-columns: minmax(90px, 32%) 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: var(--hm-fs-sm);
+}
+.adm-bar__track {
+  height: 8px;
+  background: var(--hm-bg-alt);
+  border-radius: var(--hm-radius-pill);
+  overflow: hidden;
+}
+.adm-bar__fill {
+  height: 100%;
+  background: var(--hm-primary);
+  border-radius: var(--hm-radius-pill);
+}
+.adm-bar__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--hm-navy);
+  font-weight: 600;
+}
+
+.adm-chart__readout {
+  min-height: 1.6rem;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+.adm-chart__readout strong {
+  color: var(--hm-navy);
+  font-size: var(--hm-fs-lg);
+  margin-right: 0.35rem;
+}
+.adm-spark {
+  display: flex;
+  align-items: stretch;
+  gap: 2px; /* surface gap between adjacent bars */
+  height: 180px;
+  padding-top: 0.5rem;
+  border-bottom: 1px solid var(--hm-border); /* recessive baseline */
+}
+/* Full-height hit target; the visible mark is the inner fill. */
+.adm-spark__col {
+  flex: 1;
+  min-width: 2px;
+  display: flex;
+  align-items: flex-end;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 4px 4px 0 0;
+}
+.adm-spark__col:hover,
+.adm-spark__col.is-active {
+  background: var(--hm-bg-alt);
+}
+.adm-spark__col:focus-visible {
+  outline: 2px solid var(--hm-primary);
+  outline-offset: 1px;
+}
+.adm-spark__fill {
+  display: block;
+  width: 100%;
+  background: var(--hm-primary);
+  border-radius: 4px 4px 0 0; /* rounded data-end, anchored to baseline */
+}
+.adm-spark__col.is-active .adm-spark__fill {
+  background: var(--hm-primary-darker);
+}
+.adm-spark__axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+  margin-top: 0.4rem;
+}
+
+.adm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--hm-fs-sm);
+}
+.adm-check.is-yes {
+  color: var(--hm-success);
+}
+.adm-check.is-no {
+  color: var(--hm-text-subtle);
+}
+
+@media (max-width: 720px) {
+  .adm-toolbar .hm-input,
+  .adm-toolbar .hm-select {
+    flex: 1 1 140px;
+  }
+  .adm-kv {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+  .adm-kv dd {
+    margin-bottom: 0.5rem;
+  }
+  .adm-bar {
+    grid-template-columns: 1fr auto;
+  }
+  .adm-bar__track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .adm-table .adm-hide-sm {
+    display: none;
+  }
+}
+
+/* ---------- extra status colours for admin-only values ---------- */
+.ap-badge--captured,
+.ap-badge--processed,
+.ap-badge--closed,
+.ap-badge--yes {
+  background: var(--hm-success-bg);
+  color: #15803d;
+}
+.ap-badge--new,
+.ap-badge--created,
+.ap-badge--authorized,
+.ap-badge--requested,
+.ap-badge--contacted {
+  background: var(--hm-warning-bg);
+  color: #b45309;
+}
+.ap-badge--cancelled,
+.ap-badge--inactive,
+.ap-badge--refund_failed,
+.ap-badge--payment_failed {
+  background: var(--hm-danger-bg);
+  color: #b91c1c;
+}
+.ap-badge--admin,
+.ap-badge--superuser {
+  background: var(--hm-primary-light);
+  color: var(--hm-primary-darker);
+}

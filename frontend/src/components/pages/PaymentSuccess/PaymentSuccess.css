@@ -1,0 +1,100 @@
+/* Payment result — tokens from styles/tokens.css */
+
+.ps-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--hm-bg);
+}
+.ps-card {
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-xl);
+  box-shadow: var(--hm-shadow-lg);
+  padding: clamp(2rem, 6vw, 3.25rem);
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
+  animation: hm-slide-up 0.4s var(--hm-ease) both;
+}
+.ps-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 1.25rem;
+}
+.ps-icon--ok {
+  background: var(--hm-success-bg);
+  color: var(--hm-success);
+}
+.ps-icon--warn {
+  background: var(--hm-warning-bg);
+  color: var(--hm-warning);
+}
+.ps-icon--wait {
+  background: var(--hm-primary-light);
+  color: var(--hm-primary);
+}
+.ps-label {
+  display: inline-block;
+  font-size: var(--hm-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hm-success);
+  margin-bottom: 0.5rem;
+}
+.ps-label--warn {
+  color: var(--hm-warning);
+}
+.ps-card h1 {
+  font-size: var(--hm-fs-2xl);
+  margin: 0 0 0.5rem;
+}
+.ps-card p {
+  color: var(--hm-text-muted);
+  margin: 0 0 1.5rem;
+}
+.ps-details {
+  text-align: left;
+  background: var(--hm-bg);
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius);
+  padding: 1rem 1.25rem;
+  margin: 0 0 1.5rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.ps-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--hm-fs-sm);
+}
+.ps-details dt {
+  color: var(--hm-text-muted);
+}
+.ps-details dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--hm-navy);
+  text-align: right;
+  word-break: break-word;
+}
+.ps-paid {
+  color: var(--hm-success) !important;
+}
+.ps-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 460px) {
+  .ps-actions .hm-btn {
+    width: 100%;
+  }
+}

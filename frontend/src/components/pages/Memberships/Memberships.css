@@ -1,0 +1,105 @@
+/* Memberships — plan comparison cards. Tokens from styles/app.css */
+
+.mem-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+
+.mem-card {
+  position: relative;
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-lg);
+  padding: 1.75rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--hm-shadow-xs);
+  transition: transform var(--hm-dur) var(--hm-ease), box-shadow var(--hm-dur) var(--hm-ease);
+}
+.mem-card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--hm-shadow-md);
+}
+.mem-card--active {
+  border-color: var(--hm-primary);
+  box-shadow: 0 0 0 3px var(--hm-primary-light);
+}
+.mem-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--hm-primary);
+  color: #fff;
+  font-size: var(--hm-fs-xs);
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--hm-radius-pill);
+}
+.mem-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--hm-radius);
+  background: var(--hm-primary-light);
+  color: var(--hm-primary);
+  display: grid;
+  place-items: center;
+  margin-bottom: 1rem;
+}
+.mem-card h3 {
+  font-size: var(--hm-fs-xl);
+  margin: 0 0 0.35rem;
+}
+.mem-desc {
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+  margin: 0 0 0.75rem;
+}
+.mem-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.mem-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--hm-fs-xs);
+  font-weight: 600;
+  color: var(--hm-primary);
+  background: var(--hm-primary-light);
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--hm-radius-pill);
+}
+.mem-price {
+  font-size: var(--hm-fs-2xl);
+  font-weight: 800;
+  color: var(--hm-navy);
+}
+.mem-price span {
+  font-size: var(--hm-fs-sm);
+  font-weight: 500;
+  color: var(--hm-text-muted);
+}
+.mem-features {
+  list-style: none;
+  margin: 1rem 0 1.5rem;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--hm-bg-alt);
+  display: grid;
+  gap: 0.6rem;
+  flex: 1;
+}
+.mem-features li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-navy-800);
+}
+.mem-features svg {
+  color: var(--hm-success);
+  flex-shrink: 0;
+}

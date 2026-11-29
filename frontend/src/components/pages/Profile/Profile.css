@@ -1,0 +1,50 @@
+/* Profile — tokens from styles/app.css */
+
+.pf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .pf-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pf-hero {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.pf-hero strong {
+  color: var(--hm-navy);
+  font-size: var(--hm-fs-lg);
+}
+.pf-muted {
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+.pf-grid .hm-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.pf-phone {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pf-phone .hm-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.pf-subform {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pf-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}

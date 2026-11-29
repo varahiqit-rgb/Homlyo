@@ -1,0 +1,78 @@
+/* Inspections — tokens from styles/app.css */
+
+.in-tabs {
+  display: inline-flex;
+  background: var(--hm-bg-alt);
+  border-radius: var(--hm-radius-pill);
+  padding: 3px;
+}
+.in-tabs button {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+  padding: 0.5rem 1rem;
+  border-radius: var(--hm-radius-pill);
+  cursor: pointer;
+}
+.in-tabs button.is-active {
+  background: #fff;
+  color: var(--hm-primary);
+  box-shadow: var(--hm-shadow-xs);
+}
+.in-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.in-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius);
+  background: var(--hm-surface);
+}
+.in-date {
+  width: 56px;
+  text-align: center;
+  flex-shrink: 0;
+  background: var(--hm-primary-light);
+  border-radius: var(--hm-radius-sm);
+  padding: 0.5rem 0;
+  color: var(--hm-primary-dark);
+}
+.in-date strong {
+  display: block;
+  font-size: var(--hm-fs-lg);
+  line-height: 1;
+}
+.in-date span {
+  font-size: var(--hm-fs-xs);
+  text-transform: uppercase;
+}
+.in-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.in-body > strong {
+  color: var(--hm-navy);
+  font-size: var(--hm-fs-sm);
+}
+.in-body > span {
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-xs);
+}
+.in-exec {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.in-notes {
+  color: var(--hm-text-subtle) !important;
+  font-style: italic;
+}

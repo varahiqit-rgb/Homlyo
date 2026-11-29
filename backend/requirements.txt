@@ -1,0 +1,29 @@
+# HOMLYO / SecureMyProperty - backend dependencies
+# Python 3.12 (saved as UTF-8; pip cannot read UTF-16 requirement files)
+
+asgiref==3.12.1
+Django==6.1
+djangorestframework==3.18.0
+djangorestframework-simplejwt==5.5.1
+PyJWT==2.13.0
+django-cors-headers==4.9.0
+python-dotenv==1.2.2
+pillow==12.3.0
+sqlparse==0.5.5
+tzdata==2026.3
+
+# International phone validation / E.164 normalisation (accounts/phone.py).
+# Google libphonenumber metadata - same data as libphonenumber-js on the frontend.
+phonenumbers==9.0.19
+
+# PostgreSQL driver (used in production; harmless to keep installed).
+psycopg==3.3.4
+psycopg-binary==3.3.4
+
+# SMS (Twilio) and exchange rates need NO extra package either: both talk to
+# their REST APIs with the standard library.
+# Razorpay needs NO extra package: payments/providers/razorpay.py talks to
+# the Razorpay REST API with the standard library.
+#
+# Production-only extras (WSGI server, Redis cache client, Argon2 hashing)
+# live in requirements-prod.txt.

@@ -1,0 +1,94 @@
+# =========================
+# Python
+# =========================
+
+__pycache__/
+*.py[cod]
+
+# =========================
+# Virtual Environment
+# =========================
+
+.venv/
+venv/
+env/
+
+# =========================
+# Django Database
+# =========================
+
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3.*
+
+# =========================
+# Environment Variables
+# =========================
+
+.env
+.env.*
+!.env.example
+
+# =========================
+# Django Generated Files
+# =========================
+
+staticfiles/
+media/
+
+# =========================
+# Logs
+# =========================
+
+logs/
+*.log
+
+# =========================
+# React / Node
+# =========================
+
+node_modules/
+frontend/node_modules/
+
+# React build files
+dist/
+build/
+
+# =========================
+# Frontend Environment
+# =========================
+
+frontend/.env
+frontend/.env.*
+# The template contains no real values and must stay in git.
+!frontend/.env.example
+
+# =========================
+# VS Code
+# =========================
+
+.vscode/
+
+# =========================
+# Operating System
+# =========================
+
+.DS_Store
+Thumbs.db
+
+# =========================
+# Deployment artefacts (never commit)
+# =========================
+
+# Archives, encrypted data, passphrases, database dumps
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gpg
+*.dump
+*passphrase*
+*PASSPHRASE*
+homlyo-backups/
+homlyo-deployment-package-*/

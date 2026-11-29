@@ -1,0 +1,61 @@
+/* Order review — tokens from styles/app.css */
+
+.or-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .or-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.or-row {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+}
+.or-row__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--hm-primary-light);
+  color: var(--hm-primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.or-row strong {
+  display: block;
+  color: var(--hm-navy);
+}
+.or-muted {
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+.or-summary {
+  position: sticky;
+  top: 88px;
+}
+.or-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--hm-fs-sm);
+  padding: 0.4rem 0;
+}
+.or-line strong {
+  color: var(--hm-navy);
+}
+.or-divider {
+  height: 1px;
+  background: var(--hm-border);
+  margin: 0.6rem 0;
+}
+.or-total {
+  font-size: var(--hm-fs-base);
+}
+.or-total strong {
+  font-size: var(--hm-fs-xl);
+}

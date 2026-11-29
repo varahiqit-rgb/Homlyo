@@ -1,0 +1,78 @@
+/* Property details — grid + tokens from styles/app.css */
+
+.pd-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 940px) {
+  .pd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pd-media {
+  border-radius: var(--hm-radius-lg);
+  overflow: hidden;
+  background: var(--hm-bg-alt);
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--hm-border);
+}
+.pd-media picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pd-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pd-media__ph {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  color: var(--hm-text-subtle);
+}
+.pd-titlerow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.pd-titlerow h1 {
+  font-size: var(--hm-fs-xl);
+  margin: 0;
+}
+.pd-loc {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--hm-text-muted);
+  margin: 0.5rem 0 0;
+  font-size: var(--hm-fs-sm);
+}
+.pd-price {
+  font-size: var(--hm-fs-2xl);
+  font-weight: 800;
+  color: var(--hm-primary-dark);
+  margin-top: 0.5rem;
+}
+.pd-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hm-bg-alt);
+}
+.pd-specs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--hm-navy);
+  font-size: var(--hm-fs-sm);
+  font-weight: 600;
+}

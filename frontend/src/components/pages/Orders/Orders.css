@@ -1,0 +1,24 @@
+/* Orders — tabs; table + modal come from styles/app.css + SecurityPlans.css */
+
+.or-tabs {
+  display: inline-flex;
+  background: var(--hm-bg-alt);
+  border-radius: var(--hm-radius-pill);
+  padding: 3px;
+}
+.or-tabs button {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+  padding: 0.5rem 1rem;
+  border-radius: var(--hm-radius-pill);
+  cursor: pointer;
+}
+.or-tabs button.is-active {
+  background: #fff;
+  color: var(--hm-primary);
+  box-shadow: var(--hm-shadow-xs);
+}

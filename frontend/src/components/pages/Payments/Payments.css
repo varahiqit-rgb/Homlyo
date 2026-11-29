@@ -1,0 +1,7 @@
+/* Payments history — table comes from styles/app.css */
+
+.pm-reason {
+  color: var(--hm-danger);
+  font-size: var(--hm-fs-xs);
+  margin-top: 2px;
+}

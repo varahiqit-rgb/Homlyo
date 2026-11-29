@@ -1,0 +1,25 @@
+/* Fonts (allowed CDN) */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+
+/* Design system */
+@import "./styles/tokens.css";
+@import "./styles/global.css";
+@import "./styles/animations.css";
+@import "./styles/app.css";
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+button {
+  cursor: pointer;
+}

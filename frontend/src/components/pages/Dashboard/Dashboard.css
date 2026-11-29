@@ -1,0 +1,100 @@
+/* Dashboard-specific tweaks. Layout + cards come from styles/app.css. */
+
+.ap-content .ap-card + .ap-card {
+  margin-top: 24px;
+}
+
+/* 4 stat cards: 4-up desktop, 2-up tablet, 1-up mobile */
+.dash-stats-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 1100px) {
+  .dash-stats-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 520px) {
+  .dash-stats-4 { grid-template-columns: 1fr; }
+}
+
+/* ---- module sections: visually distinct, one design language ---- */
+.dash-mod {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-lg);
+  background: var(--hm-surface);
+  border-left: 4px solid var(--hm-border-strong);
+  animation: dash-mod-in var(--hm-dur) var(--hm-ease) both;
+}
+.dash-mod--properties { border-left-color: var(--hm-primary); }
+.dash-mod--verification { border-left-color: #7c3aed; }
+.dash-mod--secure { border-left-color: var(--hm-success); }
+
+@keyframes dash-mod-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-mod { animation: none; }
+}
+
+.dash-mod__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.dash-mod__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--hm-radius);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+.dash-mod--properties .dash-mod__icon { background: var(--hm-primary); }
+.dash-mod--verification .dash-mod__icon { background: #7c3aed; }
+.dash-mod--secure .dash-mod__icon { background: var(--hm-success); }
+
+.dash-mod__head h2 {
+  margin: 0;
+  font-size: var(--hm-fs-lg);
+  color: var(--hm-navy);
+}
+.dash-mod__head p {
+  margin: 2px 0 0;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+.dash-mod__cta {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dash-veri {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .dash-veri { grid-template-columns: 1fr; }
+}
+.dash-veri .ap-card {
+  margin-top: 0;
+}
+.dash-track {
+  margin-top: 0 !important;
+}
+
+.dash-spent {
+  margin: 12px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+}

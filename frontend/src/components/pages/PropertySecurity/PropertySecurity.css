@@ -1,0 +1,122 @@
+/* Secure Property module — tokens from styles/app.css */
+
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.sp-card {
+  margin-top: 0 !important;
+  border-left: 4px solid var(--hm-border-strong);
+  animation: sp-in var(--hm-dur) var(--hm-ease) both;
+}
+.sp-card--active { border-left-color: var(--hm-success); }
+.sp-card--payment_pending,
+.sp-card--assessment,
+.sp-card--plan_selection { border-left-color: var(--hm-warning); }
+.sp-card--not_protected { border-left-color: var(--hm-border-strong); }
+.sp-card--expired { border-left-color: var(--hm-danger); }
+
+@keyframes sp-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-card { animation: none; }
+}
+
+.sp-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sp-card__head strong {
+  color: var(--hm-navy);
+  font-size: var(--hm-fs-base);
+}
+.sp-muted {
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+
+.sp-dl {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.sp-dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--hm-fs-sm);
+}
+.sp-dl dt {
+  color: var(--hm-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sp-dl dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--hm-navy);
+  text-align: right;
+}
+
+.sp-note {
+  margin: 12px 0 0;
+  padding: 0.7rem 0.8rem;
+  background: var(--hm-bg);
+  border-radius: var(--hm-radius-sm);
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+.sp-hint {
+  margin: 12px 0 0;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* plans strip */
+.sp-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.sp-plan {
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-sm);
+  padding: 14px;
+}
+.sp-plan__name {
+  font-weight: 700;
+  color: var(--hm-navy);
+}
+.sp-plan__price {
+  color: var(--hm-primary);
+  font-weight: 700;
+  margin: 4px 0 8px;
+}
+.sp-plan__price span {
+  color: var(--hm-text-subtle);
+  font-weight: 500;
+  font-size: var(--hm-fs-xs);
+}
+.sp-plan__feats {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+  display: grid;
+  gap: 3px;
+}

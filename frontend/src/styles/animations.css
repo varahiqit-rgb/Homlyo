@@ -1,0 +1,88 @@
+/* ==========================================================================
+   HOMLYO — Animations & scroll-reveal
+   Converted from the reference `slide-up` entrance + staggered delays.
+   Everything is disabled under prefers-reduced-motion.
+   ========================================================================== */
+
+@keyframes hm-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Entrance on mount (hero) */
+.hm-slide-up {
+  animation: hm-slide-up var(--hm-dur-slow) var(--hm-ease) forwards;
+  opacity: 0;
+  transform: translateY(40px);
+}
+.hm-delay-1 {
+  animation-delay: 0.15s;
+}
+.hm-delay-2 {
+  animation-delay: 0.3s;
+}
+.hm-delay-3 {
+  animation-delay: 0.45s;
+}
+
+/* Scroll reveal — element starts hidden, `.is-visible` is added by the
+   IntersectionObserver hook. */
+.hm-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s var(--hm-ease), transform 0.7s var(--hm-ease);
+  will-change: opacity, transform;
+}
+.hm-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+.hm-reveal-2 {
+  transition-delay: 0.1s;
+}
+.hm-reveal-3 {
+  transition-delay: 0.2s;
+}
+.hm-reveal-4 {
+  transition-delay: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-slide-up,
+  .hm-delay-1,
+  .hm-delay-2,
+  .hm-delay-3 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .hm-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}

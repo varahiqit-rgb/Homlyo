@@ -1,0 +1,54 @@
+/* Notifications — tokens from styles/app.css */
+
+.nf-tabs {
+  display: inline-flex;
+  background: var(--hm-bg-alt);
+  border-radius: var(--hm-radius-pill);
+  padding: 3px;
+}
+.nf-tabs button {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+  padding: 0.5rem 1rem;
+  border-radius: var(--hm-radius-pill);
+  cursor: pointer;
+}
+.nf-tabs button.is-active {
+  background: #fff;
+  color: var(--hm-primary);
+  box-shadow: var(--hm-shadow-xs);
+}
+.nf-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--hm-bg-alt);
+  padding: 0.85rem 0.5rem;
+  cursor: pointer;
+  font: inherit;
+  position: relative;
+}
+.nf-row:hover {
+  background: var(--hm-bg);
+}
+.nf-row.is-unread {
+  background: var(--hm-primary-light);
+}
+.nf-row.is-unread:hover {
+  background: #e4edff;
+}
+.nf-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hm-primary);
+  flex-shrink: 0;
+}

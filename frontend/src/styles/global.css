@@ -1,0 +1,289 @@
+/* ==========================================================================
+   HOMLYO — Global base + shared primitives
+   Small, dependency-free replacements for the handful of Bootstrap
+   utilities/grid classes the reference used.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--hm-font);
+  color: var(--hm-text);
+  background: var(--hm-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.6;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--hm-primary);
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.2;
+  color: var(--hm-navy);
+  margin: 0 0 0.5em;
+  font-weight: 700;
+}
+
+:focus-visible {
+  outline: 3px solid var(--hm-primary-200);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Layout ------------------------------------------------------------------ */
+.hm-container {
+  width: 100%;
+  max-width: var(--hm-container);
+  margin-inline: auto;
+  padding-inline: clamp(16px, 4vw, 32px);
+}
+
+.hm-section {
+  padding-block: clamp(3rem, 8vw, 6rem);
+}
+
+.hm-section-head {
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto clamp(2rem, 5vw, 3.5rem);
+}
+.hm-section-head h2 {
+  font-size: var(--hm-fs-3xl);
+}
+.hm-section-head p {
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-lg);
+  margin: 0;
+}
+.hm-eyebrow {
+  display: inline-block;
+  font-size: var(--hm-fs-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--hm-primary);
+  margin-bottom: 0.75rem;
+}
+
+/* Buttons -------------------------------------------------------------------- */
+.hm-btn {
+  --btn-bg: var(--hm-primary);
+  --btn-fg: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.6rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--hm-fs-base);
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-bg);
+  border-radius: var(--hm-radius-pill);
+  cursor: pointer;
+  transition: transform var(--hm-dur) var(--hm-ease),
+    box-shadow var(--hm-dur) var(--hm-ease), background var(--hm-dur) var(--hm-ease);
+  text-align: center;
+}
+.hm-btn:hover:not(:disabled) {
+  background: var(--hm-primary-dark);
+  border-color: var(--hm-primary-dark);
+  transform: translateY(-2px);
+  box-shadow: var(--hm-shadow-primary);
+}
+.hm-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+.hm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.hm-btn--lg {
+  padding: 1rem 2rem;
+  font-size: var(--hm-fs-lg);
+}
+.hm-btn--block {
+  width: 100%;
+}
+.hm-btn--ghost {
+  --btn-bg: transparent;
+  --btn-fg: var(--hm-primary);
+  border-color: var(--hm-border-strong);
+}
+.hm-btn--ghost:hover:not(:disabled) {
+  --btn-bg: var(--hm-primary-light);
+  border-color: var(--hm-primary);
+  box-shadow: none;
+  color: var(--hm-primary-dark);
+}
+.hm-btn--white {
+  --btn-bg: #fff;
+  --btn-fg: var(--hm-primary-dark);
+  border-color: #fff;
+}
+.hm-btn--danger {
+  --btn-bg: var(--hm-danger);
+  --btn-fg: #fff;
+  border-color: var(--hm-danger);
+}
+.hm-btn--danger:hover:not(:disabled) {
+  --btn-bg: #b91c1c;
+  border-color: #b91c1c;
+}
+.hm-btn--success {
+  --btn-bg: var(--hm-success);
+  --btn-fg: #fff;
+  border-color: var(--hm-success);
+}
+.hm-btn--success:hover:not(:disabled) {
+  --btn-bg: #15803d;
+  border-color: #15803d;
+}
+.hm-btn--white:hover:not(:disabled) {
+  --btn-bg: #f1f5ff;
+  border-color: #f1f5ff;
+  box-shadow: var(--hm-shadow-lg);
+}
+
+/* Cards / surfaces --------------------------------------------------------- */
+.hm-card {
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-lg);
+  box-shadow: var(--hm-shadow-sm);
+}
+
+/* Forms ----------------------------------------------------------------------- */
+.hm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.hm-label {
+  font-weight: 600;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-navy-800);
+}
+.hm-input,
+.hm-select,
+.hm-textarea {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  font: inherit;
+  color: var(--hm-text);
+  background: var(--hm-bg-alt);
+  border: 1px solid transparent;
+  border-radius: var(--hm-radius-sm);
+  transition: border-color var(--hm-dur), background var(--hm-dur),
+    box-shadow var(--hm-dur);
+}
+.hm-input:focus,
+.hm-select:focus,
+.hm-textarea:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--hm-primary);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+.hm-input[aria-invalid="true"],
+.hm-select[aria-invalid="true"] {
+  border-color: var(--hm-danger);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+}
+.hm-error-text {
+  color: var(--hm-danger);
+  font-size: var(--hm-fs-sm);
+}
+
+/* Spinner ----------------------------------------------------------------------- */
+.hm-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  animation: hm-spin 0.7s linear infinite;
+}
+
+/* Alerts ----------------------------------------------------------------------- */
+.hm-alert {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border-radius: var(--hm-radius-sm);
+  font-size: var(--hm-fs-sm);
+  border: 1px solid transparent;
+}
+.hm-alert--success {
+  background: var(--hm-success-bg);
+  border-color: var(--hm-success-border);
+  color: #14532d;
+}
+.hm-alert--error {
+  background: var(--hm-danger-bg);
+  border-color: var(--hm-danger-border);
+  color: #7f1d1d;
+}
+.hm-alert--info {
+  background: var(--hm-info-bg);
+  border-color: var(--hm-primary-200);
+  color: var(--hm-primary-darker);
+}
+.hm-alert--warning {
+  background: var(--hm-warning-bg);
+  border-color: var(--hm-warning-border);
+  color: #713f12;
+}
+
+/* Price: canonical INR + optional indicative conversion */
+.hm-price {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.hm-price__fx {
+  font-size: var(--hm-fs-xs);
+  font-weight: 500;
+  color: var(--hm-text-muted);
+}
+
+.hm-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hm-appt__local {
+  color: var(--hm-text-muted);
+  font-size: 0.92em;
+}

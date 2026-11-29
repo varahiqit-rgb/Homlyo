@@ -1,0 +1,17 @@
+# HOMLYO - extra packages for a production (Linux) server.
+# Install with:  pip install -r requirements-prod.txt
+# Versions are intentionally left as minimum bounds; pin them when the
+# hosting environment is chosen (see DEPLOYMENT.md).
+
+-r requirements.txt
+
+# WSGI application server (Linux/macOS only - does not run on Windows).
+gunicorn>=23.0
+
+# Client for CACHE_URL=redis://... (shared throttling / lockout counters
+# across several worker processes).
+redis>=5.0
+
+# Stronger password hashing; settings.py switches to Argon2 automatically
+# when this package is importable.
+argon2-cffi>=23.1

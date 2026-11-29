@@ -1,0 +1,28 @@
+{% autoescape off %}{{ brand_name }} - Secure. Verify. Discover.
+==================================================
+
+{{ title }}
+
+{% if greeting %}{{ greeting }}
+
+{% endif %}{% if intro %}{{ intro }}
+
+{% endif %}{% for line in body_lines %}{{ line }}
+
+{% endfor %}{% if code %}{{ code_label|default:"Your code" }}: {{ code }}
+{% if code_expiry %}(Expires in {{ code_expiry }})
+{% endif %}
+{% endif %}{% if facts %}{% for label, value in facts %}- {{ label }}: {{ value }}
+{% endfor %}
+{% endif %}{% if cta_url and cta_label %}{{ cta_label }}:
+{{ cta_url }}
+
+{% endif %}{% if outro %}{{ outro }}
+
+{% endif %}{% if security_note %}SECURITY NOTICE: {{ security_note }}
+
+{% endif %}--
+This is an automated message from {{ brand_name }}.
+Need help? Contact {{ support_address }}
+(c) {{ year }} {{ brand_name }}. All rights reserved.
+{% endautoescape %}
