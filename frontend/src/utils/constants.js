@@ -10,7 +10,7 @@
 // development server.
 export const API_BASE_URL =
   (import.meta.env && import.meta.env.VITE_API_BASE_URL) ??
-  "http://127.0.0.1:8000";
+  "https://api.homlyo.com";
 
 // True only during `vite dev` / test. Used to gate noisy console output.
 export const IS_DEV = Boolean(import.meta.env && import.meta.env.DEV);
