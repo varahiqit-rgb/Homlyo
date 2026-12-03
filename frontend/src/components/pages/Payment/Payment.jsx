@@ -8,6 +8,8 @@ import {
   cancelPayment,
   verifyPayment,
   getPaymentConfig,
+  arePaymentsDisabled,
+  PAYMENTS_UNAVAILABLE_MESSAGE,
 } from "../../../api/paymentApi";
 import { isSandboxSession, openRazorpayCheckout } from "../../../api/gatewayCheckout";
 import { useAuth } from "../../../auth/AuthContext";
@@ -40,7 +42,8 @@ const Payment = ({ navigateTo }) => {
   const [property, setProperty] = useState(null);
   const [session, setSession] = useState(null); // initiate() response
 
-  const [phase, setPhase] = useState("loading"); // loading | ready | processing | success | failed | error
+  // loading | ready | processing | success | failed | error | disabled
+  const [phase, setPhase] = useState("loading");
   const [error, setError] = useState("");
   const [action, setAction] = useState(null); // which button is busy
 
@@ -63,12 +66,21 @@ const Payment = ({ navigateTo }) => {
         return;
       }
 
-      getPaymentConfig().then(setConfig).catch(() => {});
-      const latest = await getPaymentOrder(stored.order_id);
+      // Known before any pay button is shown: with payments switched off
+      // there is no sandbox or gateway checkout at all.
+      const [cfg, latest] = await Promise.all([
+        getPaymentConfig().catch(() => null),
+        getPaymentOrder(stored.order_id),
+      ]);
+      setConfig(cfg);
       setOrder(latest);
 
       if (latest.payment_status === "paid") {
         setPhase("success");
+        return;
+      }
+      if (arePaymentsDisabled(cfg)) {
+        setPhase("disabled");
         return;
       }
 
@@ -225,6 +237,28 @@ const Payment = ({ navigateTo }) => {
           <button className="hm-btn" onClick={() => navigateTo("security-plans")}>
             Back to security plans
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "disabled") {
+    return (
+      <div className="pay-page">
+        <div className="pay-card pay-state">
+          <h2>{PAYMENTS_UNAVAILABLE_MESSAGE}</h2>
+          <p>
+            Online payments are switched off for now, so this order can't be paid yet.
+            Nothing has been charged. Please try again later.
+          </p>
+          <div className="pay-actions">
+            <button className="hm-btn" onClick={() => navigateTo("orders")}>
+              My orders
+            </button>
+            <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("security-plans")}>
+              Back to security plans
+            </button>
+          </div>
         </div>
       </div>
     );

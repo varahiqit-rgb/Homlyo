@@ -15,6 +15,8 @@ import {
   parseJSON,
 } from "../../../utils/storage";
 import { asList, formatINR } from "../../../utils/format";
+import usePaymentsDisabled from "../../../hooks/usePaymentsDisabled";
+import PaymentsUnavailableNotice from "../Payment/PaymentsUnavailableNotice";
 
 const inr = formatINR;
 
@@ -48,6 +50,8 @@ function SecurityPlans({ navigateTo }) {
   const [selectedProperty, setSelectedProperty] = useState("");
   const [creating, setCreating] = useState(false);
   const [modalError, setModalError] = useState("");
+  // Payments switched off on the server: plans stay browsable, ordering is off.
+  const paymentsDisabled = usePaymentsDisabled();
 
   const preselected = parseJSON(safeSessionGet("homlyo_selected_property"));
 
@@ -123,6 +127,8 @@ function SecurityPlans({ navigateTo }) {
         }
       />
 
+      {paymentsDisabled && <PaymentsUnavailableNotice style={{ marginBottom: 20 }} />}
+
       {status === "loading" ? (
         <CardSkeletonGrid count={3} />
       ) : status === "error" ? (
@@ -156,8 +162,9 @@ function SecurityPlans({ navigateTo }) {
               <button
                 className={`hm-btn hm-btn--block${i === 1 ? "" : " hm-btn--ghost"}`}
                 onClick={() => openPicker(plan)}
+                disabled={paymentsDisabled}
               >
-                Choose plan <ArrowRight size={16} />
+                {paymentsDisabled ? "Payments unavailable" : <>Choose plan <ArrowRight size={16} /></>}
               </button>
             </article>
           ))}

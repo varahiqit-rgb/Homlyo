@@ -763,8 +763,12 @@ MEMBERSHIP_REMINDER_SCHEDULER = env_bool("MEMBERSHIP_REMINDER_SCHEDULER", not IS
 PAYMENTS = {
     # "mock"     -> built-in sandbox, no real money (development / tests)
     # "razorpay" -> Razorpay REST API (needs RAZORPAY_* keys below)
-    "PROVIDER": env("PAYMENT_PROVIDER", "mock").lower(),
-    "MODE": env("PAYMENT_MODE", "test").lower(),
+    # "disabled" -> payments switched off: no credentials needed; every
+    #               payment operation answers 503 "Payments are temporarily
+    #               unavailable." (PAYMENT_MODE is then reported as
+    #               "disabled"). Allowed in production.
+    "PROVIDER": env("PAYMENT_PROVIDER", "mock").strip().lower(),
+    "MODE": env("PAYMENT_MODE", "test").strip().lower(),
     "CURRENCY": env("PAYMENT_CURRENCY", "INR"),
     # Mock provider (development / automated tests).
     "MOCK_SECRET": env("PAYMENT_MOCK_SECRET", "homlyo-dev-mock-secret"),
@@ -773,6 +777,22 @@ PAYMENTS = {
     "RAZORPAY_KEY_SECRET": env("RAZORPAY_KEY_SECRET", ""),
     "RAZORPAY_WEBHOOK_SECRET": env("RAZORPAY_WEBHOOK_SECRET", ""),
 }
+
+_PAYMENT_PROVIDERS = ("mock", "razorpay", "disabled")
+if PAYMENTS["PROVIDER"] not in _PAYMENT_PROVIDERS:
+    raise RuntimeError(
+        f"Unknown PAYMENT_PROVIDER={PAYMENTS['PROVIDER']!r}: use one of "
+        f"{', '.join(_PAYMENT_PROVIDERS)}."
+    )
+if PAYMENTS["PROVIDER"] == "disabled":
+    # Nothing to configure; the mode always reads "disabled".
+    PAYMENTS["MODE"] = "disabled"
+elif PAYMENTS["MODE"] == "disabled":
+    # A provider that can move money must not be labelled "disabled".
+    raise RuntimeError(
+        "PAYMENT_MODE=disabled requires PAYMENT_PROVIDER=disabled "
+        f"(got PAYMENT_PROVIDER={PAYMENTS['PROVIDER']!r})."
+    )
 
 # The mock provider lets any signed-in user complete a payment for free and
 # its webhook secret defaults to a public value - it must never run in

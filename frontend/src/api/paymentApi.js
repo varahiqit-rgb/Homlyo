@@ -69,4 +69,14 @@ export const getPaymentStatusLabel = (status) => {
 };
 
 // Active provider / mode for the checkout UI (public values only).
+// With payments switched off the server answers
+//   { provider: "disabled", enabled: false, mode: "disabled", currency: "INR" }
 export const getPaymentConfig = async () => apiGet("/api/payments/config/");
+
+export const PAYMENTS_UNAVAILABLE_MESSAGE = "Payments are temporarily unavailable.";
+
+// True only when the server SAYS payments are off. An unknown config (not
+// loaded / request failed) is not treated as disabled - the server still
+// refuses every payment call with 503 if they are.
+export const arePaymentsDisabled = (config) =>
+  Boolean(config) && (config.enabled === false || config.provider === "disabled");

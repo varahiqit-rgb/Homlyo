@@ -113,6 +113,11 @@ class SecurityOrderListCreateView(generics.ListCreateAPIView):
         )
 
     def create(self, request, *args, **kwargs):
+        from payments.factory import ensure_payments_enabled
+
+        # An order only exists to be paid: with payments switched off none
+        # is created (503), so no "awaiting payment" orders or e-mails pile up.
+        ensure_payments_enabled()
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         order = serializer.save()

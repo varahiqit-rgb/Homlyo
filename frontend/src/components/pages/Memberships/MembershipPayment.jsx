@@ -10,7 +10,11 @@ import {
 import { isSandboxSession, openRazorpayCheckout } from "../../../api/gatewayCheckout";
 import { useAuth } from "../../../auth/AuthContext";
 import PaymentModeBanner from "../Payment/PaymentModeBanner";
-import { getPaymentConfig } from "../../../api/paymentApi";
+import {
+  arePaymentsDisabled,
+  getPaymentConfig,
+  PAYMENTS_UNAVAILABLE_MESSAGE,
+} from "../../../api/paymentApi";
 import { safeSessionGet, safeSessionSet, safeSessionRemove, parseJSON } from "../../../utils/storage";
 import { IconCheckCircle, IconArrowRight } from "../../home/icons";
 
@@ -27,7 +31,8 @@ const MembershipPayment = ({ navigateTo }) => {
   const [session, setSession] = useState(null);
   const [notice, setNotice] = useState("");
   const [config, setConfig] = useState(null); // active provider (public values)
-  const [phase, setPhase] = useState("loading"); // loading | ready | processing | success | failed | error
+  // loading | ready | processing | success | failed | error | disabled
+  const [phase, setPhase] = useState("loading");
   const [error, setError] = useState("");
   const [action, setAction] = useState(null);
 
@@ -48,9 +53,18 @@ const MembershipPayment = ({ navigateTo }) => {
         setPhase("error");
         return;
       }
-      getPaymentConfig().then(setConfig).catch(() => {});
-      const latest = await getMembershipCheckout(stored.checkout_id);
+      // Known before any pay button is shown: with payments switched off
+      // there is no sandbox or gateway checkout at all.
+      const [cfg, latest] = await Promise.all([
+        getPaymentConfig().catch(() => null),
+        getMembershipCheckout(stored.checkout_id),
+      ]);
+      setConfig(cfg);
       setCheckout(latest);
+      if (latest.status !== "paid" && arePaymentsDisabled(cfg)) {
+        setPhase("disabled");
+        return;
+      }
       if (latest.status !== "paid") {
         try {
           setSession(await initiateMembershipPayment(latest.checkout_id));
@@ -154,6 +168,23 @@ const MembershipPayment = ({ navigateTo }) => {
         <div className="pay-card pay-state">
           <h2>Checkout unavailable</h2>
           <p>{error}</p>
+          <button className="hm-btn" onClick={() => navigateTo("memberships")}>
+            Back to memberships
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "disabled") {
+    return (
+      <div className="pay-page">
+        <div className="pay-card pay-state">
+          <h2>{PAYMENTS_UNAVAILABLE_MESSAGE}</h2>
+          <p>
+            Online payments are switched off for now, so this membership can't be paid yet.
+            Nothing has been charged. Please try again later.
+          </p>
           <button className="hm-btn" onClick={() => navigateTo("memberships")}>
             Back to memberships
           </button>

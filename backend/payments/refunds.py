@@ -37,7 +37,7 @@ from rest_framework.exceptions import ValidationError
 from accounts.security import log_security_event
 from emails import events as email_events
 
-from .factory import get_provider
+from .factory import ensure_payments_enabled, get_provider
 from .models import PaymentRefund, PaymentTransaction
 from .providers.base import PaymentProviderError
 
@@ -120,6 +120,8 @@ def _mark_refund_failed_on_payable(target, kind):
 
 def refund_payable(target, *, requested_by=None, reason="", amount=None,
                    idempotency_key=None, request=None):
+    # Payments off: no refund can be requested or sent to a gateway (503).
+    ensure_payments_enabled()
     kind = _kind(target)
     key = (idempotency_key or "").strip()[:100] or f"auto:{uuid.uuid4().hex}"
     key = f"refund:{key}"

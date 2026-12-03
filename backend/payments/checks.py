@@ -27,6 +27,13 @@ def check_integrations(app_configs, **kwargs):
                 "PAYMENT_MOCK_SECRET uses the public development default.",
                 id="homlyo.W002",
             ))
+    elif provider == "disabled":
+        issues.append(Warning(
+            "PAYMENT_PROVIDER is 'disabled': payments are switched off and every "
+            "payment request answers 503.",
+            hint="Set PAYMENT_PROVIDER=razorpay with RAZORPAY_* keys to take payments.",
+            id="homlyo.W008",
+        ))
     elif provider == "razorpay":
         missing = [k for k in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET")
                    if not payments.get(k)]

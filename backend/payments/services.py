@@ -20,6 +20,10 @@ Public API (``target`` is a SecurityOrder or a MembershipCheckout):
     cancel_payment(order, request=None)          (security orders)
     refund_payment(target, ...)                  (full refund - see payments/refunds.py)
     handle_webhook(request)                      -> dict
+
+With PAYMENT_PROVIDER=disabled every operation above except cancel_payment
+raises ``payments.exceptions.PaymentsUnavailable`` (HTTP 503) before any
+database write or provider call.
 """
 
 from __future__ import annotations
@@ -38,7 +42,7 @@ from rest_framework.exceptions import APIException, PermissionDenied, Validation
 from accounts.security import log_security_event
 from emails import events as email_events
 
-from .factory import get_provider, provider_is_mock
+from .factory import ensure_payments_enabled, get_provider, provider_is_mock
 from .models import PaymentTransaction, WebhookEvent
 from .providers.base import PaymentProviderError, WebhookVerificationError
 
@@ -237,6 +241,7 @@ def _txns(payable):
 # ----------------------------------------------------------------------
 
 def initiate_payment(target, *, request=None):
+    ensure_payments_enabled()
     provider = get_provider()
     cls = type(_payable(target))
 
@@ -318,6 +323,7 @@ def verify_and_capture(target, *, provider_payment_id, signature, request=None):
     happens inside the atomic block and the exception is raised *after* it
     commits.
     """
+    ensure_payments_enabled()
     provider = get_provider()
     cls = type(_payable(target))
 
@@ -435,6 +441,7 @@ def sandbox_pay(target, *, request=None, simulate="success"):
     the server-side mock gateway, so this exercises exactly the same
     verification code as a live payment.
     """
+    ensure_payments_enabled()
     if not provider_is_mock():
         raise ValidationError(
             "This endpoint is only available with the sandbox payment provider. "
@@ -514,6 +521,9 @@ FAILURE_EVENTS = {"payment.failed", "payment_failed"}
 
 
 def handle_webhook(request):
+    # Payments off: never verify, record or reconcile a webhook - the event
+    # is refused (503) before the body is even parsed.
+    ensure_payments_enabled()
     provider = get_provider()
     body = request.body or b""
 

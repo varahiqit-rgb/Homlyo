@@ -15,6 +15,8 @@ import {
 import { safeSessionSet } from "../../../utils/storage";
 import { SERVICE_NAMES, FREE_LISTING_LIMIT } from "../../../constants/serviceNames";
 import { asList, formatINR } from "../../../utils/format";
+import usePaymentsDisabled from "../../../hooks/usePaymentsDisabled";
+import PaymentsUnavailableNotice from "../Payment/PaymentsUnavailableNotice";
 
 const inr = formatINR;
 
@@ -51,6 +53,8 @@ function Memberships({ navigateTo }) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [selecting, setSelecting] = useState(null);
+  // Payments switched off on the server: plans stay browsable, checkout is off.
+  const paymentsDisabled = usePaymentsDisabled();
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -127,6 +131,8 @@ function Memberships({ navigateTo }) {
         </div>
       )}
 
+      {paymentsDisabled && <PaymentsUnavailableNotice style={{ marginBottom: 20 }} />}
+
       {error && (
         <div className="hm-alert hm-alert--error" style={{ marginBottom: 20 }} role="alert">
           {error}
@@ -174,9 +180,11 @@ function Memberships({ navigateTo }) {
                 <button
                   className={`hm-btn hm-btn--block${active ? " hm-btn--ghost" : ""}`}
                   onClick={() => selectPlan(plan)}
-                  disabled={selecting === plan.id}
+                  disabled={paymentsDisabled || selecting === plan.id}
                 >
-                  {selecting === plan.id ? (
+                  {paymentsDisabled ? (
+                    "Payments unavailable"
+                  ) : selecting === plan.id ? (
                     <><span className="hm-spinner" /> Starting checkout…</>
                   ) : active ? (
                     <>Renew plan <ArrowRight size={16} /></>

@@ -70,6 +70,11 @@ class MembershipCheckoutListCreateView(generics.ListCreateAPIView):
         return MembershipCheckoutSerializer
 
     def create(self, request, *args, **kwargs):
+        from payments.factory import ensure_payments_enabled
+
+        # A checkout only exists to be paid: none is created (503) while
+        # payments are switched off.
+        ensure_payments_enabled()
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         plan = serializer.context["plan"]

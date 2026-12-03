@@ -37,7 +37,10 @@ class PaymentConfigView(APIView):
 
     Public values only (provider name, mode, currency, publishable key id);
     lets the checkout pages choose between the sandbox buttons and the live
-    gateway window before any order is initiated.
+    gateway window before any order is initiated. ``enabled`` is false when
+    payments are switched off (PAYMENT_PROVIDER=disabled), e.g.
+    ``{"provider": "disabled", "enabled": false, "mode": "disabled",
+    "currency": "INR"}``.
     """
 
     permission_classes = [IsAuthenticated]
@@ -45,13 +48,15 @@ class PaymentConfigView(APIView):
     def get(self, request):
         from django.conf import settings
 
-        from .factory import get_provider
+        from .factory import get_provider, payments_enabled
 
         provider = get_provider()
+        enabled = payments_enabled()
         return Response({
             **provider.public_config(),
             "provider": provider.name,
-            "mode": settings.PAYMENTS.get("MODE", "test"),
+            "enabled": enabled,
+            "mode": settings.PAYMENTS.get("MODE", "test") if enabled else "disabled",
             "currency": settings.PAYMENTS.get("CURRENCY", "INR"),
         })
 
