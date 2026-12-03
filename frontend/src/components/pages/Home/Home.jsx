@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import HomeNavbar from "../../home/HomeNavbar";
 import HeroSection from "../../home/HeroSection";
@@ -12,6 +12,7 @@ import FinalCta from "../../home/FinalCta";
 import HomeFooter from "../../home/HomeFooter";
 import LoginRequiredModal from "../../common/LoginRequiredModal";
 import useRequireAuth from "../../../hooks/useRequireAuth";
+import { clearPendingSearch } from "../../../utils/propertySearch";
 
 import "../../home/Home.css";
 
@@ -35,14 +36,35 @@ export default function Home({ navigateTo }) {
   const { requireAuth, isModalOpen, closeModal, continueToLogin, continueToRegister } =
     useRequireAuth(navigateTo);
 
+  // Set when the hero search opened the sign-in prompt, so the prompt can
+  // say the search is kept; other gated actions use the default wording.
+  const [pendingSearch, setPendingSearch] = useState("");
+
+  const requireAuthFor = (action, targetPage, payload) => {
+    setPendingSearch("");
+    requireAuth(action, targetPage, payload);
+  };
+
+  const onCloseModal = () => {
+    // Dismissed without signing in: forget the search so it can't turn up
+    // later as an unexplained filter on the Properties page.
+    if (pendingSearch) clearPendingSearch();
+    setPendingSearch("");
+    closeModal();
+  };
+
   return (
     <div className="hm-home">
       <HomeNavbar navigateTo={navigateTo} />
-      <main>
-        <HeroSection navigateTo={navigateTo} />
+      <main id="main-content" tabIndex={-1}>
+        <HeroSection
+          navigateTo={navigateTo}
+          requireAuth={requireAuth}
+          onGuestSearch={setPendingSearch}
+        />
         <TrustBar />
-        <ServicesSection navigateTo={navigateTo} requireAuth={requireAuth} />
-        <MarketplacePreviewSection navigateTo={navigateTo} requireAuth={requireAuth} />
+        <ServicesSection navigateTo={navigateTo} requireAuth={requireAuthFor} />
+        <MarketplacePreviewSection navigateTo={navigateTo} requireAuth={requireAuthFor} />
         <HowItWorksSection />
         <StatsSection />
         <EnquirySection />
@@ -52,9 +74,12 @@ export default function Home({ navigateTo }) {
 
       <LoginRequiredModal
         open={isModalOpen}
-        onClose={closeModal}
+        onClose={onCloseModal}
         onLogin={continueToLogin}
         onRegister={continueToRegister}
+        {...(pendingSearch && {
+          message: `Sign in or create a free account to see properties matching “${pendingSearch}”. Your search is kept and runs as soon as you're signed in.`,
+        })}
       />
     </div>
   );

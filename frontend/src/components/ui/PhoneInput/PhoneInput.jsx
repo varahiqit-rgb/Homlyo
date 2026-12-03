@@ -6,7 +6,11 @@
 // * Country picker: searchable listbox (name, ISO code or calling code),
 //   full keyboard support, flags loaded on demand.
 // * Formats as you type for the selected country (AsYouType).
-// * Pasting "+44 7400 123456" switches the country automatically.
+// * Typing or pasting "+44 7400 123456" switches the country (flag and
+//   calling code) as soon as the calling code is typed.
+// * The flag always follows the country the parent holds, which is the
+//   country reported in onChange - so the flag, the calling code and the
+//   submitted number can't drift apart.
 // * Calls onChange({ country, national, e164, valid }) - the form sends
 //   `e164` + `country`; the backend re-validates authoritatively.
 //
@@ -19,13 +23,37 @@ import { AsYouType, parsePhoneNumberFromString } from "libphonenumber-js/min";
 
 import {
   DEFAULT_COUNTRY,
+  countryForCallingCode,
   flagUrl,
   getCountryOptions,
   matchesQuery,
+  matchRank,
   suggestedCountries,
 } from "./countries";
 import { describePhone } from "../../../utils/phone";
 import "./PhoneInput.css";
+
+const isInternational = (raw) => /^\s*(\+|00)/.test(raw);
+// Leading whitespace only - a trailing space is the user typing "+65 ".
+const toPlus = (raw) => raw.replace(/^\s+/, "").replace(/^00/, "+");
+
+/**
+ * The country an international entry ("+65 9123…") belongs to, from as
+ * little as its calling code. Falls back to `current` when no calling code
+ * is recognisable yet ("+", "+6").
+ */
+const countryOfInternational = (raw, current) => {
+  const typer = new AsYouType();
+  typer.input(toPlus(raw));
+  return typer.getCountry() || countryForCallingCode(typer.getCallingCode(), current) || current;
+};
+
+/** The subscriber digits of an international entry, without its "+code". */
+const nationalDigitsOf = (raw) => {
+  const typer = new AsYouType();
+  typer.input(toPlus(raw));
+  return typer.getNationalNumber();
+};
 
 function Flag({ iso }) {
   const src = flagUrl(iso);
@@ -46,6 +74,8 @@ export default function PhoneInput({
   required = false,
   disabled = false,
   autoFocus = false,
+  // Optional; by default an Indian sample number or "Mobile number".
+  placeholder,
 }) {
   const uid = useId();
   const inputId = id || `phone-${uid}`;
@@ -53,6 +83,14 @@ export default function PhoneInput({
   const hintId = `${inputId}-hint`;
 
   const [country, setCountry] = useState(countryProp || DEFAULT_COUNTRY);
+  // Follow the parent's country. onChange may report a different country
+  // than the one picked (a +1 number that turns out to be Canadian), and a
+  // form may reset or load a saved country; the flag must show that one.
+  const [syncedProp, setSyncedProp] = useState(countryProp);
+  if (countryProp !== syncedProp) {
+    setSyncedProp(countryProp);
+    if (countryProp) setCountry(countryProp);
+  }
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -68,7 +106,8 @@ export default function PhoneInput({
 
   const options = useMemo(() => {
     const filtered = all.filter((c) => matchesQuery(c, query));
-    if (query) return filtered;
+    // Best match first (stable sort keeps the rest alphabetical).
+    if (query) return filtered.sort((a, b) => matchRank(a, query) - matchRank(b, query));
     const pinned = suggestedCountries()
       .map((iso) => all.find((c) => c.iso === iso))
       .filter(Boolean);
@@ -101,7 +140,15 @@ export default function PhoneInput({
     setCountry(iso);
     setOpen(false);
     setQuery("");
-    emit(iso, value);
+    // A number still carrying another country's "+code" would override the
+    // choice, so keep its digits and drop the code; national numbers are
+    // kept as typed.
+    let next = value;
+    if (isInternational(value)) {
+      const digits = nationalDigitsOf(value);
+      next = digits ? new AsYouType(iso).input(digits) : "";
+    }
+    emit(iso, next);
     numberRef.current?.focus();
   };
 
@@ -124,14 +171,22 @@ export default function PhoneInput({
   const onNumberChange = (e) => {
     let raw = e.target.value.replace(/[^\d+\-\s()]/g, "");
     let nextCountry = country;
-    // Pasted/typed international form -> adopt its country.
-    if (raw.startsWith("+") || raw.startsWith("00")) {
-      const parsed = parsePhoneNumberFromString(raw.replace(/^00/, "+"));
+    // Pasted/typed international form -> adopt its country. A complete
+    // number is shown in national form under its country; a partial one
+    // keeps its "+code" while the flag already shows that code's country.
+    if (isInternational(raw)) {
+      raw = toPlus(raw);
+      const parsed = parsePhoneNumberFromString(raw);
       if (parsed?.country) {
         nextCountry = parsed.country;
-        raw = parsed.formatNational();
-        setCountry(nextCountry);
+        // National form, leaving out the trunk "0" only where the country's
+        // own rules make it optional (India: "98765 43210", as typed by
+        // hand); countries that write it keep it (UK "07400 123456").
+        raw = parsed.format("NATIONAL", { nationalPrefix: false });
+      } else {
+        nextCountry = countryOfInternational(raw, country);
       }
+      if (nextCountry !== country) setCountry(nextCountry);
     }
     // Format while typing, but not while deleting (keeps the caret sane).
     const deleting = raw.length < value.length;
@@ -172,7 +227,7 @@ export default function PhoneInput({
           type="tel"
           inputMode="tel"
           autoComplete="tel-national"
-          placeholder={country === "IN" ? "98765 43210" : "Mobile number"}
+          placeholder={placeholder ?? (country === "IN" ? "98765 43210" : "Mobile number")}
           value={value}
           onChange={onNumberChange}
           required={required}

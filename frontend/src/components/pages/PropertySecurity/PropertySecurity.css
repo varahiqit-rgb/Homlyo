@@ -1,39 +1,43 @@
-/* Secure Property module — tokens from styles/app.css */
+/* Property Protection page - tokens from styles/app.css.
+   Card/grid classes are "protection-*" (not "sp-*"): SecurityPlans.css owns
+   .sp-card / .sp-grid, and both stylesheets stay loaded once both pages
+   have been visited, so shared names made each page restyle the other. */
 
-.sp-grid {
+.protection-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  /* min(): a 320px minimum cannot fit inside a 320px phone's padded content. */
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
-.sp-card {
+.protection-card {
   margin-top: 0 !important;
   border-left: 4px solid var(--hm-border-strong);
-  animation: sp-in var(--hm-dur) var(--hm-ease) both;
+  animation: protection-card-in var(--hm-dur) var(--hm-ease) both;
 }
-.sp-card--active { border-left-color: var(--hm-success); }
-.sp-card--payment_pending,
-.sp-card--assessment,
-.sp-card--plan_selection { border-left-color: var(--hm-warning); }
-.sp-card--not_protected { border-left-color: var(--hm-border-strong); }
-.sp-card--expired { border-left-color: var(--hm-danger); }
+.protection-card--active { border-left-color: var(--hm-success); }
+.protection-card--payment_pending,
+.protection-card--assessment,
+.protection-card--plan_selection { border-left-color: var(--hm-warning); }
+.protection-card--not_protected { border-left-color: var(--hm-border-strong); }
+.protection-card--expired { border-left-color: var(--hm-danger); }
 
-@keyframes sp-in {
+@keyframes protection-card-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sp-card { animation: none; }
+  .protection-card { animation: none; }
 }
 
-.sp-card__head {
+.protection-card__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
 }
-.sp-card__head strong {
+.protection-card__head strong {
   color: var(--hm-navy);
   font-size: var(--hm-fs-base);
 }

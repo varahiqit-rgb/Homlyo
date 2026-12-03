@@ -2,15 +2,23 @@
 // HOMLYO - shared frontend constants
 // ============================================================
 
-// Backend API base URL. Comes from the build-time environment
-// (frontend/.env -> VITE_API_BASE_URL). Never hardcode secrets here;
+// Backend API base URL. Comes from the build-time environment, per Vite mode:
+// frontend/.env.development (npm run dev -> http://127.0.0.1:8000) and
+// frontend/.env.production (npm run build -> https://api.homlyo.com). Never hardcode secrets here;
 // only VITE_* values are bundled into the client.
 // An explicitly EMPTY value means "same origin" (a web server that serves
-// the app and proxies /api/ to Django); unset falls back to the local
-// development server.
+// the app and proxies /api/ to Django); unset falls back to the production
+// API below. The frontend's Content-Security-Policy allows exactly this
+// origin (security-headers.js).
 export const API_BASE_URL =
   (import.meta.env && import.meta.env.VITE_API_BASE_URL) ??
   "https://api.homlyo.com";
+
+// Phone (SMS / WhatsApp) OTP verification at registration. Off while no real
+// SMS or WhatsApp provider is configured: the mobile number is still
+// required and saved, but only the e-mail code is asked for. Turn on
+// together with the backend's REGISTRATION_REQUIRE_PHONE_VERIFICATION=True.
+export const PHONE_OTP_VERIFICATION_ENABLED = false;
 
 // True only during `vite dev` / test. Used to gate noisy console output.
 export const IS_DEV = Boolean(import.meta.env && import.meta.env.DEV);
@@ -27,6 +35,8 @@ export const STORAGE_KEYS = {
   verificationEmail: "verification_email",
   // "email" | "phone" - which registration step the OTP screen should show.
   verificationStep: "verification_step",
+  // "sms" | "whatsapp" - how the user chose to receive the phone code.
+  verificationChannel: "verification_channel",
 };
 
 // Custom event dispatched on the window when the session becomes invalid

@@ -181,6 +181,12 @@
   font-weight: 700;
   color: var(--hm-navy);
   font-size: var(--hm-fs-lg);
+  /* Long page names shorten with an ellipsis instead of pushing the
+     account button off a small screen. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ap-topbar__spacer {
   flex: 1;
@@ -247,6 +253,20 @@
 @media (max-width: 640px) {
   .ap-topbar__user .ap-topbar__uinfo {
     display: none;
+  }
+}
+/* 320-400px phones: menu, title, search, notifications and account must
+   share one row without overflowing. */
+@media (max-width: 400px) {
+  .ap-topbar {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  .ap-topbar__title {
+    font-size: var(--hm-fs-base);
+  }
+  .ap-topbar__user {
+    padding-inline: 0.15rem;
   }
 }
 
@@ -454,6 +474,10 @@
 /* ---------------- Lists / activity ---------------- */
 .ap-list {
   display: grid;
+  /* One column that never grows past its container: an auto column would
+     size itself to a row's unwrapped title (nowrap + ellipsis) and push the
+     whole list sideways on phones and in narrow cards. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
 }
 .ap-listrow {

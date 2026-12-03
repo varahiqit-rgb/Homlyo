@@ -61,7 +61,9 @@ frontend/
 ├── package-lock.json       locked dependency tree
 ├── vite.config.js          Vite + Vitest configuration
 ├── .oxlintrc.json          oxlint rules (react, oxc plugins)
-├── .env.example            environment template
+├── .env.development        dev API URL (http://127.0.0.1:8000)
+├── .env.production         production API URL (https://api.homlyo.com)
+├── .env.example            notes on local overrides
 ├── public/                 static files copied as-is (favicon)
 └── src/
     ├── main.jsx            React entry point
@@ -153,18 +155,18 @@ The sidebar (`ui/AppShell.jsx`) shows back-office entries only when `/api/accoun
 
 ## Environment configuration
 
-```powershell
-Copy-Item .env.example .env      # PowerShell
-# cp .env.example .env           # Linux / macOS
-```
+The API URL is chosen per Vite mode by committed files (public URLs, no secrets):
 
-| Variable | Default | Meaning |
+| File | Used by | `VITE_API_BASE_URL` |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://127.0.0.1:8000` | Base URL of the Django API. An explicitly **empty** value means "same origin" (a web server that serves the app and proxies `/api/` to Django). |
+| `.env.development` | `npm run dev` | `http://127.0.0.1:8000` |
+| `.env.production` | `npm run build`, `npm run preview` | `https://api.homlyo.com` |
 
+- Machine-specific overrides go in git-ignored `.env.development.local` / `.env.production.local`. Real shell environment variables override all files (useful on a CI/deploy host).
+- Do **not** set `VITE_API_BASE_URL` in plain `.env`: Vite loads it in every mode.
+- `npm run build` **fails** if the production URL is localhost/127.x or not `https://` (`api-base-url.js`). An explicitly **empty** value means "same origin" (a web server that serves the app and proxies `/api/` to Django). If unset, the code falls back to `https://api.homlyo.com`, never localhost.
 - Only `VITE_*` variables are exposed, and they are **bundled into public JavaScript** — never put secrets (API keys, payment secret keys) in any frontend `.env` file.
 - The value is read when the dev server starts or when the bundle is built; restart `npm run dev` or rebuild after changing it.
-- For production builds use `.env.production`.
 - The backend must list the frontend origin in `CORS_ALLOWED_ORIGINS`.
 
 ## Testing and linting
@@ -184,9 +186,7 @@ Lint rules (`.oxlintrc.json`): `react/rules-of-hooks` (error) and `react/only-ex
 
 ```powershell
 npm ci
-# set the API URL for the build, e.g. in .env.production:
-#   VITE_API_BASE_URL=https://<api-domain>
-npm run build        # -> dist/
+npm run build        # -> dist/, API URL from .env.production
 npm run preview      # optional local check of dist/
 ```
 
@@ -203,8 +203,7 @@ Deploy the contents of `dist/` to any static host or CDN and configure:
 ```powershell
 cd frontend
 npm install
-Copy-Item .env.example .env
-npm run dev
+npm run dev          # API URL from .env.development (http://127.0.0.1:8000)
 ```
 
 **Every later run:** `npm run dev`, then open http://localhost:5173. The backend API must be running (default http://127.0.0.1:8000) — see [backend/README.md](../backend/README.md#backend-startup).

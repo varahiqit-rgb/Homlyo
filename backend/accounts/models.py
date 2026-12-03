@@ -2,6 +2,7 @@
 # HOMLYO ACCOUNTS MODELS
 # ============================================================
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.utils import timezone
@@ -71,9 +72,11 @@ class User(AbstractUser):
     # The two proofs are tracked independently; ``is_verified`` is the
     # account-level gate every sign-in and API check already relies on.
     #
-    # New registrations: is_verified becomes True only once BOTH the e-mail
-    # OTP and the phone (SMS) OTP have been confirmed (see
-    # accounts.verification.refresh_account_verification).
+    # New registrations: is_verified becomes True once the e-mail OTP is
+    # confirmed - plus the phone (SMS) OTP only when
+    # settings.REGISTRATION_REQUIRE_PHONE_VERIFICATION is on (see
+    # accounts.verification.refresh_account_verification). phone_verified is
+    # only ever set by a confirmed phone code.
     #
     # Accounts that were verified before phone OTP existed keep
     # is_verified=True (email_verified=True, phone_verified=False) so that
@@ -107,11 +110,15 @@ class User(AbstractUser):
 
     @property
     def pending_verifications(self):
-        """Which proofs are still missing, e.g. ["phone"]."""
+        """Which proofs are still missing before the account can be verified,
+        e.g. ["phone"]. The phone is only listed while
+        settings.REGISTRATION_REQUIRE_PHONE_VERIFICATION is on."""
         pending = []
         if not self.email_verified:
             pending.append("email")
-        if not self.phone_verified:
+        if not self.phone_verified and getattr(
+            settings, "REGISTRATION_REQUIRE_PHONE_VERIFICATION", False
+        ):
             pending.append("phone")
         return pending
 
@@ -173,17 +180,26 @@ class OTPVerification(models.Model):
 
     PURPOSE_REGISTER = "register"          # e-mail OTP at registration
     PURPOSE_EMAIL_CHANGE = "email_change"
-    PURPOSE_PHONE = "phone"                # SMS OTP: verify / change a number
+    PURPOSE_PHONE = "phone"                # SMS/WhatsApp OTP: verify / change a number
+    # Sign-in with a verified mobile number. A separate purpose, so a
+    # verification code can never sign anyone in (and vice versa).
+    PURPOSE_PHONE_LOGIN = "phone_login"
 
     PURPOSE_CHOICES = (
         (PURPOSE_REGISTER, "Registration"),
         (PURPOSE_EMAIL_CHANGE, "Email change"),
         (PURPOSE_PHONE, "Phone verification"),
+        (PURPOSE_PHONE_LOGIN, "Mobile sign-in"),
     )
+    # Purposes whose codes go to a phone (shared daily caps per number/user).
+    PHONE_PURPOSES = (PURPOSE_PHONE, PURPOSE_PHONE_LOGIN)
 
     CHANNEL_EMAIL = "email"
     CHANNEL_SMS = "sms"
-    CHANNEL_CHOICES = ((CHANNEL_EMAIL, "Email"), (CHANNEL_SMS, "SMS"))
+    CHANNEL_WHATSAPP = "whatsapp"
+    CHANNEL_CHOICES = (
+        (CHANNEL_EMAIL, "Email"), (CHANNEL_SMS, "SMS"), (CHANNEL_WHATSAPP, "WhatsApp"),
+    )
 
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="otp_verifications"
@@ -198,7 +214,7 @@ class OTPVerification(models.Model):
     # For PURPOSE_EMAIL_CHANGE: the new address the code was sent to. It only
     # becomes the account e-mail once this code is confirmed.
     target_email = models.EmailField(blank=True)
-    # For PURPOSE_PHONE: the E.164 number the SMS was sent to. It only
+    # For phone purposes: the E.164 number the SMS/WhatsApp code was sent to. It only
     # becomes (or is confirmed as) the account number once this code is
     # confirmed. Also used for the per-number daily SMS cap.
     target_phone = models.CharField(max_length=20, blank=True)

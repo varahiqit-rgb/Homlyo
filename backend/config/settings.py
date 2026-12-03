@@ -619,9 +619,22 @@ PASSWORD_RESET_TTL_SECONDS = env_int("PASSWORD_RESET_TTL_SECONDS", 900)
 # ============================================================
 # SMS (phone-number verification OTP)
 #
-# Registration needs an e-mail OTP AND an SMS OTP. The SMS code is only
-# sent after the e-mail address is confirmed, so every SMS costs an
-# attacker a working inbox (limits SMS-pumping / toll fraud).
+# REGISTRATION_REQUIRE_PHONE_VERIFICATION decides whether a new account
+# needs a phone (SMS/WhatsApp) OTP as well as the e-mail OTP before it can
+# sign in.
+#   False (default) - the e-mail OTP alone completes registration. The
+#                     mobile number is still required and stored, but stays
+#                     phone_verified=False until a real code is confirmed.
+#                     Use this while no real SMS/WhatsApp provider is set up.
+#   True            - e-mail OTP AND phone OTP are both required. The SMS
+#                     code is only sent after the e-mail address is
+#                     confirmed, so every SMS costs an attacker a working
+#                     inbox (limits SMS-pumping / toll fraud). Turn on only
+#                     with a working SMS_PROVIDER, together with the
+#                     frontend's PHONE_OTP_VERIFICATION_ENABLED flag.
+REGISTRATION_REQUIRE_PHONE_VERIFICATION = env_bool(
+    "REGISTRATION_REQUIRE_PHONE_VERIFICATION", False
+)
 #
 # SMS_PROVIDER:
 #   console  - development: the SMS is written to the server log, marked
@@ -661,6 +674,41 @@ SMS_MAX_PER_USER_PER_DAY = env_int("SMS_MAX_PER_USER_PER_DAY", 8)
 # Blank allow-list = every country libphonenumber knows.
 SMS_ALLOWED_COUNTRIES = [c.upper() for c in env_list("SMS_ALLOWED_COUNTRIES")]
 SMS_BLOCKED_COUNTRIES = [c.upper() for c in env_list("SMS_BLOCKED_COUNTRIES")]
+
+
+# ============================================================
+# WHATSAPP (phone OTP by WhatsApp - Meta WhatsApp Cloud API)
+#
+# Independent of SMS: Twilio credentials never enable WhatsApp, and SMS and
+# e-mail keep working when WhatsApp is off. Off by default; with
+# WHATSAPP_ENABLED=True but missing credentials WhatsApp reports itself
+# unavailable (users are told to use SMS) instead of pretending to send.
+#
+# WHATSAPP_PROVIDER: meta (default) | console (development only: the code is
+# printed in the runserver terminal, marked NOT DELIVERED). Tests use locmem.
+# The access token stays on the server; the frontend only learns whether
+# WhatsApp is available (GET /api/accounts/otp-channels/).
+# ============================================================
+
+WHATSAPP = {
+    "ENABLED": True if RUNNING_TESTS else env_bool("WHATSAPP_ENABLED", False),
+    "PROVIDER": ("locmem" if RUNNING_TESTS else env("WHATSAPP_PROVIDER", "meta")).lower(),
+    "ACCESS_TOKEN": env("WHATSAPP_ACCESS_TOKEN", ""),
+    "PHONE_NUMBER_ID": env("WHATSAPP_PHONE_NUMBER_ID", ""),
+    "BUSINESS_ACCOUNT_ID": env("WHATSAPP_BUSINESS_ACCOUNT_ID", ""),
+    "API_VERSION": env("WHATSAPP_API_VERSION", "") or "v21.0",
+    "OTP_TEMPLATE_NAME": env("WHATSAPP_OTP_TEMPLATE_NAME", ""),
+    "OTP_TEMPLATE_LANGUAGE": env("WHATSAPP_OTP_TEMPLATE_LANGUAGE", "") or "en_US",
+    # Authentication templates normally have a "Copy code" button that takes
+    # the code as a parameter; set False for a template without one.
+    "OTP_TEMPLATE_HAS_BUTTON": env_bool("WHATSAPP_OTP_TEMPLATE_HAS_BUTTON", True),
+}
+
+if IS_PRODUCTION and WHATSAPP["ENABLED"] and WHATSAPP["PROVIDER"] in ("console", "locmem"):
+    raise RuntimeError(
+        "WHATSAPP_PROVIDER=console only logs codes and must not be used with "
+        "DJANGO_ENV=production. Use WHATSAPP_PROVIDER=meta or WHATSAPP_ENABLED=False."
+    )
 
 
 # ============================================================

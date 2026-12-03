@@ -4,7 +4,7 @@ import { IconArrowRight } from "./icons";
 const LINKS = [
   { id: "home", label: "Home" },
   { id: "services", label: "Services" },
-  { id: "how", label: "How it works" },
+  { id: "how", label: "How It Works" },
   { id: "enquiry", label: "Contact" },
 ];
 
@@ -88,7 +88,7 @@ export default function HomeNavbar({ navigateTo }) {
                 navigateTo("login");
               }}
             >
-              Sign in
+              Sign In
             </button>
           </li>
           <li className="hm-nav__cta">
@@ -100,7 +100,7 @@ export default function HomeNavbar({ navigateTo }) {
                 navigateTo("register");
               }}
             >
-              Get started <IconArrowRight width={16} height={16} />
+              Get Started <IconArrowRight width={16} height={16} />
             </button>
           </li>
         </ul>

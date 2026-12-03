@@ -39,9 +39,14 @@ frontend/node_modules/
 dist/
 build/
 
-# Environment files
-frontend/.env
-frontend/.env.*
+# Environment files (local, never committed)
+.env
+.env.*
+!.env.example
+# Per-mode public API URLs (no secrets) are committed; *.local stays ignored.
+!.env.development
+!.env.production
+.env*.local
 
 # ============================================================
 # IDE

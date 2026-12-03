@@ -1,0 +1,30 @@
+# HOMLYO - public pages may be indexed; signed-in app pages are private
+# (they require an account and show nothing to a crawler).
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /properties
+Disallow: /property-details
+Disallow: /add-property
+Disallow: /edit-property
+Disallow: /saved-properties
+Disallow: /verification
+Disallow: /inspections
+Disallow: /security
+Disallow: /security-plans
+Disallow: /order-review
+Disallow: /orders
+Disallow: /payments
+Disallow: /payment
+Disallow: /payment-success
+Disallow: /memberships
+Disallow: /membership-payment
+Disallow: /notifications
+Disallow: /staff-visits
+Disallow: /verify-otp
+Disallow: /reset-password
+Disallow: /forgot-password
+# A "Sitemap:" line with the absolute sitemap URL is added to the built
+# robots.txt when VITE_SITE_URL is set (see vite.config.js).

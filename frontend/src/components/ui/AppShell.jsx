@@ -184,7 +184,7 @@ export default function AppShell({ active, navigateTo, title, children }) {
           </button>
         </header>
 
-        <main className="ap-content">{children}</main>
+        <main className="ap-content" id="main-content" tabIndex={-1}>{children}</main>
       </div>
     </div>
   );

@@ -360,7 +360,7 @@ EXCHANGE_RATE_PROVIDER=disabled   # disabled | static | openexchangerates
 
 Other groups: JWT lifetimes and signing key, HTTPS/HSTS overrides, proxy settings (`USE_X_FORWARDED_PROTO`, `TRUSTED_PROXY_COUNT`), upload limits and `MEDIA_ROOT`, OTP/lockout tunables, throttle rates, background jobs (`MEMBERSHIP_REMINDER_SCHEDULER`) and SMS abuse limits. See [backend/README.md](backend/README.md#environment-configuration) for the complete list.
 
-**Frontend (`frontend/.env`)** — only `VITE_API_BASE_URL` (default `http://127.0.0.1:8000`). Everything in a `VITE_*` variable is bundled into public JavaScript: **never put secrets there**.
+**Frontend** — `VITE_API_BASE_URL` comes from `frontend/.env.development` (`npm run dev` → `http://127.0.0.1:8000`) or `frontend/.env.production` (`npm run build` → `https://api.homlyo.com`); a production build with a localhost URL fails. Everything in a `VITE_*` variable is bundled into public JavaScript: **never put secrets there**.
 
 `.env` files, `db.sqlite3`, `media/` and `logs/` are excluded by `.gitignore`.
 
@@ -403,7 +403,7 @@ On Linux/macOS use `python3 -m venv venv`, `source venv/bin/activate` and `cp .e
 ```powershell
 cd frontend
 npm install
-Copy-Item .env.example .env      # VITE_API_BASE_URL=http://127.0.0.1:8000
+# no .env needed: .env.development points the dev server at http://127.0.0.1:8000
 ```
 
 More detail: [frontend/README.md](frontend/README.md).
@@ -550,7 +550,39 @@ Upload `dist/` and configure the static host with:
 - **SPA fallback:** unknown paths return `index.html` (the app uses paths such as `/dashboard` and `/reset-password?token=…`).
 - **Caching:** `assets/*` long-lived and immutable (hashed names); `index.html` `no-cache`.
 - **Compression:** gzip and/or brotli.
-- **Security headers:** a Content-Security-Policy that allows `https://checkout.razorpay.com` (script) and `https://api.razorpay.com` (frames/connect) when Razorpay is used, plus `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and HSTS. Start with `Content-Security-Policy-Report-Only`.
+- **Security headers:** see [Frontend security headers](#frontend-security-headers) below.
+
+#### Frontend security headers
+
+The repository contains **no production hosting configuration**, so these headers are **not deployed by the code** - they must be configured on whatever serves `frontend/dist/`. They are defined once in `frontend/security-headers.js`; `vite preview` already serves them (local check: `npm run build && npm run preview`, then inspect the response headers).
+
+Print the exact values for your build (the API origin comes from `VITE_API_BASE_URL` in `frontend/.env.production`):
+
+```bash
+cd frontend
+npm run security-headers            # HTTPS production values
+```
+
+For `VITE_API_BASE_URL=https://api.homlyo.com` this prints:
+
+```text
+Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-rddH/8V5i9NCd3TRQN8IogYrbBejj8H/oCwx0jgnSGA=' https://checkout.razorpay.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: https://api.homlyo.com; connect-src 'self' https://api.homlyo.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), usb=(), browsing-topics=(), payment=(self "https://api.razorpay.com")
+X-Frame-Options: DENY
+Cross-Origin-Opener-Policy: same-origin-allow-popups
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+```
+
+With the app and API on **one domain** (empty `VITE_API_BASE_URL=`) the API origin is simply `'self'`. Re-run the command whenever `VITE_API_BASE_URL` changes.
+
+Where to apply them:
+- On **every response of the static app** (`index.html`, the SPA fallback and `assets/*`) - in nginx, `add_header ... always;` inside the `location /` block that serves `dist/`, **not** in `/api/`, `/django-admin/`, `/static/` or `/media/` (Django already sends its own `nosniff`, `Referrer-Policy`, frame denial, COOP and HSTS on API responses; adding the app's CSP there would duplicate or conflict). Other hosts: their headers file / response-headers rule for the site's static files.
+- **HSTS only on the HTTPS production host** (never on `http://` or localhost). It matches the API's `SECURE_HSTS_SECONDS` (one year, include subdomains); add `; preload` only once the domain is ready for browser preload lists.
+- **Roll out in two steps:** first send the CSP value under `Content-Security-Policy-Report-Only` and watch the browser console (or a report endpoint) during real use - in particular a Razorpay **test-mode** payment including a 3-D Secure card and UPI, and opening a verification **PDF** - then switch the header name to `Content-Security-Policy`.
+
+Why each source is there: Razorpay Checkout's script (`checkout.razorpay.com`), its payment frame (`api.razorpay.com`) and its telemetry (`lumberjack.razorpay.com`); Google Fonts (`fonts.googleapis.com` CSS, `fonts.gstatic.com` files); the API origin for requests and listing photos; `blob:` for private documents and visit photos, which are fetched with the session and opened as blob URLs. The only inline script (Home hero image preload) is allowed by its hash, which does not change between builds. There is no `'unsafe-inline'` and no `'unsafe-eval'`. Razorpay's script tries to add inline styles to the page; they are refused without any visible effect on the checkout. `COOP: same-origin-allow-popups` (not `same-origin`) keeps bank 3-D Secure popups working. The Vite **dev server** sends no CSP (hot reload needs inline scripts).
 
 **Post-deployment verification:** `/healthz/` returns `{"status":"ok"}`; registration e-mail and SMS arrive; the password-reset link opens the frontend; a private document URL under `/media/property_documents/` returns 404; a Razorpay **test-mode** payment, webhook and refund succeed; `run_scheduler --once` empties the e-mail outbox. Switch to `PAYMENT_MODE=live` only after these pass.
 

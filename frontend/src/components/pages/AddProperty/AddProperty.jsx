@@ -14,6 +14,7 @@ import { readNavPayload } from "../../../utils/storage";
 import { fieldErrorsFrom } from "../../../utils/apiErrors";
 import { INDIAN_STATES, PINCODE_RE, UNION_TERRITORIES } from "../../../constants/india";
 import { FREE_LISTING_LIMIT } from "../../../constants/serviceNames";
+import "./AddProperty.css";
 
 const TYPES = ["apartment", "villa", "house", "plot", "commercial"];
 // Matches Property.PURPOSE_CHOICES on the backend. "use" = kept for
@@ -423,10 +424,6 @@ function AddProperty({ navigateTo, mode = "create" }) {
       </Card>
       )}
 
-      <style>{`
-        .ap-upload{display:flex;align-items:center;gap:.6rem;padding:.75rem .9rem;border:1px dashed var(--hm-border-strong);border-radius:var(--hm-radius-sm);background:var(--hm-bg-alt);cursor:pointer;color:var(--hm-text-muted);font-size:var(--hm-fs-sm)}
-        .ap-upload:hover{border-color:var(--hm-primary);color:var(--hm-primary)}
-      `}</style>
     </AppShell>
   );
 }

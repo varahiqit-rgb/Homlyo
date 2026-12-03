@@ -60,7 +60,7 @@ export default function AuthShell({
         </div>
 
         <div className="au-brand__mid">
-          <h2>Secure. Verify. Discover.</h2>
+          <h2>Discover. Verify. Secure.</h2>
           <p>
             Your trusted platform for property security, expert legal
             verification and trusted real-estate listings.
@@ -80,7 +80,7 @@ export default function AuthShell({
       </aside>
 
       {/* ---------------- Form panel ---------------- */}
-      <div className="au-form-wrap">
+      <main className="au-form-wrap" id="main-content" tabIndex={-1}>
         <div className="au-card">
           <div className="au-card__head">
             <h1>{title}</h1>
@@ -98,7 +98,7 @@ export default function AuthShell({
             </p>
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

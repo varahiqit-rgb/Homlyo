@@ -7,24 +7,24 @@ import { useScrollReveal } from "../../hooks/useScrollReveal";
 const STEPS = [
   {
     n: 1,
-    title: "Create your account",
-    text: "Register and confirm your email with a one-time verification code.",
+    title: "Create Your Account",
+    text: "Register, then confirm your email and mobile number with one-time codes.",
   },
   {
     n: 2,
-    title: "Add or find a property",
+    title: "List or Find a Property",
     text:
-      "List your property for verification, or browse trusted listings from your dashboard.",
+      "List your own property, or search trusted listings from your dashboard.",
   },
   {
     n: 3,
-    title: "Choose a security plan",
+    title: "Choose a Service",
     text:
-      "Pick the protection or verification plan that fits, then review your order.",
+      "Pick the protection or verification option that fits, then review your order.",
   },
   {
     n: 4,
-    title: "Pay securely & go live",
+    title: "Pay Securely and Go Live",
     text:
       "Complete a server-verified payment. Your plan activates and you get a receipt by email.",
   },
@@ -37,21 +37,21 @@ export default function HowItWorksSection() {
     <section id="how" className="hm-section hm-steps" ref={ref}>
       <div className="hm-container">
         <div className="hm-section-head hm-reveal">
-          <span className="hm-eyebrow">How it works</span>
-          <h2>From sign-up to secured in four steps</h2>
+          <span className="hm-eyebrow">How It Works</span>
+          <h2>From Sign-Up to Secured in Four Steps</h2>
           <p>
-            Login is required before selecting any service — so every order is
-            tracked to your account.
+            You sign in before choosing a service, so every order is tracked
+            to your account.
           </p>
         </div>
 
-        <ol className="hm-grid-4" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        <ol className="hm-grid-4 hm-steps__list">
           {STEPS.map((s, i) => (
             <li key={s.n} className={`hm-step hm-reveal hm-reveal-${i + 1}`}>
               <span className="hm-step__num" aria-hidden="true">
                 {s.n}
               </span>
-              <h4>{s.title}</h4>
+              <h3>{s.title}</h3>
               <p>{s.text}</p>
             </li>
           ))}

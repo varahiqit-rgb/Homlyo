@@ -46,7 +46,25 @@ export const getVerificationStep = () =>
 const finishVerification = () => {
   safeRemove(STORAGE_KEYS.verificationEmail);
   safeRemove(STORAGE_KEYS.verificationStep);
+  safeRemove(STORAGE_KEYS.verificationChannel);
 };
+
+// ------------------------------------------------------------
+// PHONE CODE CHANNEL  ("sms" | "whatsapp")
+// Chosen on the registration form, switchable on the OTP screen.
+// ------------------------------------------------------------
+export const PHONE_CHANNELS = ["sms", "whatsapp"];
+
+export const rememberPhoneChannel = (channel) =>
+  safeSet(STORAGE_KEYS.verificationChannel, channel === "whatsapp" ? "whatsapp" : "sms");
+
+export const getPhoneChannel = () =>
+  safeGet(STORAGE_KEYS.verificationChannel) === "whatsapp" ? "whatsapp" : "sms";
+
+// GET /api/accounts/otp-channels/ -> { sms: bool, whatsapp: bool }
+// Which channels the server can deliver by right now (no secrets).
+export const getOtpChannels = async () =>
+  apiGet("/api/accounts/otp-channels/", { authenticated: false });
 
 // ------------------------------------------------------------
 // VERIFY EMAIL OTP  ->  POST /api/accounts/verify-otp/
@@ -57,10 +75,11 @@ const finishVerification = () => {
 // Errors (bad / expired code, too many attempts) propagate as thrown
 // Errors whose message is the backend's own `detail` string.
 // ------------------------------------------------------------
-export const verifyOTP = async (email, otp) => {
+export const verifyOTP = async (email, otp, phoneChannel) => {
   const data = await apiPost(
     "/api/accounts/verify-otp/",
-    { email, otp },
+    // phone_channel: how to deliver the phone code that follows (default SMS).
+    phoneChannel ? { email, otp, phone_channel: phoneChannel } : { email, otp },
     { authenticated: false }
   );
   if (data?.next === "phone") safeSet(STORAGE_KEYS.verificationStep, "phone");
@@ -82,8 +101,12 @@ export const verifyPhoneOTP = async (email, otp) => {
   return data;
 };
 
-export const resendPhoneOTP = async (email) =>
-  apiPost("/api/accounts/resend-phone-otp/", { email }, { authenticated: false });
+export const resendPhoneOTP = async (email, channel) =>
+  apiPost(
+    "/api/accounts/resend-phone-otp/",
+    channel ? { email, channel } : { email },
+    { authenticated: false }
+  );
 
 // ------------------------------------------------------------
 // SIGNED-IN PHONE VERIFY / CHANGE (SMS code to the target number)
@@ -106,6 +129,19 @@ export const confirmPhoneVerification = async (otp) =>
 export const resendOTP = async (email) =>
   apiPost("/api/accounts/resend-otp/", { email }, { authenticated: false });
 
+// Store the JWT pair + display fields from a successful sign-in response
+// (e-mail/password and mobile OTP return the same shape).
+const persistSession = (data, fallbackEmail = "") => {
+  if (!data?.access) return;
+  setTokens({ access: data.access, refresh: data.refresh });
+  safeSet(STORAGE_KEYS.isLoggedIn, "true");
+
+  const user = data.user || {};
+  safeSet(STORAGE_KEYS.userName, user.name || "");
+  safeSet(STORAGE_KEYS.userEmail, user.email || fallbackEmail);
+  safeSet(STORAGE_KEYS.userRole, user.role || "user");
+};
+
 // ------------------------------------------------------------
 // LOGIN  ->  POST /api/accounts/login/
 // ------------------------------------------------------------
@@ -115,16 +151,31 @@ export const loginUser = async (email, password) => {
     { email, password },
     { authenticated: false }
   );
+  persistSession(data, email);
+  return data;
+};
 
-  if (data?.access) {
-    setTokens({ access: data.access, refresh: data.refresh });
-    safeSet(STORAGE_KEYS.isLoggedIn, "true");
+// ------------------------------------------------------------
+// MOBILE SIGN-IN (one-time code by SMS or WhatsApp)
+//   POST /api/accounts/login/otp/request/  { mobile, country, channel }
+//   POST /api/accounts/login/otp/verify/   { mobile, country, otp }
+// The request answers neutrally whether or not the number is registered.
+// Verify returns the same { access, refresh, user } as e-mail sign-in.
+// ------------------------------------------------------------
+export const requestLoginOtp = async ({ mobile, country, channel }) =>
+  apiPost(
+    "/api/accounts/login/otp/request/",
+    { mobile, country, channel },
+    { authenticated: false }
+  );
 
-    const user = data.user || {};
-    safeSet(STORAGE_KEYS.userName, user.name || "");
-    safeSet(STORAGE_KEYS.userEmail, user.email || email);
-    safeSet(STORAGE_KEYS.userRole, user.role || "user");
-  }
+export const verifyLoginOtp = async ({ mobile, country, otp }) => {
+  const data = await apiPost(
+    "/api/accounts/login/otp/verify/",
+    { mobile, country, otp },
+    { authenticated: false }
+  );
+  persistSession(data);
   return data;
 };
 

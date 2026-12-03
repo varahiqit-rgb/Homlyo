@@ -1,4 +1,5 @@
 import { IconFacebook, IconTwitter, IconInstagram } from "./icons";
+import { HOMLYO_VALUES_TEXT } from "./homeValues";
 
 /**
  * Footer — converted from the reference (dark, 4 columns, social row).
@@ -14,18 +15,18 @@ export default function HomeFooter({ navigateTo }) {
       <div className="hm-container">
         <div className="hm-footer__grid">
           <div>
-            <h3>
-              <span style={{ color: "var(--hm-primary)" }}>H</span> HOMLYO
-            </h3>
+            <p className="hm-footer__brand">
+              <span className="hm-brand__mark" aria-hidden="true">H</span> HOMLYO
+            </p>
+            <p className="hm-footer__values">{HOMLYO_VALUES_TEXT}</p>
             <p>
-              Securing, verifying and simplifying property ownership for
-              everyone — 24/7 protection, expert legal verification and
-              trusted listings.
+              Trusted property search, expert legal verification and 24/7
+              property protection — in one platform.
             </p>
           </div>
 
           <div>
-            <h5>Quick links</h5>
+            <h3>Quick Links</h3>
             <ul>
               <li>
                 <button type="button" className="hm-link" onClick={() => scrollTo("home")}>
@@ -39,35 +40,35 @@ export default function HomeFooter({ navigateTo }) {
               </li>
               <li>
                 <button type="button" className="hm-link" onClick={() => scrollTo("how")}>
-                  How it works
+                  How It Works
                 </button>
               </li>
             </ul>
           </div>
 
           <div>
-            <h5>Account</h5>
+            <h3>Account</h3>
             <ul>
               <li>
                 <button type="button" className="hm-link" onClick={() => navigateTo("login")}>
-                  Sign in
+                  Sign In
                 </button>
               </li>
               <li>
                 <button type="button" className="hm-link" onClick={() => navigateTo("register")}>
-                  Create account
+                  Create Account
                 </button>
               </li>
               <li>
                 <button type="button" className="hm-link" onClick={() => scrollTo("enquiry")}>
-                  Contact us
+                  Contact Us
                 </button>
               </li>
             </ul>
           </div>
 
           <div>
-            <h5>Connect</h5>
+            <h3>Connect</h3>
             <div className="hm-footer__social">
               <a href="#" aria-label="HOMLYO on Facebook">
                 <IconFacebook width={18} height={18} />

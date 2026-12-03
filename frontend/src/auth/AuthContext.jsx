@@ -25,6 +25,7 @@ import {
 import {
   fetchMe,
   loginUser as apiLogin,
+  verifyLoginOtp as apiVerifyLoginOtp,
   logoutUser as apiLogout,
   getStoredUser,
 } from "../api/authApi";
@@ -92,6 +93,16 @@ export function AuthProvider({ children }) {
     [applyUser]
   );
 
+  // Mobile sign-in: same session handling as e-mail/password.
+  const loginWithOtp = useCallback(
+    async ({ mobile, country, otp }) => {
+      const data = await apiVerifyLoginOtp({ mobile, country, otp });
+      applyUser(data?.user || getStoredUser());
+      return data;
+    },
+    [applyUser]
+  );
+
   const logout = useCallback(async () => {
     try {
       await apiLogout();
@@ -119,6 +130,7 @@ export function AuthProvider({ children }) {
       isVerified: Boolean(user?.is_verified),
       bootstrapped,
       login,
+      loginWithOtp,
       logout,
       refreshUser,
       hasRole: (roles) =>
@@ -126,7 +138,7 @@ export function AuthProvider({ children }) {
         roles.length === 0 ||
         (user ? roles.includes(user.role) : false),
     }),
-    [user, bootstrapped, login, logout, refreshUser]
+    [user, bootstrapped, login, loginWithOtp, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -3,11 +3,7 @@ import { useEffect, useState } from "react";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import { getPropertyPreviews } from "../../api/propertyApi";
 import { IconHouse, IconArrowRight, IconCheckCircle } from "./icons";
-import {
-  SERVICE_NAMES,
-  LISTING_BADGES,
-  MARKETPLACE_DISCLAIMER,
-} from "../../constants/serviceNames";
+import { PROPERTY_SEARCH, LISTING_BADGES } from "../../constants/serviceNames";
 import { formatINR, mediaUrl } from "../../utils/format";
 import PropertyImage from "../ui/PropertyImage";
 
@@ -15,7 +11,7 @@ const inr = formatINR;
 
 
 /**
- * Real, live Property Marketplace previews on the Home Page - never
+ * Real, live marketplace previews (shown as Property Finder) on the Home Page - never
  * hardcoded data. Uses the public GET /api/properties/properties/preview/
  * endpoint (no auth, no owner identity, no contact info). Clicking a card's
  * protected action (View Details / Contact Owner) is gated by `requireAuth`.
@@ -49,9 +45,12 @@ export default function MarketplacePreviewSection({ navigateTo, requireAuth }) {
     <section id="marketplace" className="hm-section hm-marketplace" ref={ref}>
       <div className="hm-container">
         <div className="hm-section-head hm-reveal">
-          <span className="hm-eyebrow">{SERVICE_NAMES.MARKETPLACE}</span>
-          <h2>Recently listed properties</h2>
-          <p>{MARKETPLACE_DISCLAIMER}</p>
+          <span className="hm-eyebrow">{PROPERTY_SEARCH}</span>
+          <h2>Recently Listed Properties</h2>
+          <p>
+            A listing does not automatically mean legal verification or
+            property protection has been completed.
+          </p>
         </div>
 
         {status === "loading" && (

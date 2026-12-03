@@ -3,7 +3,7 @@
 // and calling codes from libphonenumber-js metadata, so nothing is
 // hand-maintained here.
 
-import { getCountries, getCountryCallingCode } from "libphonenumber-js/min";
+import { getCountries, getCountryCallingCode, Metadata } from "libphonenumber-js/min";
 
 // Each flag is emitted as its own small SVG file and only downloaded when it
 // is actually displayed (`no-inline` keeps them out of the JS bundle).
@@ -45,6 +45,26 @@ export const getCountryOptions = () => {
 
 export const DEFAULT_COUNTRY = "IN";
 
+let metadata = null;
+
+/**
+ * The country to show for a calling code, while the digits typed so far
+ * can't yet pin down which of the countries sharing it is meant (+1 is the
+ * US, Canada and the Caribbean; +44 is the UK and the Crown Dependencies).
+ * Keeps `preferred` when it shares the code - so a Canadian user typing
+ * "+1 6…" keeps the Canadian flag - otherwise the code's main country,
+ * which libphonenumber lists first. Undefined for an unknown code.
+ */
+export const countryForCallingCode = (callingCode, preferred) => {
+  if (!callingCode) return undefined;
+  if (!metadata) metadata = new Metadata();
+  const isos = (metadata.getCountryCodesForCallingCode(callingCode) || []).filter((iso) =>
+    getCountries().includes(iso)
+  );
+  if (preferred && isos.includes(preferred)) return preferred;
+  return isos[0];
+};
+
 /** Countries pinned above the full list: India first, then the browser's own. */
 export const suggestedCountries = () => {
   const out = [DEFAULT_COUNTRY];
@@ -57,8 +77,24 @@ export const suggestedCountries = () => {
   return out;
 };
 
+const normalizeQuery = (q) => q.trim().toLowerCase().replace(/^\+/, "");
+
+/**
+ * How well a matching country fits the search, lower first, so Enter picks
+ * the expected one: "india" -> India (not British Indian Ocean Territory),
+ * "+1" -> United States, "sg" -> Singapore.
+ */
+export const matchRank = (c, q) => {
+  const needle = normalizeQuery(q);
+  const name = c.name.toLowerCase();
+  if (name === needle || c.iso.toLowerCase() === needle) return 0;
+  if (c.dial === needle) return countryForCallingCode(c.dial) === c.iso ? 0 : 1;
+  if (name.startsWith(needle)) return 1;
+  return 2;
+};
+
 export const matchesQuery = (c, q) => {
-  const needle = q.trim().toLowerCase().replace(/^\+/, "");
+  const needle = normalizeQuery(q);
   if (!needle) return true;
   return (
     c.name.toLowerCase().includes(needle) ||

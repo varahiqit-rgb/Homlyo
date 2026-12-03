@@ -29,7 +29,6 @@ export default function Loader({ label = "Loading..." }) {
         }}
       />
       <span>{label}</span>
-      <style>{"@keyframes homlyo-spin{to{transform:rotate(360deg)}}"}</style>
     </div>
   );
 }

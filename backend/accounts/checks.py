@@ -33,6 +33,28 @@ def check_sms_and_currency(app_configs, **kwargs):
                 id="homlyo.E101",
             ))
 
+    wa = getattr(settings, "WHATSAPP", {}) or {}
+    if wa.get("ENABLED"):
+        wa_provider = (wa.get("PROVIDER") or "meta").lower()
+        if wa_provider == "meta":
+            missing = [
+                f"WHATSAPP_{k}" for k in ("ACCESS_TOKEN", "PHONE_NUMBER_ID", "OTP_TEMPLATE_NAME")
+                if not wa.get(k)
+            ]
+            if missing:
+                issues.append(Error(
+                    f"WHATSAPP_ENABLED=True but {', '.join(missing)} is not set; WhatsApp "
+                    "codes will be refused as unavailable.",
+                    hint="See 'WhatsApp OTP' in backend/README.md, or set WHATSAPP_ENABLED=False.",
+                    id="homlyo.E102",
+                ))
+        elif wa_provider in ("console", "locmem"):
+            issues.append(Warning(
+                f"WHATSAPP_PROVIDER is '{wa_provider}': WhatsApp codes are only logged, "
+                "never delivered.",
+                id="homlyo.W106",
+            ))
+
     fx = getattr(settings, "EXCHANGE_RATES", {}) or {}
     if (fx.get("PROVIDER") or "").lower() == "openexchangerates" and not fx.get("OPENEXCHANGERATES_APP_ID"):
         issues.append(Warning(

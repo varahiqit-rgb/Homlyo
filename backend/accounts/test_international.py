@@ -99,7 +99,10 @@ class PhoneNormalizationTests(SimpleTestCase):
 # registration API
 # ======================================================================
 
+# Phone OTP switched on: these cover the e-mail + SMS registration flow kept
+# for when a real SMS provider is configured.
 @override_settings(**SETTINGS)
+@override_settings(REGISTRATION_REQUIRE_PHONE_VERIFICATION=True)
 class InternationalRegistrationTests(TestCase):
     def setUp(self):
         cache.clear()

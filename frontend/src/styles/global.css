@@ -287,3 +287,37 @@ h4 {
   color: var(--hm-text-muted);
   font-size: 0.92em;
 }
+
+/* "Skip to main content" - off-screen until it receives keyboard focus. */
+.hm-skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10000;
+  padding: 0.65rem 1rem;
+  border-radius: var(--hm-radius-sm);
+  background: var(--hm-navy);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--hm-fs-sm);
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+.hm-skip-link:focus {
+  transform: none;
+  outline: 3px solid var(--hm-primary-200);
+  outline-offset: 2px;
+}
+/* The skip target is focused programmatically; it needs no ring of its own. */
+#main-content:focus {
+  outline: none;
+}
+
+/* Spinner rotation used by <Loader> (common/Loader.jsx). Defined here, not in
+   an inline <style>, so the Content-Security-Policy needs no 'unsafe-inline'. */
+@keyframes homlyo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

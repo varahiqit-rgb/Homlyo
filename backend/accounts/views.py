@@ -12,7 +12,9 @@
 
 import logging
 
+from django.conf import settings
 from django.contrib.auth import authenticate
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -30,10 +32,12 @@ from .models import LoginAttempt, OTPVerification, User
 from .otp import (
     OTPCooldownError,
     consume_password_reset_token,
+    hash_code,
     issue_otp,
     issue_password_reset_token,
     verify_otp,
 )
+from .otp_channels import CHANNEL_SMS, channel_availability, get_channel
 from .phone import mask_phone
 from .security import (
     format_for_user,
@@ -47,6 +51,8 @@ from .serializers import (
     LoginSerializer,
     LogoutSerializer,
     MeSerializer,
+    MobileLoginRequestSerializer,
+    MobileLoginVerifySerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     PhoneChangeRequestSerializer,
@@ -69,9 +75,11 @@ from .throttles import (
 )
 from .verification import (
     PhoneVerificationError,
+    channel_unavailable_error,
     confirm_phone_otp,
     mark_email_verified,
     otp_expiry_minutes,
+    refresh_account_verification,
     send_phone_otp,
     verification_state,
 )
@@ -97,23 +105,29 @@ def _phone_error_payload(exc):
     return body
 
 
-def _try_send_phone_otp(user, request):
-    """Send the registration SMS code; return the response fragment.
+def _try_send_phone_otp(user, request, channel=CHANNEL_SMS):
+    """Send the registration phone code by ``channel`` (SMS or WhatsApp);
+    return the response fragment.
 
-    Failure here never undoes the e-mail step - the user can request the SMS
-    again from the verification screen.
+    The ``sms_*`` keys predate WhatsApp and mean "the phone code" whatever
+    the channel; ``phone_channel`` says which one was used.
+
+    Failure here never undoes the e-mail step - the user can request the
+    code again (by either channel) from the verification screen.
     """
     try:
-        send_phone_otp(user, user.mobile)
+        send_phone_otp(user, user.mobile, channel=channel)
     except PhoneVerificationError as exc:
         log_security_event(
             "phone_otp_send", request=request, user=user, outcome="fail", reason=exc.code,
-            phone=mask_phone(user.mobile),
+            phone=mask_phone(user.mobile), channel=channel,
         )
-        return {"sms_sent": False, "sms_error": _phone_error_payload(exc)}
+        return {"sms_sent": False, "sms_error": _phone_error_payload(exc),
+                "phone_channel": channel}
     log_security_event("phone_otp_send", request=request, user=user,
-                       phone=mask_phone(user.mobile))
-    return {"sms_sent": True, "sms_simulated": sms_is_simulated()}
+                       phone=mask_phone(user.mobile), channel=channel)
+    return {"sms_sent": True, "sms_simulated": get_channel(channel).simulated,
+            "phone_channel": channel}
 
 
 # ============================================================
@@ -240,7 +254,9 @@ class VerifyOTPView(APIView):
             "next": "phone",
         }
         if user.mobile and not user.phone_verified:
-            payload.update(_try_send_phone_otp(user, request))
+            payload.update(_try_send_phone_otp(
+                user, request, serializer.validated_data["phone_channel"],
+            ))
         payload["verification"] = verification_state(user)
         return Response(payload, status=status.HTTP_200_OK)
 
@@ -304,24 +320,29 @@ class ResendPhoneOTPView(APIView):
         serializer = ResendPhoneOTPSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"]
+        channel = serializer.validated_data["channel"]
 
-        # Only an account whose e-mail is already proven can trigger an SMS.
+        # Only an account whose e-mail is already proven can trigger a phone
+        # code (SMS or WhatsApp).
         user = User.objects.filter(
             email__iexact=email, email_verified=True, phone_verified=False,
         ).exclude(mobile=None).first()
         if user is not None:
             try:
-                send_phone_otp(user, user.mobile)
+                send_phone_otp(user, user.mobile, channel=channel)
             except PhoneVerificationError as exc:
                 log_security_event(
                     "phone_otp_resend", request=request, user=user, outcome="fail",
-                    reason=exc.code,
+                    reason=exc.code, channel=channel,
                 )
                 return Response(_phone_error_payload(exc), status=exc.status)
-            log_security_event("phone_otp_resend", request=request, user=user)
+            log_security_event("phone_otp_resend", request=request, user=user,
+                               channel=channel)
             return Response(
-                {"detail": "A new code has been sent to your mobile number.",
-                 "sms_simulated": sms_is_simulated()},
+                {"detail": "A new code has been sent to your mobile number"
+                           + (" on WhatsApp." if channel == "whatsapp" else "."),
+                 "sms_simulated": get_channel(channel).simulated,
+                 "phone_channel": channel},
                 status=status.HTTP_200_OK,
             )
 
@@ -429,6 +450,13 @@ class LoginView(APIView):
             )
 
         if not user.is_verified:
+            # Accounts that confirmed their e-mail while the phone OTP was
+            # still required are re-evaluated against the current rule
+            # (e.g. e-mail-only registration): only reached with the correct
+            # password, and it never sets phone_verified.
+            refresh_account_verification(user)
+
+        if not user.is_verified:
             # Deliberate trade-off: this distinct 403 is only reachable with
             # the CORRECT password, so it does confirm the password of an
             # account whose e-mail was never verified. It is kept because
@@ -493,6 +521,194 @@ class LoginView(APIView):
                 user, unlock_minutes=max(1, remaining // 60) or 15,
             )
             log_security_event("account_locked", user=user, outcome="locked")
+
+
+# ============================================================
+# PHONE OTP CHANNELS  (which delivery channels work right now)
+# ============================================================
+
+class OTPChannelsView(APIView):
+    """``{"sms": bool, "whatsapp": bool}`` so the app can offer only the
+    channels that can deliver. Configuration only - no account data and no
+    credentials."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response(channel_availability())
+
+
+# ============================================================
+# MOBILE SIGN-IN  (one-time code by SMS or WhatsApp)
+#
+# POST /api/accounts/login/otp/request/  {mobile, country, channel}
+# POST /api/accounts/login/otp/verify/   {mobile, country, otp}
+#
+# Signs in an EXISTING account only - never creates one - and only an
+# account whose number was itself proven by OTP (phone_verified) and which
+# is active and verified. Same JWT pair and user object as e-mail login, so
+# roles, admin access and session expiry behave exactly the same.
+#
+# No account enumeration: every outcome that depends on the account (no
+# such number, unverified, daily cap, delivery failure) gets the same
+# neutral 200. Only account-independent problems are reported: an invalid
+# number, a channel that is not configured, and the per-number resend
+# cooldown, which is applied to every number, registered or not.
+# ============================================================
+
+NEUTRAL_LOGIN_OTP_MSG = (
+    "If this number belongs to a verified HOMLYO account, a sign-in code "
+    "has been sent to it by {label}. It expires in {minutes} minutes."
+)
+
+
+def _mobile_login_account(e164):
+    """The account that may sign in with ``e164``, or None."""
+    return User.objects.filter(
+        mobile=e164, phone_verified=True, is_verified=True, is_active=True,
+    ).first()
+
+
+def _login_cooldown_key(e164):
+    # Keyed hash: the cache never holds the phone number itself.
+    return "otp:login:cooldown:" + hash_code(e164, salt="homlyo.otp.login.cooldown")
+
+
+class MobileLoginRequestView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [OTPResendRateThrottle, SMSSendRateThrottle]
+    throttle_scope = "auth_otp_resend"
+
+    def post(self, request):
+        serializer = MobileLoginRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        e164 = serializer.validated_data["mobile"]
+        channel = get_channel(serializer.validated_data["channel"])
+
+        if not channel.available:
+            exc = channel_unavailable_error(channel)
+            return Response(_phone_error_payload(exc), status=exc.status)
+
+        # Per-number cooldown for every number, so a 429 says nothing about
+        # whether the number is registered.
+        cooldown = getattr(settings, "OTP_RESEND_COOLDOWN_SECONDS", 60)
+        key = _login_cooldown_key(e164)
+        now = timezone.now().timestamp()
+        ready_at = cache.get(key)
+        if ready_at and ready_at > now:
+            return Response(
+                {"detail": "A code was sent recently. Please wait before requesting another.",
+                 "code": "cooldown", "retry_after": max(1, int(ready_at - now))},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        cache.set(key, now + cooldown, cooldown)
+
+        user = _mobile_login_account(e164)
+        if user is None:
+            log_security_event(
+                "mobile_login_request", request=request, outcome="fail", reason="no_account",
+                phone=mask_phone(e164), channel=channel.name,
+            )
+        else:
+            try:
+                send_phone_otp(
+                    user, e164, channel=channel.name,
+                    purpose=OTPVerification.PURPOSE_PHONE_LOGIN,
+                )
+                log_security_event(
+                    "mobile_login_request", request=request, user=user,
+                    phone=mask_phone(e164), channel=channel.name,
+                )
+            except PhoneVerificationError as exc:
+                # Neutral to the caller (see above); recorded for operators.
+                log_security_event(
+                    "mobile_login_request", request=request, user=user, outcome="fail",
+                    reason=exc.code, phone=mask_phone(e164), channel=channel.name,
+                )
+
+        return Response(
+            {
+                "detail": NEUTRAL_LOGIN_OTP_MSG.format(
+                    label=channel.label, minutes=_otp_expiry_minutes(),
+                ),
+                "channel": channel.name,
+                "retry_after": cooldown,
+                # Channel-wide (development console provider), not per account.
+                "simulated": channel.simulated,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class MobileLoginVerifyView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [OTPVerifyRateThrottle]
+    throttle_scope = "auth_otp"
+
+    def post(self, request):
+        serializer = MobileLoginVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        e164 = serializer.validated_data["mobile"]
+        ip = getattr(request, "client_ip", "") or request.META.get("REMOTE_ADDR", "")
+        ua = request.META.get("HTTP_USER_AGENT", "")[:256]
+        # Lockout per (number, IP) - the same rule as e-mail sign-in, keyed
+        # on the number so it applies whether or not it is registered.
+        identifier = f"phone:{e164}"
+
+        locked, remaining = LoginAttempt.is_locked(email=identifier, ip=ip)
+        if locked:
+            log_security_event(
+                "mobile_login", request=request, phone=mask_phone(e164), outcome="locked",
+            )
+            return Response(
+                {"detail": "Too many failed attempts. Try again later.",
+                 "retry_after": remaining},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
+        user = _mobile_login_account(e164)
+        ok, reason = False, "no_account"
+        if user is not None:
+            ok, reason, record = verify_otp(
+                user, serializer.validated_data["otp"],
+                purpose=OTPVerification.PURPOSE_PHONE_LOGIN, return_record=True,
+            )
+            # The code must have been sent to the number the account still has.
+            if ok and record.target_phone != user.mobile:
+                ok, reason = False, "number_changed"
+
+        if not ok:
+            LoginAttempt.objects.create(
+                email=identifier, user=user, successful=False, ip=ip or "", user_agent=ua,
+            )
+            log_security_event(
+                "mobile_login", request=request, user=user, phone=mask_phone(e164),
+                outcome="fail", reason=reason,
+            )
+            if reason == "too_many_attempts":
+                return Response(
+                    {"detail": "Too many incorrect attempts. Please request a new code."},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+            return Response({"detail": GENERIC_OTP_ERROR}, status=status.HTTP_400_BAD_REQUEST)
+
+        LoginAttempt.objects.create(
+            email=identifier, user=user, successful=True, ip=ip or "", user_agent=ua,
+        )
+        refresh = RefreshToken.for_user(user)
+        log_security_event("mobile_login", request=request, user=user, outcome="ok")
+        email_events.send_login_alert(
+            user, ip=ip or "unknown", user_agent=ua or "unknown",
+            when=format_for_user(timezone.now(), user),
+        )
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": MeSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 # ============================================================

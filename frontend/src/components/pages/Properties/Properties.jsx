@@ -13,6 +13,7 @@ import { apiGet, apiPost, apiDelete, toApiPath } from "../../../api/api";
 import { SERVICE_NAMES, MARKETPLACE_DISCLAIMER } from "../../../constants/serviceNames";
 import { INDIAN_STATES, SORT_OPTIONS, UNION_TERRITORIES } from "../../../constants/india";
 import { asList } from "../../../utils/format";
+import { clearPendingSearch, peekPendingSearch } from "../../../utils/propertySearch";
 
 const SAVED = "/api/dashboard/saved-properties/";
 
@@ -36,7 +37,11 @@ const EMPTY_FILTERS = { state: "", city: "", locality: "", pincode: "", ordering
 function Properties({ navigateTo }) {
   const [tab, setTab] = useState("browse"); // browse | mine | saved
   const [purpose, setPurpose] = useState("");
-  const [q, setQ] = useState("");
+  // A search started from the Home Page hero (possibly before sign-in)
+  // arrives as the initial free-text query. Read here, cleared in an effect
+  // below: StrictMode runs state initializers twice, so the initializer
+  // itself must not consume it.
+  const [q, setQ] = useState(peekPendingSearch);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [locations, setLocations] = useState(null);
@@ -70,6 +75,10 @@ function Properties({ navigateTo }) {
     const rows = await apiGet(SAVED).then(asList).catch(() => []);
     setSavedRows(rows);
     return rows;
+  }, []);
+
+  useEffect(() => {
+    clearPendingSearch();
   }, []);
 
   useEffect(() => {

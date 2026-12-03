@@ -164,11 +164,12 @@ Create the local file with `Copy-Item .env.example .env` (PowerShell) or `cp .en
 | Background jobs | `MEMBERSHIP_REMINDER_SCHEDULER` | On in development (thread inside `runserver`), off in production |
 | Payments | `PAYMENT_PROVIDER`, `PAYMENT_MODE`, `PAYMENT_CURRENCY`, `PAYMENT_MOCK_SECRET`, `PAYMENT_ALLOW_MOCK_IN_PRODUCTION`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | `mock`, `test`, `INR` |
 | SMS | `SMS_PROVIDER`, `SMS_SENDER_NAME`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID`, `TWILIO_FROM_NUMBER`, `SMS_ALLOW_CONSOLE_IN_PRODUCTION`, `SMS_MAX_PER_NUMBER_PER_DAY`, `SMS_MAX_PER_USER_PER_DAY`, `SMS_ALLOWED_COUNTRIES`, `SMS_BLOCKED_COUNTRIES` | `console` in development, `disabled` in production; 5 per number and 8 per user per day |
+| WhatsApp | `WHATSAPP_ENABLED`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_API_VERSION`, `WHATSAPP_OTP_TEMPLATE_NAME`, `WHATSAPP_OTP_TEMPLATE_LANGUAGE`, `WHATSAPP_OTP_TEMPLATE_HAS_BUTTON`, `WHATSAPP_PROVIDER` | Off; `v21.0`; `en_US`; button on; provider `meta` (`console` for development) |
 | Display currency | `EXCHANGE_RATE_PROVIDER`, `EXCHANGE_RATES_STATIC`, `OPENEXCHANGERATES_APP_ID`, `EXCHANGE_RATE_CACHE_SECONDS`, `EXCHANGE_RATE_CURRENCIES` | `disabled`; `static` uses `CODE=rate` pairs (units per 1 INR); cache 6 hours |
 
-**Production safety rails (start-up fails):** missing `DJANGO_SECRET_KEY`; `PAYMENT_PROVIDER=mock` without `PAYMENT_ALLOW_MOCK_IN_PRODUCTION=True` and a private `PAYMENT_MOCK_SECRET`; `SMS_PROVIDER=console` without `SMS_ALLOW_CONSOLE_IN_PRODUCTION=True`; an invalid `EMAIL_DELIVERY`; both `EMAIL_USE_TLS` and `EMAIL_USE_SSL` enabled.
+**Production safety rails (start-up fails):** missing `DJANGO_SECRET_KEY`; `PAYMENT_PROVIDER=mock` without `PAYMENT_ALLOW_MOCK_IN_PRODUCTION=True` and a private `PAYMENT_MOCK_SECRET`; `SMS_PROVIDER=console` without `SMS_ALLOW_CONSOLE_IN_PRODUCTION=True`; `WHATSAPP_PROVIDER=console` with WhatsApp enabled; an invalid `EMAIL_DELIVERY`; both `EMAIL_USE_TLS` and `EMAIL_USE_SSL` enabled.
 
-**Deploy checks (`python manage.py check --deploy`):** in addition to Django's own checks, HOMLYO reports sandbox payments, the public mock secret, missing Razorpay values (error), Razorpay test mode, a non-SMTP e-mail backend, a per-process cache, the in-process reminder scheduler, a localhost `FRONTEND_BASE_URL`, disabled or console SMS, missing Twilio values (error), a missing Open Exchange Rates App ID, an ignored non-PostgreSQL `DATABASE_URL`, and the local SQLite database.
+**Deploy checks (`python manage.py check --deploy`):** in addition to Django's own checks, HOMLYO reports sandbox payments, the public mock secret, missing Razorpay values (error), Razorpay test mode, a non-SMTP e-mail backend, a per-process cache, the in-process reminder scheduler, a localhost `FRONTEND_BASE_URL`, disabled or console SMS, missing Twilio values (error), WhatsApp enabled without its Meta values (error) or with the console provider, a missing Open Exchange Rates App ID, an ignored non-PostgreSQL `DATABASE_URL`, and the local SQLite database.
 
 ## API functionality
 
@@ -182,8 +183,10 @@ All endpoints are under `/api/` and exchange JSON (multipart for uploads). Lists
 |---|---|
 | `register/` | Create an account (name, e-mail, password, mobile number and country); sends the e-mail OTP |
 | `verify-otp/`, `resend-otp/` | Confirm / resend the e-mail code |
-| `verify-phone-otp/`, `resend-phone-otp/` | Confirm / resend the registration SMS code |
-| `login/`, `logout/`, `token/refresh/` | JWT sign-in, refresh-token blacklist, token refresh |
+| `verify-phone-otp/`, `resend-phone-otp/` | Confirm / resend the registration phone code; `resend-phone-otp/` takes `channel` = `sms` (default) or `whatsapp`, and `verify-otp/` takes `phone_channel` for the first phone code |
+| `login/`, `logout/`, `token/refresh/` | JWT sign-in (e-mail + password), refresh-token blacklist, token refresh |
+| `login/otp/request/`, `login/otp/verify/` | Mobile sign-in: a one-time code by SMS or WhatsApp to a **verified** number on an active, verified account; returns the same JWT pair and user as `login/`. Never creates an account; neutral responses (no enumeration) |
+| `otp-channels/` | `{"sms": bool, "whatsapp": bool}` - which phone-code channels can deliver right now |
 | `me/` | Current user with role and `capabilities` |
 | `email-change/`, `email-change/confirm/` | Change the sign-in e-mail with an OTP sent to the new address |
 | `phone/`, `phone/confirm/` | Verify or change the mobile number by SMS (signed in) |
@@ -263,6 +266,24 @@ Uploads: listing images JPG/JPEG/PNG/WEBP; documents PDF/JPG/JPEG/PNG/WEBP up to
 | `enquiries/` | Public enquiry form |
 | `orders/`, `orders/{id}/` | Security orders view |
 | `security-plans/`, `my-security/`, `my-security/create/`, `my-security/{id}/`, `inspections/` | Legacy endpoints kept for compatibility; new code uses `/api/security/…` |
+
+## WhatsApp OTP (Meta Cloud API)
+
+Phone codes (registration verification and mobile sign-in) can be delivered by SMS (Twilio) or WhatsApp; the user chooses. Generating, hashing, expiring, attempt-limiting and checking a code is the same for both (`accounts/otp.py`); only delivery differs (`accounts/otp_channels.py` over `accounts/sms/` and `accounts/whatsapp/`). The daily caps per number and per user, the resend cooldown, the per-IP throttles and the country allow/deny lists apply to both channels together.
+
+WhatsApp is **off by default** and independent of SMS. Set it up once in Meta:
+
+1. **Meta Business account** (business.facebook.com), ideally business-verified - unverified businesses have low messaging limits.
+2. **App** at developers.facebook.com (type *Business*) with the **WhatsApp** product added; this creates or links a **WhatsApp Business Account (WABA)** → `WHATSAPP_BUSINESS_ACCOUNT_ID`.
+3. **Phone number** registered to the WABA (a number not already used by the WhatsApp apps), with a display name approved by Meta. Its **Phone number ID** (WhatsApp Manager → API setup) → `WHATSAPP_PHONE_NUMBER_ID`.
+4. **Permanent access token**: Business settings → System users → add a system user, assign the app and the WABA, generate a token with `whatsapp_business_messaging` (and `whatsapp_business_management`) → `WHATSAPP_ACCESS_TOKEN`. The temporary 24-hour token from the API setup page is for trials only.
+5. **Authentication template**: WhatsApp Manager → Message templates → category **Authentication**, "Copy code" button, the languages you need. Wait for approval → `WHATSAPP_OTP_TEMPLATE_NAME` and `WHATSAPP_OTP_TEMPLATE_LANGUAGE` (for example `en_US`). For a template without a button set `WHATSAPP_OTP_TEMPLATE_HAS_BUTTON=False`.
+6. **Billing**: a payment method on the WABA (authentication conversations are charged per country).
+7. Set `WHATSAPP_ENABLED=True` and the values above in the server's `.env`, restart, and run `python manage.py check --deploy` (error `homlyo.E102` lists anything missing).
+
+Behaviour: with WhatsApp off, or on but missing a value, WhatsApp codes are refused as unavailable (`whatsapp_unavailable`) and the app offers SMS; nothing is reported as sent. A send counts as successful only when the Cloud API returns a message id - that means Meta **accepted** the message, not that the phone received it (delivery receipts need a webhook, not implemented). The token never leaves the server; logs keep only masked numbers and Meta's numeric error codes. For local development `WHATSAPP_PROVIDER=console` prints the code in the `runserver` terminal, marked `[DEV WHATSAPP - NOT DELIVERED]`; production refuses it.
+
+**Mobile sign-in** (`login/otp/request/` → `login/otp/verify/`) only works for an account that is active and verified and whose number was itself proven by a code (`phone_verified`); older accounts that never verified their number sign in with e-mail and verify the number from Profile first. Responses are identical whether or not the number is registered; failures are locked out per (number, client IP) with the same `LOGIN_*` settings as e-mail sign-in.
 
 ## Management commands
 

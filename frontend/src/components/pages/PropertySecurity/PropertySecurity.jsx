@@ -193,8 +193,8 @@ function PropertySecurity({ navigateTo }) {
     const loc = prop.city ? `${prop.city}, ${prop.state}` : "—";
 
     return (
-      <Card key={prop.id} className={`sp-card sp-card--${stage.key}`}>
-        <div className="sp-card__head">
+      <Card key={prop.id} className={`protection-card protection-card--${stage.key}`}>
+        <div className="protection-card__head">
           <div>
             <strong>{prop.title}</strong>
             <div className="sp-muted">{loc}</div>
@@ -373,7 +373,7 @@ function PropertySecurity({ navigateTo }) {
           }
         />
       ) : (
-        <div className="sp-grid">{eligible.map(renderCard)}</div>
+        <div className="protection-grid">{eligible.map(renderCard)}</div>
       )}
 
       {/* Available plans strip */}

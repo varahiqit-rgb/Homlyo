@@ -63,6 +63,11 @@ frontend/.env
 frontend/.env.*
 # The template contains no real values and must stay in git.
 !frontend/.env.example
+# Per-mode public API URLs (no secrets) - committed so dev and production
+# builds are deterministic. Machine-specific *.local overrides stay ignored.
+!frontend/.env.development
+!frontend/.env.production
+frontend/.env*.local
 
 # =========================
 # VS Code

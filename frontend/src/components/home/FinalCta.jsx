@@ -20,12 +20,12 @@ export default function FinalCta({ navigateTo }) {
 
       <div className="hm-container hm-final-cta__inner hm-reveal">
         <span className="hm-final-cta__badge">
-          <IconShield width={16} height={16} /> Join HOMLYO today
+          <IconShield width={16} height={16} /> Join HOMLYO Today
         </span>
-        <h2>Secure today. Peace of mind always.</h2>
+        <h2>Secure Today. Peace of Mind Always.</h2>
         <p>
-          Create your free account to list a property, request a security plan,
-          and manage inspections — or sign in to pick up where you left off.
+          Create a free account to protect, verify or list a property — or
+          sign in to pick up where you left off.
         </p>
 
         <div className="hm-final-cta__actions">
@@ -34,14 +34,15 @@ export default function FinalCta({ navigateTo }) {
             className="hm-btn hm-btn--lg hm-btn--white"
             onClick={() => navigateTo("register")}
           >
-            Create an account <IconArrowRight width={18} height={18} />
+            Create an Account <IconArrowRight width={18} height={18} />
           </button>
           <button
             type="button"
             className="hm-btn hm-btn--lg hm-final-cta__ghost"
             onClick={() => navigateTo("login")}
+            aria-label="Already have an account? Sign in"
           >
-            Already have an account? Sign in
+            Sign In
           </button>
         </div>
       </div>

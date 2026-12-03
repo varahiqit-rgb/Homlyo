@@ -317,3 +317,151 @@
   background: var(--hm-success);
   color: #fff;
 }
+
+/* ---------------- Sign-in method tabs (Email / Mobile OTP / WhatsApp OTP) */
+.au-methods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 1.25rem;
+  padding: 4px;
+  border-radius: var(--hm-radius);
+  background: var(--hm-bg-alt);
+}
+.au-methods__tab {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.4rem;
+  border: 0;
+  border-radius: var(--hm-radius-sm);
+  background: transparent;
+  color: var(--hm-text-muted);
+  font: inherit;
+  font-size: var(--hm-fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+  cursor: pointer;
+  transition: background var(--hm-dur), color var(--hm-dur), box-shadow var(--hm-dur);
+}
+.au-methods__tab:hover {
+  color: var(--hm-navy);
+}
+.au-methods__tab.is-active {
+  background: var(--hm-surface);
+  color: var(--hm-primary-darker);
+  box-shadow: var(--hm-shadow-xs);
+}
+.au-methods__tab:focus-visible {
+  outline: 2px solid var(--hm-primary);
+  outline-offset: 2px;
+}
+@media (max-width: 360px) {
+  .au-methods__tab {
+    font-size: var(--hm-fs-xs);
+  }
+}
+
+.au-otp-hint--flush {
+  margin-bottom: 0;
+}
+.au-otp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+/* ---------------- Phone-code channel choice (Register) ---------------- */
+.au-channel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.au-channel legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+}
+.au-channel__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.au-channel__opt {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1.5px solid var(--hm-border);
+  border-radius: var(--hm-radius-sm);
+  background: var(--hm-surface);
+  cursor: pointer;
+  transition: border-color var(--hm-dur), background var(--hm-dur);
+}
+.au-channel__opt:hover {
+  border-color: var(--hm-primary-200, var(--hm-primary));
+}
+.au-channel__opt.is-checked {
+  border-color: var(--hm-primary);
+  background: var(--hm-primary-light);
+}
+.au-channel__opt.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.au-channel__opt:has(input:focus-visible) {
+  outline: 2px solid var(--hm-primary);
+  outline-offset: 2px;
+}
+.au-channel__opt input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--hm-primary);
+}
+.au-channel__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.au-channel__text strong {
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-navy);
+}
+.au-channel__text small {
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+}
+.au-channel__help {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-muted);
+}
+
+/* "Send by WhatsApp instead" on the verification screen */
+.au-switch-channel {
+  justify-self: center;
+}
+.au-link-btn:disabled {
+  color: var(--hm-text-muted);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+/* Placeholder while the mobile-OTP panel loads (same height as its form,
+   so nothing jumps when it arrives). */
+.au-otp-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 9.5rem;
+  margin: 0;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}

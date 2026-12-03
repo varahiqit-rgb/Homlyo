@@ -1,17 +1,28 @@
 // ============================================================
 // REGISTER PAGE
 //
-// Open to users in any country. Two verifications follow, both required
-// before the account can sign in:
-//   1. a 6-digit code e-mailed to the address below
-//   2. a 6-digit code sent by SMS to the mobile number below
+// Open to users in any country. Name, e-mail, mobile number (with its
+// country code) and password are all required.
+//
+// Verification before the account can sign in:
+//   * a 6-digit code e-mailed to the address below (always)
+//   * a 6-digit code sent to the mobile number by SMS or WhatsApp - only
+//     when PHONE_OTP_VERIFICATION_ENABLED is on (it is off while no real
+//     SMS/WhatsApp provider is configured; the number is then saved but
+//     not verified, and the SMS/WhatsApp choice below is not shown)
 // ============================================================
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import AuthShell from "../AuthShell";
 import PhoneInput from "../../ui/PhoneInput/PhoneInput";
-import { registerUser } from "../../../api/authApi";
+import { getOtpChannels, registerUser, rememberPhoneChannel } from "../../../api/authApi";
+import { PHONE_OTP_VERIFICATION_ENABLED } from "../../../utils/constants";
+
+const CHANNEL_OPTIONS = [
+  { key: "sms", label: "SMS", note: "Text message" },
+  { key: "whatsapp", label: "WhatsApp", note: "WhatsApp message" },
+];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,6 +46,28 @@ function Register({ navigateTo }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
+  const [channel, setChannel] = useState("sms");
+  // { sms, whatsapp } from the server; null = unknown (both offered).
+  const [channels, setChannels] = useState(null);
+
+  useEffect(() => {
+    if (!PHONE_OTP_VERIFICATION_ENABLED) return undefined;
+    let alive = true;
+    getOtpChannels()
+      .then((c) => alive && setChannels(c || null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // If the chosen channel turns out to be unavailable, fall back to one that works.
+  useEffect(() => {
+    if (channels && channels[channel] === false) {
+      const working = CHANNEL_OPTIONS.find((o) => channels[o.key]);
+      if (working) setChannel(working.key);
+    }
+  }, [channels, channel]);
 
   const update = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -55,8 +88,8 @@ function Register({ navigateTo }) {
   // registerUser() POSTs to /api/accounts/register/. The backend creates
   // the unverified account and e-mails the first code; the response is
   // deliberately neutral, so any non-error result moves on to the OTP
-  // screen (registerUser() stashes the e-mail for it). The SMS code is
-  // only sent after the e-mail code is confirmed.
+  // screen (registerUser() stashes the e-mail for it). When phone OTP is
+  // on, the SMS code is only sent after the e-mail code is confirmed.
   // ----------------------------------------------------------
   const handleRegister = async (event) => {
     event.preventDefault();
@@ -74,6 +107,7 @@ function Register({ navigateTo }) {
         country: phone.country,
         password: form.password,
       });
+      if (PHONE_OTP_VERIFICATION_ENABLED) rememberPhoneChannel(channel);
       navigateTo("verify-otp");
     } catch (err) {
       const fromServer = fieldErrorsFrom(err);
@@ -149,9 +183,48 @@ function Register({ navigateTo }) {
             setFieldErrors((fe) => ({ ...fe, mobile: "" }));
           }}
           error={fieldErrors.mobile}
-          hint="We'll text a verification code to this number."
+          hint={
+            PHONE_OTP_VERIFICATION_ENABLED
+              ? "We'll send a verification code to this number."
+              : "Choose your country code, then enter your mobile number."
+          }
           required
         />
+
+        {PHONE_OTP_VERIFICATION_ENABLED && (
+        <fieldset className="au-channel">
+          <legend className="hm-label">Verify my mobile number by</legend>
+          <div className="au-channel__options">
+            {CHANNEL_OPTIONS.map((o) => {
+              const unavailable = channels?.[o.key] === false;
+              return (
+                <label
+                  key={o.key}
+                  className={`au-channel__opt${channel === o.key ? " is-checked" : ""}${
+                    unavailable ? " is-disabled" : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="reg-phone-channel"
+                    value={o.key}
+                    checked={channel === o.key}
+                    disabled={unavailable}
+                    onChange={() => setChannel(o.key)}
+                  />
+                  <span className="au-channel__text">
+                    <strong>{o.label}</strong>
+                    <small>{unavailable ? "Not available yet" : o.note}</small>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <span className="au-channel__help">
+            Your email is verified first; the mobile code is sent right after.
+          </span>
+        </fieldset>
+        )}
 
         <div className="hm-field">
           <label className="hm-label" htmlFor="reg-password">

@@ -67,6 +67,7 @@ const ADMIN_SECTIONS = [
 const ADMIN_PAGES = new Set(ADMIN_SECTIONS.map((section) => `admin/${section}`));
 const isAdminPage = (page) => ADMIN_PAGES.has(page);
 
+import { applyPageMeta } from "./utils/pageMeta";
 import "./App.css";
 
 // Pages that never require a session.
@@ -259,11 +260,18 @@ function AppShellRouter() {
     whenIdle(() => (LIKELY_NEXT[currentPage] || []).forEach(preloadPage));
   }, [currentPage]);
 
+  // Page title (announced by screen readers), robots and canonical.
+  useEffect(() => {
+    applyPageMeta(currentPage);
+  }, [currentPage]);
+
   const guarded = (node) => (
     <RequireAuth navigateTo={navigateTo}>{node}</RequireAuth>
   );
 
   return (
+    <>
+    <SkipLink />
     <Suspense fallback={<Loader />}>
       {currentPage === "home" && <Home navigateTo={navigateTo} />}
 
@@ -308,6 +316,30 @@ function AppShellRouter() {
         </RequireAdmin>
       )}
     </Suspense>
+    </>
+  );
+}
+
+// First focusable element on every page: lets keyboard and screen-reader
+// users jump past the navigation. Every layout (Home, auth screens, app and
+// admin shells) marks its content <main id="main-content" tabIndex={-1}>.
+// Focus is moved directly - a "#main-content" hash would be read by the
+// router as a navigation.
+function SkipLink() {
+  return (
+    <a
+      className="hm-skip-link"
+      href="#main-content"
+      onClick={(e) => {
+        const target = document.getElementById("main-content");
+        if (!target) return;
+        e.preventDefault();
+        target.focus();
+        target.scrollIntoView?.({ block: "start" });
+      }}
+    >
+      Skip to main content
+    </a>
   );
 }
 

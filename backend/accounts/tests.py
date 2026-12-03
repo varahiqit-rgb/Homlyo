@@ -118,6 +118,10 @@ class OTPTests(TestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertNotIn("not found", resp.data["detail"].lower())
 
+    # Phone OTP switched on: the two-step (e-mail + SMS) flow kept for when a
+    # real SMS provider is configured. The default e-mail-only flow is in
+    # accounts/test_email_only_registration.py.
+    @override_settings(REGISTRATION_REQUIRE_PHONE_VERIFICATION=True)
     def test_successful_verification_marks_user_and_sends_welcome(self):
         # Step 1: e-mail code -> e-mail verified, SMS code sent, account not
         # yet usable. Step 2: SMS code -> account verified + welcome e-mail.
@@ -159,6 +163,7 @@ class OTPTests(TestCase):
                 return found.group(1)
         return None
 
+    @override_settings(REGISTRATION_REQUIRE_PHONE_VERIFICATION=True)
     def test_register_then_verify_using_code_from_email(self):
         mail.outbox.clear()
         reg = self.client.post(

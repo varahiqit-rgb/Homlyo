@@ -1,6 +1,15 @@
-"""Account verification: e-mail OTP + phone (SMS) OTP.
+"""Account verification: e-mail OTP + phone (SMS or WhatsApp) OTP.
 
-Registration flow (both proofs are required for new accounts):
+Which proofs a new account needs is set by
+``settings.REGISTRATION_REQUIRE_PHONE_VERIFICATION``:
+
+* False (default, no real SMS/WhatsApp provider yet): the e-mail OTP alone
+  completes registration - step 2 below makes the account verified and
+  step 3 is skipped. The mobile number is still stored but stays
+  ``phone_verified=False``.
+* True: the full flow below.
+
+Registration flow (both proofs required):
 
     1. POST /register/            -> account created unverified, e-mail OTP sent
     2. POST /verify-otp/          -> e-mail confirmed; the SMS OTP is sent now
@@ -8,6 +17,11 @@ Registration flow (both proofs are required for new accounts):
                                      attacker a real inbox - SMS-pumping guard)
     3. POST /verify-phone-otp/    -> phone confirmed; account becomes verified
                                      (is_verified=True) and can sign in
+
+The phone code travels by SMS (default) or WhatsApp - the user's choice
+(``accounts/otp_channels.py``). Generating and checking the code is the same
+for both; only delivery differs. The same sender also issues mobile sign-in
+codes (purpose ``phone_login``) for already-verified numbers.
 
 The two flags are stored independently (``email_verified`` /
 ``phone_verified``); :func:`refresh_account_verification` is the only place
@@ -25,8 +39,13 @@ from emails import events as email_events
 
 from .models import OTPVerification, User
 from .otp import OTPCooldownError, issue_otp, verify_otp
+from .otp_channels import (
+    CHANNEL_SMS,
+    ChannelDeliveryFailed,
+    ChannelUnavailable,
+    get_channel,
+)
 from .phone import PhoneValidationError, mask_phone, normalize_phone
-from .sms import SMSDeliveryError, SMSUnavailableError, get_sms_provider
 
 logger = logging.getLogger("homlyo")
 
@@ -36,7 +55,8 @@ class PhoneVerificationError(Exception):
 
     ``code`` is a stable machine string for the frontend:
     sms_unavailable | sms_country_unsupported | sms_daily_limit |
-    sms_delivery_failed | cooldown | invalid_phone
+    sms_delivery_failed | whatsapp_unavailable | whatsapp_country_unsupported |
+    whatsapp_daily_limit | whatsapp_delivery_failed | cooldown | invalid_phone
     """
 
     def __init__(self, code, message, *, retry_after=None, status=400):
@@ -69,26 +89,41 @@ def sms_country_allowed(region):
 # ----------------------------------------------------------------------
 
 def _daily_count(**filters):
+    """Phone codes in the last 24 h. Every phone purpose and channel counts,
+    so switching between SMS and WhatsApp (or verification and sign-in)
+    cannot raise the per-number / per-user caps."""
     since = timezone.now() - timedelta(days=1)
     return OTPVerification.objects.filter(
-        purpose=OTPVerification.PURPOSE_PHONE, created_at__gte=since, **filters
+        purpose__in=OTPVerification.PHONE_PURPOSES, created_at__gte=since, **filters
     ).count()
 
 
-def send_phone_otp(user, phone_e164):
-    """Issue a phone OTP for ``user`` targeting ``phone_e164`` and send it.
+UNAVAILABLE_MESSAGES = {
+    "sms": "SMS verification is not available yet. Please try again later "
+           "or contact support.",
+    "whatsapp": "WhatsApp verification is not available yet. Please use SMS "
+                "instead, or try again later.",
+}
+
+
+def channel_unavailable_error(channel):
+    return PhoneVerificationError(
+        f"{channel.name}_unavailable", UNAVAILABLE_MESSAGES[channel.name], status=503,
+    )
+
+
+def send_phone_otp(user, phone_e164, *, channel=CHANNEL_SMS,
+                   purpose=OTPVerification.PURPOSE_PHONE):
+    """Issue a phone OTP for ``user`` targeting ``phone_e164`` and deliver it
+    by ``channel`` ("sms" | "whatsapp").
 
     Raises :class:`PhoneVerificationError`; never reports success when the
     message could not be handed to a provider.
     """
-    provider = get_sms_provider()
-    if not provider.available:
-        raise PhoneVerificationError(
-            "sms_unavailable",
-            "SMS verification is not available yet. Please try again later "
-            "or contact support.",
-            status=503,
-        )
+    channel = get_channel(channel)
+    prefix = channel.name
+    if not channel.available:
+        raise channel_unavailable_error(channel)
 
     try:
         region = normalize_phone(phone_e164).region
@@ -99,16 +134,17 @@ def send_phone_otp(user, phone_e164):
             "The mobile number on this account is not a valid mobile number. "
             "Sign in and update it from your profile, or contact support.",
         )
+    # One destination policy for phone codes (SMS_ALLOWED/BLOCKED_COUNTRIES).
     if not sms_country_allowed(region):
         raise PhoneVerificationError(
-            "sms_country_unsupported",
-            "SMS verification is not available for this country yet.",
+            f"{prefix}_country_unsupported",
+            f"{channel.label} verification is not available for this country yet.",
         )
 
     if _daily_count(target_phone=phone_e164) >= settings.SMS_MAX_PER_NUMBER_PER_DAY or \
             _daily_count(user=user) >= settings.SMS_MAX_PER_USER_PER_DAY:
         raise PhoneVerificationError(
-            "sms_daily_limit",
+            f"{prefix}_daily_limit",
             "Too many verification codes were requested for this number today. "
             "Please try again tomorrow.",
             status=429,
@@ -116,8 +152,7 @@ def send_phone_otp(user, phone_e164):
 
     try:
         code = issue_otp(
-            user, purpose=OTPVerification.PURPOSE_PHONE, target_phone=phone_e164,
-            channel=OTPVerification.CHANNEL_SMS,
+            user, purpose=purpose, target_phone=phone_e164, channel=channel.name,
         )
     except OTPCooldownError as exc:
         raise PhoneVerificationError(
@@ -126,22 +161,20 @@ def send_phone_otp(user, phone_e164):
             retry_after=exc.seconds_remaining, status=429,
         )
 
-    brand = settings.SMS.get("SENDER_NAME") or "HOMLYO"
-    body = (
-        f"{code} is your {brand} verification code. It expires in "
-        f"{otp_expiry_minutes()} minutes. Do not share it with anyone."
-    )
     try:
-        result = provider.send_sms(phone_e164, body)
-    except (SMSUnavailableError, SMSDeliveryError) as exc:
+        result = channel.deliver(phone_e164, code, expiry_minutes=otp_expiry_minutes())
+    except (ChannelUnavailable, ChannelDeliveryFailed) as exc:
         # Burn the code so it cannot be used and does not block a retry.
         OTPVerification.objects.filter(
-            user=user, purpose=OTPVerification.PURPOSE_PHONE, is_verified=False,
+            user=user, purpose=purpose, is_verified=False,
         ).update(is_verified=True, consumed_at=timezone.now())
-        logger.error("sms send failed to=%s: %s", mask_phone(phone_e164), exc)
+        logger.error("%s send failed to=%s: %s", prefix, mask_phone(phone_e164), exc)
         raise PhoneVerificationError(
-            "sms_delivery_failed",
-            "We could not send the SMS right now. Please try again in a few minutes.",
+            f"{prefix}_delivery_failed",
+            "We could not send the SMS right now. Please try again in a few minutes."
+            if prefix == "sms" else
+            "We could not send the WhatsApp message right now. "
+            "Please try again in a few minutes, or use SMS instead.",
             status=503,
         )
     return result
@@ -188,13 +221,26 @@ def mark_email_verified(user):
     refresh_account_verification(user)
 
 
+def phone_verification_required():
+    """Whether registration needs the phone OTP as well as the e-mail OTP
+    (settings.REGISTRATION_REQUIRE_PHONE_VERIFICATION, off by default)."""
+    return bool(getattr(settings, "REGISTRATION_REQUIRE_PHONE_VERIFICATION", False))
+
+
 def refresh_account_verification(user):
-    """Grant the account-level ``is_verified`` once both proofs exist.
+    """Grant the account-level ``is_verified`` once the required proofs exist:
+    the e-mail OTP, plus the phone OTP only when
+    ``phone_verification_required()``.
+
+    Only ``is_verified`` is set here - ``phone_verified`` is never touched, so
+    a number that was not proven by a code stays unverified.
 
     Never revokes it: accounts verified before phone OTP existed stay usable
     (see the User model). Returns True when the account just became verified.
     """
-    if user.is_verified or not (user.email_verified and user.phone_verified):
+    if user.is_verified or not user.email_verified:
+        return False
+    if phone_verification_required() and not user.phone_verified:
         return False
     user.is_verified = True
     user.save(update_fields=["is_verified"])

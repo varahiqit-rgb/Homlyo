@@ -67,6 +67,12 @@ class FullJourneyTest(TestCase):
         anon = APIClient()
 
         # -- register + verify by OTP e-mail + sign in (real JWT) -----------
+        # E-mail-only registration (REGISTRATION_REQUIRE_PHONE_VERIFICATION
+        # off, the default): the e-mail code completes it, no SMS is sent and
+        # the stored number stays unverified.
+        from accounts.sms import outbox
+
+        outbox.clear()
         r = anon.post("/api/accounts/register/", {
             "name": "Priya Owner", "email": "priya@example.com", "mobile": "+919800011122",
             "password": "Journey!Pass2026"}, format="json")
@@ -75,18 +81,15 @@ class FullJourneyTest(TestCase):
         self.assertEqual(anon.post("/api/accounts/verify-otp/",
                                    {"email": "priya@example.com", "otp": code},
                                    format="json").status_code, 200)
-        from accounts.sms import outbox
-
-        sms_code = re.search(r"\b(\d{6})\b", outbox[-1]["body"]).group(1)
-        self.assertEqual(anon.post("/api/accounts/verify-phone-otp/",
-                                   {"email": "priya@example.com", "otp": sms_code},
-                                   format="json").status_code, 200)
+        self.assertEqual(outbox, [])
         login = anon.post("/api/accounts/login/", {"email": "priya@example.com",
                                                    "password": "Journey!Pass2026"}, format="json")
         self.assertEqual(login.status_code, 200)
         owner_client = APIClient()
         owner_client.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
         owner = User.objects.get(email="priya@example.com")
+        self.assertEqual((owner.mobile, owner.is_verified, owner.phone_verified),
+                         ("+919800011122", True, False))
 
         # -- Marketplace: list a property --------------------------------
         r = owner_client.post("/api/properties/properties/", {

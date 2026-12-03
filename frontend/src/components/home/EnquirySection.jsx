@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { submitEnquiry } from "../../api/contactApi";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import { IconPhone, IconMail, IconCheckCircle } from "./icons";
@@ -12,7 +12,34 @@ const PROPERTY_TYPES = [
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^[0-9]{10}$/;
+
+// The international phone input (same component and validation as
+// registration) carries libphonenumber metadata - too heavy for the Home
+// Page's first load, so it is fetched only as the form nears the screen.
+const PhoneInput = lazy(() => import("../ui/PhoneInput/PhoneInput"));
+
+const EMPTY_PHONE = { country: "IN", national: "", e164: "", valid: false };
+
+/**
+ * What goes in the `phone` field. The API keeps digits only (7-15, the
+ * E.164 range). Indian numbers are sent exactly as before - the 10-digit
+ * national number - so existing enquiries and the team's workflow are
+ * unchanged; other countries are sent in full international form, which
+ * the API stores as country code + number.
+ */
+const enquiryPhoneValue = ({ country, e164 }) =>
+  country === "IN" ? e164.replace(/^\+91/, "") : e164;
+
+function PhoneFieldPlaceholder() {
+  return (
+    <div className="hm-field">
+      <label className="hm-label" htmlFor="enq-phone">
+        Phone number <span aria-hidden="true">*</span>
+      </label>
+      <input id="enq-phone" className="hm-input" type="tel" disabled placeholder="Loading…" />
+    </div>
+  );
+}
 
 /**
  * Enquiry form — converted from the reference (2-column layout, validated
@@ -23,14 +50,32 @@ const PHONE_RE = /^[0-9]{10}$/;
  */
 export default function EnquirySection() {
   const ref = useScrollReveal();
+  const formRef = useRef(null);
 
   const [form, setForm] = useState({
     full_name: "",
-    phone: "",
     email: "",
     interest: "",
     message: "",
   });
+  const [phone, setPhone] = useState(EMPTY_PHONE);
+  const [phoneReady, setPhoneReady] = useState(false);
+
+  // Start loading the phone input once the form is within ~1 screen.
+  useEffect(() => {
+    if (phoneReady) return undefined;
+    const node = formRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setPhoneReady(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.some((e) => e.isIntersecting) && setPhoneReady(true),
+      { rootMargin: "800px 0px" }
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [phoneReady]);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error
   const [serverError, setServerError] = useState("");
@@ -43,8 +88,9 @@ export default function EnquirySection() {
   const validate = () => {
     const next = {};
     if (form.full_name.trim().length < 2) next.full_name = "Please enter your full name.";
-    if (!PHONE_RE.test(form.phone.trim()))
-      next.phone = "Enter a valid 10-digit phone number.";
+    // Same checks and wording as registration's phone field.
+    if (!phone.national.trim()) next.phone = "Enter your phone number.";
+    else if (!phone.valid) next.phone = "This number doesn't look right for the selected country.";
     if (form.email.trim() && !EMAIL_RE.test(form.email.trim()))
       next.email = "Enter a valid email address.";
     if (!form.interest) next.interest = "Please select an option.";
@@ -61,13 +107,14 @@ export default function EnquirySection() {
     try {
       await submitEnquiry({
         full_name: form.full_name.trim(),
-        phone: form.phone.trim(),
+        phone: enquiryPhoneValue(phone),
         email: form.email.trim(),
         interest: form.interest,
         message: form.message.trim(),
       });
       setStatus("sent");
-      setForm({ full_name: "", phone: "", email: "", interest: "", message: "" });
+      setForm({ full_name: "", email: "", interest: "", message: "" });
+      setPhone((p) => ({ ...EMPTY_PHONE, country: p.country }));
       setTimeout(() => setStatus("idle"), 6000);
     } catch (err) {
       setStatus("error");
@@ -82,10 +129,10 @@ export default function EnquirySection() {
       <div className="hm-container">
         <div className="hm-enquiry__grid">
           <div className="hm-enquiry__intro hm-reveal">
-            <span className="hm-eyebrow">Get in touch</span>
-            <h2>Let&apos;s secure your next property</h2>
+            <span className="hm-eyebrow">Get in Touch</span>
+            <h2>Let&apos;s Secure Your Next Property</h2>
             <p>
-              Share a few details and our property-security and legal
+              Share a few details and our property protection and legal
               verification experts will get back to you shortly.
             </p>
 
@@ -110,7 +157,7 @@ export default function EnquirySection() {
           </div>
 
           <div className="hm-card hm-form-card hm-reveal hm-reveal-2">
-            <form className="hm-form-grid" onSubmit={onSubmit} noValidate>
+            <form className="hm-form-grid" onSubmit={onSubmit} noValidate ref={formRef}>
               <div className="hm-field">
                 <label className="hm-label" htmlFor="enq-name">
                   Full name <span aria-hidden="true">*</span>
@@ -133,30 +180,6 @@ export default function EnquirySection() {
               </div>
 
               <div className="hm-field">
-                <label className="hm-label" htmlFor="enq-phone">
-                  Phone number <span aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="enq-phone"
-                  className="hm-input"
-                  type="tel"
-                  inputMode="numeric"
-                  value={form.phone}
-                  onChange={update("phone")}
-                  aria-invalid={Boolean(errors.phone)}
-                  aria-describedby={errors.phone ? "enq-phone-err" : undefined}
-                  autoComplete="tel"
-                  placeholder="10-digit number"
-                  required
-                />
-                {errors.phone && (
-                  <span className="hm-error-text" id="enq-phone-err">
-                    {errors.phone}
-                  </span>
-                )}
-              </div>
-
-              <div className="hm-field hm-col-2">
                 <label className="hm-label" htmlFor="enq-email">
                   Email address
                 </label>
@@ -174,6 +197,33 @@ export default function EnquirySection() {
                   <span className="hm-error-text" id="enq-email-err">
                     {errors.email}
                   </span>
+                )}
+              </div>
+
+              <div className="hm-col-2">
+                {phoneReady ? (
+                  <Suspense fallback={<PhoneFieldPlaceholder />}>
+                    <PhoneInput
+                      id="enq-phone"
+                      label={
+                        <>
+                          Phone number <span aria-hidden="true">*</span>
+                        </>
+                      }
+                      country={phone.country}
+                      value={phone.national}
+                      onChange={(next) => {
+                        setPhone(next);
+                        setErrors((prev) => ({ ...prev, phone: undefined }));
+                      }}
+                      error={errors.phone}
+                      placeholder={phone.country === "IN" ? "98765 43210" : "Phone number"}
+                      hint="Pick your country code. We'll call you back on this number."
+                      required
+                    />
+                  </Suspense>
+                ) : (
+                  <PhoneFieldPlaceholder />
                 )}
               </div>
 
@@ -231,7 +281,7 @@ export default function EnquirySection() {
                       <span className="hm-spinner" /> Sending…
                     </>
                   ) : (
-                    "Send enquiry"
+                    "Send Enquiry"
                   )}
                 </button>
               </div>

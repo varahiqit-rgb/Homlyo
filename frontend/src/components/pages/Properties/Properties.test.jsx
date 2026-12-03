@@ -58,3 +58,34 @@ describe("Properties - India location filters", () => {
     );
   });
 });
+
+describe("Properties - search handed over from the Home Page hero", () => {
+  it("starts with the hero query in the search box and sends it to the API once", async () => {
+    window.sessionStorage.setItem(
+      "homlyo_pending_property_search",
+      JSON.stringify({ q: "Koramangala & HSR / 2BHK", at: Date.now() })
+    );
+    props.getProperties.mockClear();
+
+    render(<Properties navigateTo={vi.fn()} />);
+
+    expect(screen.getByRole("searchbox", { name: /search properties/i }).value).toBe(
+      "Koramangala & HSR / 2BHK"
+    );
+    await waitFor(() => expect(props.getProperties).toHaveBeenCalled());
+    // Special characters reach the server encoded, as plain text.
+    const query = new URLSearchParams(props.getProperties.mock.calls.at(-1)[0]);
+    expect(query.get("q")).toBe("Koramangala & HSR / 2BHK");
+    // Used once: a later visit starts with an empty search.
+    expect(window.sessionStorage.getItem("homlyo_pending_property_search")).toBeNull();
+  });
+
+  it("ignores an expired hero search", () => {
+    window.sessionStorage.setItem(
+      "homlyo_pending_property_search",
+      JSON.stringify({ q: "Old search", at: Date.now() - 31 * 60 * 1000 })
+    );
+    render(<Properties navigateTo={vi.fn()} />);
+    expect(screen.getByRole("searchbox", { name: /search properties/i }).value).toBe("");
+  });
+});

@@ -80,7 +80,7 @@ export default function AdminShell({ active, navigateTo, title, me, children }) 
             </span>
           </button>
         </header>
-        <main className="ap-content">{children}</main>
+        <main className="ap-content" id="main-content" tabIndex={-1}>{children}</main>
       </div>
     </div>
   );

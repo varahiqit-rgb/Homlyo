@@ -35,6 +35,12 @@ export const LISTING_BADGES = Object.freeze({
   PROTECTION_ACTIVE: "Protection Active",
 });
 
+// Public-facing name for the marketplace on the Home Page, where visitors
+// come to find and search for a property. Inside the app (dashboard,
+// sidebar, listings) the service keeps its SERVICE_NAMES.MARKETPLACE name.
+// (The constant keeps its original identifier; only the label changed.)
+export const PROPERTY_SEARCH = "Property Finder";
+
 export const MARKETPLACE_DISCLAIMER =
   "Marketplace listing does not automatically mean legal verification or property protection has been completed.";
 

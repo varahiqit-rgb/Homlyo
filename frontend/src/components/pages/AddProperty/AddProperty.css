@@ -1,0 +1,19 @@
+/* Add Property - photo upload field. (Was an inline <style> element in
+   AddProperty.jsx; moved here so the Content-Security-Policy needs no
+   'unsafe-inline' for styles.) */
+.ap-upload {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--hm-border-strong);
+  border-radius: var(--hm-radius-sm);
+  background: var(--hm-bg-alt);
+  cursor: pointer;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+.ap-upload:hover {
+  border-color: var(--hm-primary);
+  color: var(--hm-primary);
+}

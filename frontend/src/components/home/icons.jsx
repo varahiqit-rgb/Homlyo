@@ -31,6 +31,69 @@ export const IconShield = (p) => (
   </svg>
 );
 
+/* ---- Service icons --------------------------------------------------------
+   Line icons on a 24px grid, drawn for HOMLYO's three services so each one
+   reads at a glance without its description. One meaning per icon, used
+   everywhere the service appears on the Home Page. */
+const line = {
+  xmlns: "http://www.w3.org/2000/svg",
+  width: 24,
+  height: 24,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.9,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": "true",
+  focusable: "false",
+};
+
+/** Property Finder (Discover): a house with a magnifying glass. */
+export const IconPropertySearch = (p) => (
+  <svg {...line} {...p}>
+    <path d="M2.5 10.5 12 3l9.5 7.5" />
+    <path d="M5 9v11h6" />
+    <path d="M19 9v2.5" />
+    <circle cx="16.5" cy="16.5" r="3.5" />
+    <path d="m19.1 19.1 2.4 2.4" />
+  </svg>
+);
+
+/** Property Verification (Verify): a document carrying a check stamp. */
+export const IconDocumentVerified = (p) => (
+  <svg {...line} {...p}>
+    <path d="M11 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v2.5" />
+    <path d="M14 3v5h5" />
+    <path d="M8.5 9h2.5M8.5 12.5h4M8.5 16h1.5" />
+    <circle cx="17" cy="17" r="4.5" />
+    <path d="m15 17 1.4 1.4 2.6-2.8" />
+  </svg>
+);
+
+/** Property Protection (Secure): a protective shield with a lock. */
+export const IconShieldLock = (p) => (
+  <svg {...line} {...p}>
+    <path d="M12 21.5s7.5-3.3 7.5-10V5.5L12 2.5l-7.5 3v6c0 6.7 7.5 10 7.5 10Z" />
+    <rect x="8.75" y="11" width="6.5" height="5" rx="1" />
+    <path d="M10.25 11V9.5a1.75 1.75 0 0 1 3.5 0V11" />
+  </svg>
+);
+
+/** Our Services: a property with its three services (tiles) alongside. */
+export const IconPropertyServices = (p) => (
+  <svg {...line} {...p}>
+    {/* The property: a house with a door. */}
+    <path d="M2 11.5 8.25 6l6.25 5.5" />
+    <path d="M4 10v10.5h8.5V10" />
+    <path d="M7 20.5v-4.25h2.5v4.25" />
+    {/* Its services: three stacked tiles alongside it. */}
+    <rect x="17" y="3.5" width="5" height="4.5" rx="1.25" />
+    <rect x="17" y="9.75" width="5" height="4.5" rx="1.25" />
+    <rect x="17" y="16" width="5" height="4.5" rx="1.25" />
+  </svg>
+);
+
 export const IconPhone = (p) => (
   <svg {...base} {...p}>
     <path

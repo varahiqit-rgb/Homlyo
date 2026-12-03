@@ -1,5 +1,6 @@
-/* Fonts (allowed CDN) */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+/* Fonts: Inter from Google Fonts (allowed CDN) is linked in index.html with
+   preconnect, so it downloads in parallel with this stylesheet instead of
+   only after it (a CSS @import is discovered late and chained). */
 
 /* Design system */
 @import "./styles/tokens.css";

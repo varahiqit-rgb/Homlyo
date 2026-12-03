@@ -5,7 +5,15 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import User
+from .otp_channels import CHANNEL_SMS, PHONE_CHANNELS
 from .phone import PhoneValidationError, normalize_phone
+
+
+def phone_channel_field():
+    """"sms" (default - what older clients get) or "whatsapp"."""
+    return serializers.ChoiceField(
+        choices=PHONE_CHANNELS, required=False, default=CHANNEL_SMS,
+    )
 
 
 def validate_international_mobile(raw, country):
@@ -97,6 +105,8 @@ class RegisterSerializer(PhoneFieldsMixin, serializers.Serializer):
 class VerifyOTPSerializer(serializers.Serializer):
     email = serializers.EmailField()
     otp = serializers.RegexField(r"^[0-9]{4,8}$")
+    # E-mail step only: how to deliver the phone code that follows it.
+    phone_channel = phone_channel_field()
 
     def validate_email(self, value):
         return value.strip().lower()
@@ -109,9 +119,12 @@ class ResendOTPSerializer(serializers.Serializer):
         return value.strip().lower()
 
 
-# Phone (SMS) step of registration - same shapes as the e-mail step.
+# Phone step of registration - same shapes as the e-mail step.
 VerifyPhoneOTPSerializer = VerifyOTPSerializer
-ResendPhoneOTPSerializer = ResendOTPSerializer
+
+
+class ResendPhoneOTPSerializer(ResendOTPSerializer):
+    channel = phone_channel_field()
 
 
 # ============================================================
@@ -162,6 +175,24 @@ class LoginSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         return value.strip().lower()
+
+
+# ============================================================
+# MOBILE SIGN-IN (one-time code by SMS or WhatsApp)
+# ============================================================
+
+class MobileLoginRequestSerializer(PhoneFieldsMixin, serializers.Serializer):
+    channel = phone_channel_field()
+
+    def validate(self, attrs):
+        return self._normalize_phone_attrs(attrs)
+
+
+class MobileLoginVerifySerializer(PhoneFieldsMixin, serializers.Serializer):
+    otp = serializers.RegexField(r"^[0-9]{4,8}$")
+
+    def validate(self, attrs):
+        return self._normalize_phone_attrs(attrs)
 
 
 # ============================================================

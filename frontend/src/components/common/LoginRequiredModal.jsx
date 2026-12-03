@@ -11,18 +11,49 @@ export default function LoginRequiredModal({
   onClose,
   onLogin,
   onRegister,
-  title = "Sign in required",
+  title = "Sign In Required",
   message = "Sign in to view complete property details and contact the owner.",
 }) {
   const panelRef = useRef(null);
+  // Latest onClose without re-running the open/close effect (which moves
+  // focus) every time the parent passes a new function.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => e.key === "Escape" && onClose();
+    // Return focus to whatever opened the dialog once it closes.
+    const opener = document.activeElement;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        onCloseRef.current?.();
+        return;
+      }
+      // Keep Tab / Shift+Tab inside the dialog while it is open.
+      if (e.key !== "Tab" || !panelRef.current) return;
+      const items = panelRef.current.querySelectorAll("button:not(:disabled), [href]");
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     panelRef.current?.focus();
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (opener && typeof opener.focus === "function" && document.contains(opener)) {
+        opener.focus();
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -50,7 +81,7 @@ export default function LoginRequiredModal({
             Create Account
           </button>
           <button className="hm-btn" onClick={onLogin}>
-            Login
+            Sign In
           </button>
         </div>
       </div>

@@ -8,17 +8,39 @@
       content="width=device-width, initial-scale=1.0"
     />
 
+    <title>HOMLYO - Property in India, from anywhere</title>
+
     <meta
       name="description"
-      content="HOMLYO - Secure. Verify. Discover."
+      content="Discover, verify and secure property in India from anywhere. Search owner-listed properties, get legal document verification and protect a property you own - with HOMLYO."
     />
 
     <meta name="theme-color" content="#0b1f3a" />
 
+    <!-- Link previews (WhatsApp, LinkedIn, X...). Absolute og:url, canonical
+         and JSON-LD are added at build time only when VITE_SITE_URL is set
+         (vite.config.js) - the public domain is never guessed. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="HOMLYO" />
+    <meta property="og:title" content="HOMLYO - Property in India, from anywhere" />
+    <meta
+      property="og:description"
+      content="Discover, verify and secure property in India from anywhere."
+    />
+    <meta property="og:locale" content="en_IN" />
+    <meta name="twitter:card" content="summary" />
+
     <!-- Existing icon; without this link browsers request a missing /favicon.ico. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <title>HOMLYO - Property in India, from anywhere</title>
+    <!-- Inter (Google Fonts, already used): connect early and fetch in
+         parallel with the app instead of via a chained CSS @import. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    />
   </head>
 
   <body>

@@ -8,6 +8,9 @@ from .views import (
     LoginView,
     LogoutAPIView,
     MeView,
+    MobileLoginRequestView,
+    MobileLoginVerifyView,
+    OTPChannelsView,
     PasswordResetConfirmView,
     PasswordResetRequestView,
     PhoneChangeConfirmView,
@@ -28,6 +31,11 @@ urlpatterns = [
     path("resend-phone-otp/", ResendPhoneOTPView.as_view(), name="resend-phone-otp"),
 
     path("login/", LoginView.as_view(), name="login"),
+    # Sign in with a verified mobile number and a one-time code (SMS or WhatsApp).
+    path("login/otp/request/", MobileLoginRequestView.as_view(), name="login-otp-request"),
+    path("login/otp/verify/", MobileLoginVerifyView.as_view(), name="login-otp-verify"),
+    # Which phone-code channels (sms / whatsapp) can deliver right now.
+    path("otp-channels/", OTPChannelsView.as_view(), name="otp-channels"),
     path("logout/", LogoutAPIView.as_view(), name="logout"),
     path("token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
 

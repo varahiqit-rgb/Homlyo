@@ -1,15 +1,30 @@
 // ============================================================
 // HOMLYO LOGIN PAGE
+//
+// Email + password is the only sign-in method offered in the frontend.
+// Normal users and admins use this same page; where a sign-in lands
+// (dashboard, the page a sign-in prompt guarded, or /admin/dashboard for
+// Admin Dashboard accounts) is decided by postLoginTarget() from the
+// server's user object.
+//
+// Mobile OTP (SMS) and WhatsApp OTP sign-in are intentionally hidden here.
+// The backend endpoints (/api/accounts/login/otp/...), the API client
+// (authApi.requestLoginOtp / verifyLoginOtp), AuthContext.loginWithOtp and
+// the panel component (./MobileOtpLogin.jsx) are kept, so the option can be
+// brought back by rendering <MobileOtpLogin> again.
 // ============================================================
 
 import { useState } from "react";
 
 import AuthShell from "../AuthShell";
 import { useAuth } from "../../../auth/AuthContext";
-import { rememberVerification } from "../../../api/authApi";
+import { rememberPhoneChannel, rememberVerification } from "../../../api/authApi";
+import { postLoginTarget } from "../../../utils/postLoginTarget";
 
 function Login({ navigateTo }) {
   const { login } = useAuth();
+
+  const onSignedIn = (user) => navigateTo(postLoginTarget(user));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,13 +49,18 @@ function Login({ navigateTo }) {
         navigateTo("verify-otp");
         return;
       }
-      navigateTo("dashboard");
+      // Back to the page a sign-in prompt was guarding (e.g. a Home Page
+      // search or "View Details"), else the (admin) dashboard. Done here
+      // because App.jsx's guest-page redirect never sees this render: the
+      // session and this navigation land in the same update.
+      onSignedIn(data?.user);
     } catch (err) {
       if (err?.status === 403 && err?.data?.code === "account_unverified") {
         // The OTP page reads the address (and which step - email or
-        // SMS - is still pending) from storage; the backend has already
-        // sent a fresh code for that step.
+        // phone - is still pending) from storage; the backend has already
+        // sent a fresh code for that step (the phone one by SMS).
         rememberVerification(email.trim(), err.data.verification);
+        rememberPhoneChannel(err.data.phone_channel || "sms");
         navigateTo("verify-otp");
         return;
       }
