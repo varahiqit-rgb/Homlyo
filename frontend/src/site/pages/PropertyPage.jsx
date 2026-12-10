@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck, Bookmark, BookmarkCheck, Briefcase, CalendarDays, Check, Clock3, ExternalLink, Flag,
-  GitCompareArrows, MapPin, MessageSquare, PhoneCall, Share2, ShieldCheck, Video, X,
+  GitCompareArrows, Headphones, MapPin, MessageSquare, PhoneCall, Share2, ShieldCheck, Video, X,
 } from "lucide-react";
 
 import { useAuth } from "../../auth/AuthContext";
 import { contactPropertyOwner, getProperties, getPropertyDetails } from "../../api/propertyApi";
+import { openChat } from "../../api/chatApi";
 import { reportListing, requestSiteVisit } from "../../api/platformApi";
 import { factRows } from "../../components/pages/PropertyDetails/factRows";
 import { Amenities, FloorPlans, PropertyGallery } from "../../components/pages/PropertyDetails/PropertyFacts";
@@ -299,6 +300,10 @@ export default function PropertyPage({ navigateTo, id }) {
                     <button type="button" className="st-btn st-btn--violet st-btn--block" disabled={!available}
                       onClick={() => gated(() => setDialog("contact"))}>
                       <MessageSquare size={16} /> Message the {p.listed_by === "builder" ? "builder" : p.listed_by === "agent" ? "agent" : "owner"}
+                    </button>
+                    <button type="button" className="st-btn st-btn--ghost st-btn--block" disabled={!available}
+                      onClick={() => gated(() => openChat({ property: { id: p.id, title: p.title }, withLister: true }))}>
+                      <Headphones size={16} /> Live chat &amp; voice call
                     </button>
                     <button type="button" className="st-btn st-btn--ghost st-btn--block" disabled={!available}
                       onClick={() => gated(() => setDialog("visit"))}>

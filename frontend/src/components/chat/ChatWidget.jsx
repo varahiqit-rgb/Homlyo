@@ -16,10 +16,12 @@ import "./chat.css";
 const LIST_POLL_MS = 30000;
 
 /**
- * Floating "HOMLYO Support" Live Chat, on every member-facing page.
- * Guests get a sign-in prompt; members get their conversations, a thread
- * view and "new conversation". Other components open it with
- * `openChat({ property: { id, title } })`.
+ * Floating Live Chat, on every member-facing page: conversations with
+ * HOMLYO Support and with listers. Guests get a sign-in prompt; members get
+ * their conversations, a thread view (with voice calls) and "new
+ * conversation". Other components open it with
+ * `openChat({ property: { id, title } })` (ask support about a listing) or
+ * `openChat({ property, withLister: true })` (chat with its lister).
  */
 export default function ChatWidget({ navigateTo }) {
   const { isAuthenticated, bootstrapped } = useAuth();
@@ -27,6 +29,7 @@ export default function ChatWidget({ navigateTo }) {
   const [view, setView] = useState("list"); // list | new | thread
   const [active, setActive] = useState(null);
   const [property, setProperty] = useState(null);
+  const [withLister, setWithLister] = useState(false);
   const [list, setList] = useState({ state: "idle", items: [], error: "" });
   const { counts } = useChatUnread(bootstrapped && isAuthenticated);
   const panelRef = useRef(null);
@@ -50,20 +53,25 @@ export default function ChatWidget({ navigateTo }) {
   useEffect(() => {
     const onOpen = async (e) => {
       const prop = e.detail?.property || null;
+      const lister = Boolean(e.detail?.withLister);
       setOpen(true);
       if (!isAuthenticated) return;
       if (prop) {
         const items = (await loadList()) || [];
-        const existing = items.find((c) => c.property?.id === prop.id && c.status === "open");
+        const kind = lister ? "listing" : "support";
+        const existing = items.find((c) => c.property?.id === prop.id && (c.kind || "support") === kind
+          && (lister || c.status === "open"));
         if (existing) {
           setActive(existing);
           setView("thread");
           return;
         }
         setProperty(prop);
+        setWithLister(lister);
         setView("new");
         return;
       }
+      setWithLister(false);
       setView("list");
     };
     window.addEventListener(OPEN_CHAT_EVENT, onOpen);
@@ -91,6 +99,7 @@ export default function ChatWidget({ navigateTo }) {
     setView("list");
     setActive(null);
     setProperty(null);
+    setWithLister(false);
     loadList();
   };
 
@@ -114,8 +123,8 @@ export default function ChatWidget({ navigateTo }) {
               <span className="cw__mark"><BrandMark /></span>
             )}
             <div className="cw__title">
-              <strong>HOMLYO Support</strong>
-              <span>Live chat with our team</span>
+              <strong>{active?.kind === "listing" ? active.peer?.name || "Live chat" : withLister ? "Message the lister" : "HOMLYO Live Chat"}</strong>
+              <span>{active?.kind === "listing" || withLister ? "Chat and voice call, numbers stay private" : "Chat or call our team"}</span>
             </div>
             <button type="button" className="cw__icon" onClick={() => setOpen(false)} aria-label="Close chat">
               <X size={18} />
@@ -145,7 +154,7 @@ export default function ChatWidget({ navigateTo }) {
               <>
                 <div className="cw__listbar">
                   <span>Your conversations</span>
-                  <button type="button" className="cw__new" onClick={() => { setProperty(null); setView("new"); }}>
+                  <button type="button" className="cw__new" onClick={() => { setProperty(null); setWithLister(false); setView("new"); }}>
                     <Plus size={15} aria-hidden="true" /> New
                   </button>
                 </div>
@@ -167,8 +176,9 @@ export default function ChatWidget({ navigateTo }) {
             {isAuthenticated && view === "new" && (
               <NewConversation
                 property={property}
+                withLister={withLister}
                 onCancel={back}
-                onCreated={(c) => { setActive(c); setProperty(null); setView("thread"); }}
+                onCreated={(c) => { setActive(c); setProperty(null); setWithLister(false); setView("thread"); }}
               />
             )}
 

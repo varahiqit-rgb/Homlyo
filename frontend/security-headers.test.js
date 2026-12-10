@@ -75,6 +75,8 @@ describe("security headers", () => {
     expect(h["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
     expect(h["Strict-Transport-Security"]).toBe("max-age=31536000; includeSubDomains");
     expect(h["Permissions-Policy"]).toMatch(/camera=\(\)/);
+    // Voice calls: the page itself may use the microphone, embedded frames may not.
+    expect(h["Permissions-Policy"]).toMatch(/microphone=\(self\)/);
     expect(h["Permissions-Policy"]).toMatch(/payment=\(self "https:\/\/api\.razorpay\.com"\)/);
     // Payment 3-D Secure popups must keep their opener.
     expect(h["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");

@@ -1,6 +1,6 @@
 // ============================================================
-// HOMLYO-3 - LIVE CHAT API (REST + short polling)
-// Backend: /api/chat/conversations/...
+// HOMLYO-3 - LIVE CHAT + VOICE CALL API (REST + short polling)
+// Backend: /api/chat/conversations/... and /api/chat/calls/...
 // ============================================================
 
 import { apiGet, apiPost } from "./api";
@@ -18,11 +18,13 @@ const query = (params = {}) => {
 
 export const listConversations = (params) => apiGet(`${BASE}${query(params)}`);
 export const getConversation = (id) => apiGet(`${BASE}${id}/`);
-export const startConversation = ({ message, subject, property } = {}) =>
+export const startConversation = ({ message, subject, property, withLister } = {}) =>
   apiPost(BASE, {
     message,
     ...(subject ? { subject } : {}),
     ...(property ? { property } : {}),
+    // Chat with the listing's owner / agent / builder instead of support.
+    ...(withLister ? { with_lister: true } : {}),
   });
 export const getMessages = (id, after) =>
   apiGet(`${BASE}${id}/messages/${after ? `?after=${after}` : ""}`);
@@ -32,6 +34,18 @@ export const closeConversation = (id) => apiPost(`${BASE}${id}/close/`, {});
 export const reopenConversation = (id) => apiPost(`${BASE}${id}/reopen/`, {});
 export const assignConversation = (id, to) => apiPost(`${BASE}${id}/assign/`, { to });
 export const getChatUnread = () => apiGet(`${BASE}unread/`);
+export const blockConversation = (id) => apiPost(`${BASE}${id}/block/`, {});
+export const unblockConversation = (id) => apiPost(`${BASE}${id}/unblock/`, {});
+
+// ---- voice calls (WebRTC; signalling over these endpoints) -------------
+const CALLS = "/api/chat/calls/";
+export const startCall = (conversationId, offer) => apiPost(`${BASE}${conversationId}/call/`, { offer });
+export const getCall = (id) => apiGet(`${CALLS}${id}/`);
+export const getIncomingCalls = () => apiGet(`${CALLS}incoming/`);
+export const answerCall = (id, answer) => apiPost(`${CALLS}${id}/answer/`, { answer });
+export const declineCall = (id) => apiPost(`${CALLS}${id}/decline/`, {});
+export const endCall = (id) => apiPost(`${CALLS}${id}/end/`, {});
+export const getIceServers = () => apiGet(`${CALLS}ice-servers/`);
 
 export const MESSAGE_MAX_LENGTH = 2000;
 

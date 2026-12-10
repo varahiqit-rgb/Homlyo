@@ -21,7 +21,9 @@ const FILTERS = [
 ];
 
 /**
- * MESSAGES - the member's Live Chat conversations with HOMLYO Support.
+ * MESSAGES - the member's Live Chat conversations: with HOMLYO Support, and
+ * with listers (as a buyer) or enquirers (as a lister). Voice calls start
+ * from the thread header.
  * List on the left, the open thread on the right (one at a time on phones).
  */
 export default function Messages({ navigateTo }) {
@@ -61,7 +63,7 @@ export default function Messages({ navigateTo }) {
     <AppShell active="messages" navigateTo={navigateTo} title="Messages">
       <PageHeader
         title="Messages"
-        subtitle="Live chat with the HOMLYO support team about listings, verification, protection or your account."
+        subtitle="Live chat and voice calls with the HOMLYO support team, and with owners, agents and builders about their listings. Phone numbers stay private."
         actions={
           <button type="button" className="hm-btn" onClick={() => { setActive(null); setComposing(true); }}>
             <MessageSquarePlus size={16} aria-hidden="true" /> New conversation

@@ -1,4 +1,4 @@
-import { Building2, MessageSquare } from "lucide-react";
+import { Building2, Headset, MessageSquare, UserRound } from "lucide-react";
 
 import { formatDateTime } from "../../utils/format";
 
@@ -16,10 +16,14 @@ export default function ConversationList({ items, activeId, onSelect, staff = fa
     <ul className="cl" aria-label="Conversations">
       {items.map((c) => {
         const unread = Number(c.unread) || 0;
+        // last_message.from_staff = written by the second side (support, or
+        // the lister of a listing chat).
         const fromStaff = c.last_message?.from_staff;
+        const fromMe = c.side === "lister" ? fromStaff : !fromStaff;
         const who = staff
           ? (fromStaff ? "Support" : c.member?.name)
-          : (fromStaff ? "HOMLYO Support" : "You");
+          : (fromMe ? "You" : c.peer?.name || "HOMLYO Support");
+        const listing = c.kind === "listing";
         return (
           <li key={c.id}>
             <button
@@ -29,7 +33,15 @@ export default function ConversationList({ items, activeId, onSelect, staff = fa
               aria-current={c.id === activeId ? "true" : undefined}
             >
               <span className="cl__top">
-                <strong className="cl__subject">{c.subject || "Conversation"}</strong>
+                <strong className="cl__subject">
+                  {!staff && (
+                    <span className={`cl__kind${listing ? " is-listing" : ""}`}>
+                      {listing ? <UserRound size={11} aria-hidden="true" /> : <Headset size={11} aria-hidden="true" />}
+                      {listing ? c.peer?.name || "Lister" : "Support"}
+                    </span>
+                  )}
+                  {c.subject || "Conversation"}
+                </strong>
                 {c.last_message_at && (
                   <time className="cl__time" dateTime={c.last_message_at}>
                     {formatDateTime(c.last_message_at, { withYear: false })}

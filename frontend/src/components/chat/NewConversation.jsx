@@ -13,10 +13,13 @@ const TOPICS = [
   "Something else",
 ];
 
-/** Start a conversation with the support team (optionally about a listing). */
-export default function NewConversation({ property, onCreated, onCancel }) {
+/**
+ * Start a conversation with the support team (optionally about a listing),
+ * or - `withLister` - with the person who listed `property`.
+ */
+export default function NewConversation({ property, withLister = false, onCreated, onCancel }) {
   const [subject, setSubject] = useState(property ? "" : TOPICS[0]);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(withLister ? "Hi, is this property still available?" : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,6 +36,7 @@ export default function NewConversation({ property, onCreated, onCancel }) {
         message: message.trim(),
         subject: property ? undefined : subject,
         property: property?.id,
+        ...(withLister && property ? { withLister: true } : {}),
       });
       notifyChatChanged();
       onCreated(conv);
@@ -47,7 +51,8 @@ export default function NewConversation({ property, onCreated, onCancel }) {
     <form className="nc" onSubmit={submit} noValidate>
       {property ? (
         <p className="nc__prop">
-          <Building2 size={14} aria-hidden="true" /> About <strong>{property.title}</strong>
+          <Building2 size={14} aria-hidden="true" /> {withLister ? "Message the lister of" : "About"}{" "}
+          <strong>{property.title}</strong>
         </p>
       ) : (
         <>
@@ -70,8 +75,9 @@ export default function NewConversation({ property, onCreated, onCancel }) {
         aria-invalid={Boolean(error) || undefined}
       />
       <p className="nc__hint">
-        The HOMLYO support team usually replies within working hours (Mon–Sat, 9:00–19:00 IST).
-        Please don't share passwords or OTP codes.
+        {withLister
+          ? "Your phone number and e-mail stay private: the lister sees only your name. You can also voice-call each other from this chat. Never pay a token amount before visiting and checking documents."
+          : "The HOMLYO support team usually replies within working hours (Mon–Sat, 9:00–19:00 IST). Please don't share passwords or OTP codes."}
       </p>
       {error && <p className="ct__error" role="alert">{error}</p>}
       <div className="nc__actions">
@@ -79,7 +85,7 @@ export default function NewConversation({ property, onCreated, onCancel }) {
           <button type="button" className="nc__cancel" onClick={onCancel}>Cancel</button>
         )}
         <button type="submit" className="ct__send" disabled={busy}>
-          <Send size={15} aria-hidden="true" /> {busy ? "Sending…" : "Start conversation"}
+          <Send size={15} aria-hidden="true" /> {busy ? "Sending…" : withLister ? "Send message" : "Start conversation"}
         </button>
       </div>
     </form>

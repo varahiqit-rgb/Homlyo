@@ -13,6 +13,7 @@ import Loader from "./components/common/Loader";
 // which measurably hurt LCP / CLS on mobile.
 import Home from "./components/pages/Home/Home";
 import Login from "./components/auth/Login/Login";
+import CallProvider from "./components/chat/voice/CallProvider";
 
 // ============================================================
 // PAGES - route-based code splitting
@@ -376,8 +377,9 @@ function AppShellRouter() {
     <RequireAuth navigateTo={navigateTo}>{node}</RequireAuth>
   );
 
+  // Voice calls (and their incoming-call alert) on every page once signed in.
   return (
-    <>
+    <CallProvider enabled={bootstrapped && isAuthenticated}>
     <SkipLink />
     <Suspense fallback={<Loader />}>
       {currentPage === "home" && <Home navigateTo={navigateTo} />}
@@ -454,7 +456,7 @@ function AppShellRouter() {
         <ChatWidget navigateTo={navigateTo} />
       </Suspense>
     )}
-    </>
+    </CallProvider>
   );
 }
 

@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Building2, Lock, RotateCcw, Send, XCircle } from "lucide-react";
+import { Ban, Building2, Lock, Phone, PhoneMissed, RotateCcw, Send, XCircle } from "lucide-react";
 
 import {
   MESSAGE_MAX_LENGTH,
+  blockConversation,
   closeConversation,
   getMessages,
   markConversationRead,
   notifyChatChanged,
   reopenConversation,
   sendMessage,
+  unblockConversation,
 } from "../../api/chatApi";
 import usePolling from "../../hooks/usePolling";
 import { errorMessageFrom } from "../../utils/apiErrors";
 import { formatDate, formatDateTime } from "../../utils/format";
+import { useCalls } from "./voice/callContext";
+import "./voice/voice.css";
 
-export const THREAD_POLL_MS = 4000;
+export const THREAD_POLL_MS = 2500;
 
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const timeOf = (v) =>
@@ -22,7 +26,8 @@ const timeOf = (v) =>
 
 /**
  * One conversation: messages (oldest first), polling for new ones every
- * 4 s while visible, a composer, and close / reopen.
+ * 2.5 s while visible, a composer, close / reopen, a voice call button,
+ * and block / unblock for chats with a lister.
  *
  * Message bodies are rendered as React text nodes only - never as HTML.
  * Used by the floating widget, the dashboard Messages page and the admin
@@ -37,6 +42,8 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [blocked, setBlocked] = useState({ on: Boolean(conversation?.blocked), mine: Boolean(conversation?.blocked_by_me) });
+  const calls = useCalls();
   const lastId = useRef(0);
   const listRef = useRef(null);
   const stick = useRef(true);
@@ -71,6 +78,7 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
     setStatus(conversation?.status || "open");
     setDraft("");
     setSendError("");
+    setBlocked({ on: Boolean(conversation?.blocked), mine: Boolean(conversation?.blocked_by_me) });
     if (!id) return undefined;
     getMessages(id)
       .then((data) => {
@@ -126,7 +134,7 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
       merge([msg]);
       setDraft("");
       notifyChatChanged();
-      onUpdated?.({ ...conversation, status, last_message: { preview: body, from_staff: staff, created_at: msg.created_at } });
+      onUpdated?.({ ...conversation, status, last_message: { preview: body, from_staff: staff || conversation.side === "lister", created_at: msg.created_at } });
     } catch (err) {
       setSendError(errorMessageFrom(err, "Your message wasn't sent. Please try again."));
     } finally {
@@ -153,8 +161,26 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
     }
   };
 
+  const toggleBlock = async () => {
+    setBusy(true);
+    setSendError("");
+    try {
+      const next = blocked.on ? await unblockConversation(id) : await blockConversation(id);
+      setBlocked({ on: Boolean(next.blocked), mine: Boolean(next.blocked_by_me) });
+      onUpdated?.(next);
+      notifyChatChanged();
+    } catch (err) {
+      setSendError(errorMessageFrom(err, "Couldn't update this chat."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!id) return null;
   const property = conversation.property;
+  const listing = conversation.kind === "listing";
+  const peer = conversation.peer;
+  const canCall = Boolean(calls) && status !== "closed" && !blocked.on;
   const remaining = MESSAGE_MAX_LENGTH - draft.length;
 
   return (
@@ -168,6 +194,11 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
               {property ? property.title : `${conversation.property_title} (removed)`}
             </span>
           )}
+          {!staff && listing && peer?.name && (
+            <span className="ct__peer">
+              Chat with {peer.name}{peer.role === "lister" ? " (lister)" : peer.role === "enquirer" ? " (interested in your listing)" : ""}
+            </span>
+          )}
           {staff && conversation.member && (
             <span className="ct__member">
               {conversation.member.name}
@@ -175,10 +206,28 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
             </span>
           )}
         </div>
-        <button type="button" className="ct__toggle" onClick={toggle} disabled={busy}>
-          {status === "closed" ? <RotateCcw size={14} aria-hidden="true" /> : <XCircle size={14} aria-hidden="true" />}
-          {status === "closed" ? "Reopen" : "Close"}
-        </button>
+        <div className="ct__tools">
+          {calls && (
+            <button
+              type="button"
+              className="ct__call"
+              onClick={() => calls.call({ ...conversation, peer: peer || conversation.peer })}
+              disabled={!canCall || calls.busy || Boolean(calls.problem)}
+              title={calls.problem || (blocked.on ? "This chat is blocked" : status === "closed" ? "Reopen to call" : "Voice call")}
+            >
+              <Phone size={14} aria-hidden="true" /> Call
+            </button>
+          )}
+          {listing && (!blocked.on || blocked.mine) && (
+            <button type="button" className="ct__toggle" onClick={toggleBlock} disabled={busy}>
+              <Ban size={14} aria-hidden="true" /> {blocked.on ? "Unblock" : "Block"}
+            </button>
+          )}
+          <button type="button" className="ct__toggle" onClick={toggle} disabled={busy}>
+            {status === "closed" ? <RotateCcw size={14} aria-hidden="true" /> : <XCircle size={14} aria-hidden="true" />}
+            {status === "closed" ? "Reopen" : "Close"}
+          </button>
+        </div>
       </header>
 
       <div className="ct__list" ref={listRef} onScroll={onScroll} role="log" aria-live="polite" aria-relevant="additions">
@@ -189,6 +238,18 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
         )}
         {messages.map((m, i) => {
           const showDay = i === 0 || !sameDay(messages[i - 1].created_at, m.created_at);
+          if (m.kind === "call") {
+            const missed = !m.body.startsWith("Voice call");
+            return (
+              <div key={m.id} className="ct__row">
+                {showDay && <p className="ct__day">{formatDate(m.created_at)}</p>}
+                <p className={`ct__calllog${missed ? " is-missed" : ""}`}>
+                  {missed ? <PhoneMissed size={13} aria-hidden="true" /> : <Phone size={13} aria-hidden="true" />}
+                  {m.body} · <time dateTime={m.created_at}>{timeOf(m.created_at)}</time>
+                </p>
+              </div>
+            );
+          }
           return (
             <div key={m.id} className="ct__row">
               {showDay && <p className="ct__day">{formatDate(m.created_at)}</p>}
@@ -204,7 +265,14 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
         })}
       </div>
 
-      {status === "closed" ? (
+      {blocked.on ? (
+        <p className="ct__blocked">
+          <Ban size={14} aria-hidden="true" />
+          {blocked.mine
+            ? "You blocked this chat. Unblock it to send messages or call."
+            : "This chat has been blocked. You can't send messages or call."}
+        </p>
+      ) : status === "closed" ? (
         <p className="ct__closed">
           <Lock size={14} aria-hidden="true" /> This conversation is closed. Reopen it to send a message.
         </p>
@@ -218,7 +286,7 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
             onKeyDown={onKeyDown}
             rows={compact ? 2 : 3}
             maxLength={MESSAGE_MAX_LENGTH}
-            placeholder={staff ? "Reply to the member…" : "Write a message…"}
+            placeholder={staff ? "Reply to the member…" : listing && peer?.name ? `Message ${peer.name}…` : "Write a message…"}
             disabled={load.state !== "ready"}
           />
           <div className="ct__bar">

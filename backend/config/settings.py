@@ -415,8 +415,10 @@ REST_FRAMEWORK = {
         "property_contact": env("THROTTLE_PROPERTY_CONTACT", "10/hour"),
         # Per admin user, every /api/admin/ endpoint.
         "admin": env("THROTTLE_ADMIN", "300/min"),
-        # Live Chat: polling (thread every 4 s, badge every 30 s) and sending.
-        "chat_poll": env("THROTTLE_CHAT_POLL", "120/min"),
+        # Live Chat + voice calls: polling (open thread every 2.5 s, incoming
+        # calls every 4 s, a call in progress every 2 s, badge every 30 s)
+        # and sending.
+        "chat_poll": env("THROTTLE_CHAT_POLL", "240/min"),
         "chat_send": env("THROTTLE_CHAT_SEND", "30/min"),
         # Platform services (per user).
         "report_listing": env("THROTTLE_REPORT_LISTING", "10/hour"),
@@ -426,6 +428,34 @@ REST_FRAMEWORK = {
     },
     "EXCEPTION_HANDLER": "config.exceptions.secure_exception_handler",
 }
+
+# ------------------------------------------------------------------
+# Voice calls (WebRTC). STUN lets two browsers find a direct route; a TURN
+# relay is needed for the minority of networks that block direct audio
+# (strict corporate / some mobile NATs). Set WEBRTC_ICE_SERVERS to a JSON
+# list in the browser's RTCIceServer shape to add one, e.g.
+#   [{"urls": "stun:stun.l.google.com:19302"},
+#    {"urls": "turn:turn.example.com:3478", "username": "u", "credential": "p"}]
+# ------------------------------------------------------------------
+def _ice_servers():
+    import json
+
+    from django.core.exceptions import ImproperlyConfigured
+
+    raw = env("WEBRTC_ICE_SERVERS")
+    default = [{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]}]
+    if not raw:
+        return default
+    try:
+        servers = json.loads(raw)
+    except ValueError as exc:
+        raise ImproperlyConfigured("WEBRTC_ICE_SERVERS must be a JSON list.") from exc
+    if not isinstance(servers, list) or not all(isinstance(x, dict) and x.get("urls") for x in servers):
+        raise ImproperlyConfigured('WEBRTC_ICE_SERVERS must be a list of {"urls": ...} objects.')
+    return servers
+
+
+WEBRTC_ICE_SERVERS = _ice_servers()
 
 # Disable throttling noise during the automated test-suite unless a test
 # explicitly opts back in.

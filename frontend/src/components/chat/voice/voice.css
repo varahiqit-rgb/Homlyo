@@ -1,0 +1,113 @@
+/* Voice call card (CallProvider.jsx): floats above every page. */
+
+.vc {
+  position: fixed;
+  z-index: 120;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  color: #fff;
+  background: linear-gradient(135deg, #08201a, #0e6b50);
+  box-shadow: 0 20px 50px rgba(8, 32, 26, 0.35);
+  animation: vc-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.vc--ended { background: #141824; }
+
+.vc__avatar {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  background: rgba(255, 255, 255, 0.16);
+}
+.vc__avatar--pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(159, 220, 198, 0.8);
+  animation: vc-pulse 1.4s ease-out infinite;
+}
+
+.vc__text { display: grid; min-width: 0; }
+.vc__text strong { font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc__text span { font-size: 0.82rem; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+
+.vc__actions { display: flex; gap: 8px; }
+.vc__btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s;
+}
+.vc__btn:hover { transform: scale(1.07); filter: brightness(1.08); }
+.vc__btn:active { transform: scale(0.95); }
+.vc__btn:focus-visible { outline: 3px solid #9fdcc6; outline-offset: 2px; }
+.vc__btn--accept { background: #16a34a; animation: vc-nudge 1.2s ease-in-out infinite; }
+.vc__btn--decline { background: #dc2626; }
+.vc__btn--mute { background: rgba(255, 255, 255, 0.16); }
+.vc__btn--mute.is-on { background: #fff; color: #08201a; }
+
+@keyframes vc-in { from { opacity: 0; transform: translate(-50%, -16px) scale(0.97); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes vc-pulse { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.45); } }
+@keyframes vc-nudge { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(0); } }
+
+/* Call buttons inside a chat thread. */
+.ct__tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ct__call {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #fff;
+  background: var(--hm-primary, #0e6b50);
+  cursor: pointer;
+  transition: transform 0.15s, background 0.2s;
+}
+.ct__call:hover:not(:disabled) { transform: translateY(-1px); background: var(--hm-primary-dark, #0a5640); }
+.ct__call:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* "Missed voice call" / "Voice call · 2 min" lines in the thread. */
+.ct__calllog {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px auto;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--hm-text-muted, #5e6472);
+  background: var(--hm-bg-alt, #efe6d8);
+}
+.ct__calllog.is-missed { color: #b91c1c; background: #fdf0f0; }
+.ct__row:has(.ct__calllog) { display: grid; }
+
+.ct__peer { font-size: 0.78rem; color: var(--hm-text-muted, #5e6472); }
+.ct__blocked { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0.7rem 0.9rem; font-size: 0.85rem; color: #92400e; background: #fef3c7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vc, .vc__avatar--pulse::after, .vc__btn--accept { animation: none; }
+  .vc__btn:hover, .vc__btn:active, .ct__call:hover:not(:disabled) { transform: none; }
+}

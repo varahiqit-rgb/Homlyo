@@ -120,10 +120,11 @@ export function buildSecurityHeaders({ apiBaseUrl = "", https = true, hsts = htt
     // /reset-password?token=... query never leaves the site.
     "Referrer-Policy": "strict-origin-when-cross-origin",
     // Nothing in the app uses these. "payment" stays available to the page
-    // and Razorpay's checkout frame.
+    // and Razorpay's checkout frame; "microphone" only to HOMLYO's own pages
+    // (voice calls in Live Chat), never to embedded frames.
     "Permissions-Policy": [
       "accelerometer=()", "autoplay=()", "camera=()", "display-capture=()",
-      "geolocation=()", "gyroscope=()", "magnetometer=()", "microphone=()",
+      "geolocation=()", "gyroscope=()", "magnetometer=()", "microphone=(self)",
       "midi=()", "usb=()", "browsing-topics=()",
       `payment=(self "${RAZORPAY_FRAME}")`,
     ].join(", "),

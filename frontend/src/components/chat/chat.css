@@ -467,3 +467,7 @@
 /* keep the conversation list inside the screen on phones */
 .msg > * { min-width: 0; }
 .msg__tools { min-width: 0; }
+
+/* Conversation type tag: HOMLYO support vs a listing's lister / enquirer. */
+.cl__kind { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; vertical-align: 1px; color: var(--hm-verify-text, #174d89); background: var(--hm-verify-soft, #e4eef9); }
+.cl__kind.is-listing { color: var(--hm-discover-text, #0a5640); background: var(--hm-discover-soft, #e3f2ec); }
