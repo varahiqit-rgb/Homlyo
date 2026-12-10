@@ -6,6 +6,8 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import path, include
 
+from properties.sitemap import listings_sitemap
+
 
 def healthcheck(_request):
     return JsonResponse({"status": "ok"})
@@ -16,6 +18,7 @@ urlpatterns = [
     # /admin/... belongs to the React Admin Dashboard (SPA routes).
     path(settings.DJANGO_ADMIN_URL, admin.site.urls),
     path("healthz/", healthcheck, name="healthz"),
+    path("sitemap-listings.xml", listings_sitemap, name="sitemap-listings"),
 
     # Admin Dashboard API - every view requires IsPlatformAdmin.
     path("api/admin/", include("adminpanel.urls")),
@@ -27,13 +30,15 @@ urlpatterns = [
     path("api/dashboard/", include("dashboard.urls")),
     path("api/payments/", include("payments.urls")),
     path("api/memberships/", include("memberships.urls")),
+    path("api/chat/", include("chat.urls")),
+    path("api/marketplace/", include("marketplace.urls")),
 ]
 
 # Folders under MEDIA_ROOT that must never be served as plain files. Private
 # verification documents and inspection photos are only reachable through
 # the authenticated /api/properties/documents/<id>/download/ and
 # /api/security/visit-photos/<id>/download/ endpoints.
-PRIVATE_MEDIA_PREFIXES = ("property_documents/", "visit_photos/")
+PRIVATE_MEDIA_PREFIXES = ("property_documents/", "visit_photos/", "professional_documents/")
 
 
 def serve_public_media(request, path, document_root=None):

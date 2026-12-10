@@ -111,6 +111,19 @@ class FullJourneyTest(TestCase):
         r = owner_client.post(f"/api/properties/properties/{pid}/documents/",
                               {"doc_type": "ownership", "file": doc}, format="multipart")
         self.assertEqual(r.status_code, 201)
+        # Verification is opt-in (Phase 4): the legal team can't act until
+        # the owner requests it, with the required documents uploaded.
+        r = self.as_(self.legal).post(f"/api/properties/properties/{pid}/verify/",
+                                      {"action": "approve"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        addr = SimpleUploadedFile("tax.pdf", b"%PDF-1.4 address", content_type="application/pdf")
+        r = owner_client.post(f"/api/properties/properties/{pid}/documents/",
+                              {"doc_type": "address_proof", "file": addr}, format="multipart")
+        self.assertEqual(r.status_code, 201)
+        r = owner_client.post(f"/api/properties/properties/{pid}/request-verification/",
+                              {"confirm": True}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data["verification_status"], "pending")
         r = self.as_(self.legal).post(f"/api/properties/properties/{pid}/verify/",
                                       {"action": "approve"}, format="json")
         self.assertEqual(r.status_code, 200)

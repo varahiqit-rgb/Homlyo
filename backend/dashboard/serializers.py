@@ -98,6 +98,11 @@ class PropertyMiniSerializer(
             "image_sources",
             "status",
             "is_verified",
+            # Homlyo-2: card labels / category flags (public listing fields).
+            "is_new_project",
+            "in_gated_community",
+            "project_name",
+            "created_at",
         ]
 
 

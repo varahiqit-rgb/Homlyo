@@ -85,7 +85,7 @@ class PropertyAccessTests(TestCase):
         obj = Property.objects.get(id=resp.data["id"])
         self.assertEqual(obj.owner, self.other)      # mass-assignment ignored
         self.assertFalse(obj.is_verified)            # cannot self-verify
-        self.assertEqual(obj.verification_status, "pending")
+        self.assertEqual(obj.verification_status, "not_requested")  # opt-in (Phase 4)
 
     def test_non_owner_cannot_update_or_delete(self):
         self.auth(self.other)
@@ -282,12 +282,22 @@ class PropertyPostingEntitlementTests(TestCase):
         self.assertEqual(r.status_code, 201, r.data)
 
     def test_purpose_choices_stored_correctly(self):
-        for purpose in ("sale", "rent", "use"):
+        for purpose in ("sale", "rent"):
             r = self.client.post(
                 LIST_URL, property_payload(title=f"P-{purpose}", purpose=purpose), format="json"
             )
             self.assertEqual(r.status_code, 201, r.data)
             self.assertEqual(Property.objects.get(id=r.data["id"]).purpose, purpose)
+
+    def test_legacy_personal_use_purpose_is_not_offered_for_new_listings(self):
+        # Homlyo-2: "In Use" (purpose "use") is legacy - kept on existing
+        # rows (see test_categories.py) but no longer accepted for new ones.
+        r = self.client.post(
+            LIST_URL, property_payload(title="P-use", purpose="use"), format="json"
+        )
+        self.assertEqual(r.status_code, 400, r.data)
+        self.assertIn("purpose", r.data.get("errors", r.data))
+        self.assertFalse(Property.objects.filter(title="P-use").exists())
 
 
 @override_settings(**EMAIL_OVERRIDE)

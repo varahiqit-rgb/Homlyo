@@ -1,6 +1,9 @@
 """Lightweight request-context middleware for correlation / audit logging."""
 
+import re
 import uuid
+
+_SAFE_ID = re.compile(r"[A-Za-z0-9-]{8,64}")
 
 
 def get_client_ip(request):
@@ -33,7 +36,10 @@ class RequestLogContextMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        request.id = request.META.get("HTTP_X_REQUEST_ID") or uuid.uuid4().hex[:16]
+        # A caller-supplied id is kept only if it is short and plain, so it
+        # can't inject text into log lines or response headers.
+        given = request.META.get("HTTP_X_REQUEST_ID", "")
+        request.id = given if _SAFE_ID.fullmatch(given) else uuid.uuid4().hex[:16]
         request.client_ip = get_client_ip(request)
 
         response = self.get_response(request)

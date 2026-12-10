@@ -366,7 +366,9 @@ class AadhaarPrivacyTests(TestCase):
 
         self.client.force_authenticate(user=self.stranger)
         r = self.client.get(f"{LIST_URL}{self.prop.id}/")
-        self.assertEqual(r.data.get("masked_aadhaar"), "")
+        # The field is omitted for strangers (older builds sent it blank).
+        self.assertFalse(r.data.get("masked_aadhaar"))
+        self.assertNotIn("4821", str(r.data))
 
     def test_preview_endpoint_never_includes_aadhaar(self):
         self.prop.aadhaar_last4 = "4821"

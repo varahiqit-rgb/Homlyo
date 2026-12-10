@@ -264,11 +264,38 @@ def send_property_submitted(property_obj):
                 ("Property", property_obj.title),
                 ("Location", f"{property_obj.city}, {property_obj.state}"),
                 ("Marketplace status", "Listed"),
-                ("Verification status", "Not started"),
+                ("Verification status", "Not requested"),
             ],
             "body_lines": [
                 "Marketplace listing does not automatically mean legal "
                 "verification or property protection has been completed."
+            ],
+        },
+    )
+
+
+def send_property_verification_requested(property_obj):
+    """The owner opted a listing in to Property Verification (Phase 4)."""
+    to = _property_owner_email(property_obj)
+    if not to:
+        return False
+    return _send(
+        "property_verification_requested",
+        to,
+        "Property Verification requested",
+        {
+            "title": "Verification requested",
+            "intro": (
+                f'You asked the HOMLYO legal team to verify "{property_obj.title}". '
+                "Your listing stays live in the Marketplace while the documents are reviewed."
+            ),
+            "facts": [
+                ("Property", property_obj.title),
+                ("Location", f"{property_obj.city}, {property_obj.state}"),
+                ("Verification status", "Requested"),
+            ],
+            "body_lines": [
+                "We'll let you know when the review starts and if any document needs a correction."
             ],
         },
     )
@@ -349,8 +376,8 @@ def send_property_contact_message(property_obj, *, sender_name, message):
                 "through the HOMLYO Property Marketplace."
             ),
             "body_lines": [message],
-            "cta_label": "View your listing",
-            "cta_url": _frontend("properties"),
+            "cta_label": "View your enquiries",
+            "cta_url": _frontend("enquiries"),
         },
     )
 
@@ -609,6 +636,27 @@ def send_assessment_update(assessment, *, title, message):
             "facts": facts,
             "cta_label": "View Property Protection",
             "cta_url": _frontend("security"),
+        },
+    )
+
+
+def send_saved_search_digest(user, items):
+    """One e-mail listing every saved search with new matches.
+
+    ``items``: [(search_name, count)]. Sent only to verified addresses."""
+    total = sum(n for _, n in items)
+    return _send(
+        "saved_search_digest",
+        user.email,
+        f"HOMLYO: {total} new listing{'s' if total != 1 else ''} for your saved searches",
+        {
+            "title": "New listings for your saved searches",
+            "greeting": f"Hi {_display_name(user)},",
+            "intro": "These saved searches have new matches since our last e-mail. "
+                     "You can change or turn off these e-mails in Saved searches.",
+            "facts": [(name, f"{n} new") for name, n in items],
+            "cta_label": "Open saved searches",
+            "cta_url": _frontend("saved-searches"),
         },
     )
 

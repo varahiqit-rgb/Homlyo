@@ -16,7 +16,7 @@ from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 
 from .images import delete_variants, generate_variants
-from .models import Property, PropertyDocument
+from .models import Property, PropertyDocument, PropertyImage
 
 logger = logging.getLogger("homlyo")
 
@@ -96,6 +96,25 @@ def build_image_variants(sender, instance, **kwargs):
     Property.objects.filter(pk=instance.pk).update(image_variants=variants)
 
 
+@receiver(post_save, sender=PropertyImage)
+def build_gallery_variants(sender, instance, created, **kwargs):
+    """Gallery photos / floor plans get the same AVIF/WebP variants as the
+    cover photo. Images are never replaced in place (delete + upload), so
+    only a new row needs them."""
+    if not created or not instance.image:
+        return
+    variants = generate_variants(instance.image)
+    instance.image_variants = variants
+    PropertyImage.objects.filter(pk=instance.pk).update(image_variants=variants)
+
+
+@receiver(post_delete, sender=PropertyImage)
+def delete_gallery_image_files(sender, instance, **kwargs):
+    _delete_file_on_commit(instance.image)
+    if instance.image:
+        _delete_variants_on_commit(instance.image.storage, instance.image_variants)
+
+
 def _connect_visit_photo_cleanup():
     from security.models import SecurityVisitPhoto
 
@@ -110,13 +129,14 @@ _connect_visit_photo_cleanup()
 @receiver(post_save, sender=Property)
 @receiver(post_delete, sender=Property)
 def invalidate_public_listing_caches(sender, instance, **kwargs):
-    """The anonymous Home Page preview and the location facets are cached
-    for a couple of minutes; any listing change drops them immediately."""
+    """The anonymous Home Page previews (all / per category), category
+    counts and location facets are cached for a couple of minutes; any
+    listing change drops them immediately."""
     from django.core.cache import cache
 
-    from .views import LOCATIONS_CACHE_KEY, PREVIEW_CACHE_KEY
+    from .views import public_listing_cache_keys
 
     try:
-        cache.delete_many([PREVIEW_CACHE_KEY, LOCATIONS_CACHE_KEY])
+        cache.delete_many(public_listing_cache_keys())
     except Exception:  # pragma: no cover - cache outage must not break writes
         logger.exception("failed to invalidate listing caches")

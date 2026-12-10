@@ -22,10 +22,17 @@ from .views import (
 
     EnquiryCreateView,
     DashboardSummaryView,
+    PropertyServicesView,
 )
 
 
 urlpatterns = [
+
+    path(
+        "property-services/",
+        PropertyServicesView.as_view(),
+        name="dashboard-property-services",
+    ),
 
     # ========================================================
     # PUBLIC ENQUIRY (Home Page contact form)

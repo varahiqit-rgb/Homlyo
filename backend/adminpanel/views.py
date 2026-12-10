@@ -640,4 +640,34 @@ class AdminSystemView(AdminAPIView):
                 "refresh_days": settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].days,
             },
             "signed_in_as": mask_email(request.user.email),
+            "scheduler": scheduler_status(),
         })
+
+
+def scheduler_status():
+    """Per-job heartbeat from run_scheduler; "late" when a job hasn't
+    finished within twice its interval (or has never run)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from dashboard.management.commands.run_scheduler import JOBS
+    from dashboard.models import SchedulerRun
+
+    rows = {r.job: r for r in SchedulerRun.objects.all()}
+    now = timezone.now()
+    jobs = []
+    for name, interval in JOBS:
+        r = rows.get(name)
+        late = r is None or r.last_finished is None or now - r.last_finished > timedelta(seconds=2 * interval)
+        jobs.append({
+            "job": name,
+            "interval_seconds": interval,
+            "last_finished": r.last_finished if r else None,
+            "last_ok": bool(r and r.last_ok),
+            "last_error": r.last_error if r else "",
+            "runs": r.runs if r else 0,
+            "failures": r.failures if r else 0,
+            "late": late,
+        })
+    return {"healthy": all(j["last_ok"] and not j["late"] for j in jobs), "jobs": jobs}

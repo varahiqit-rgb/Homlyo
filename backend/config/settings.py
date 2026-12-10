@@ -154,6 +154,10 @@ INSTALLED_APPS = [
     "memberships",
     # Admin Dashboard API (/api/admin/). No models of its own.
     "adminpanel",
+    # Live Chat (REST + polling), ported from the Homlyo-3 checkpoint.
+    "chat",
+    # Platform services: agent / builder profiles, saved searches, callbacks.
+    "marketplace",
 ]
 
 
@@ -411,6 +415,14 @@ REST_FRAMEWORK = {
         "property_contact": env("THROTTLE_PROPERTY_CONTACT", "10/hour"),
         # Per admin user, every /api/admin/ endpoint.
         "admin": env("THROTTLE_ADMIN", "300/min"),
+        # Live Chat: polling (thread every 4 s, badge every 30 s) and sending.
+        "chat_poll": env("THROTTLE_CHAT_POLL", "120/min"),
+        "chat_send": env("THROTTLE_CHAT_SEND", "30/min"),
+        # Platform services (per user).
+        "report_listing": env("THROTTLE_REPORT_LISTING", "10/hour"),
+        "site_visit": env("THROTTLE_SITE_VISIT", "10/hour"),
+        "callback": env("THROTTLE_CALLBACK", "5/hour"),
+        "professional": env("THROTTLE_PROFESSIONAL", "20/hour"),
     },
     "EXCEPTION_HANDLER": "config.exceptions.secure_exception_handler",
 }

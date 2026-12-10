@@ -4,7 +4,9 @@ from rest_framework import serializers
 
 from .images import srcset
 from .india import normalize_pincode, normalize_state
-from .models import Property, PropertyDocument
+from .models import (
+    ListingReport, Property, PropertyDocument, PropertyEnquiry, PropertyImage, SiteVisit,
+)
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_IMAGE_EXT = {"jpg", "jpeg", "png", "webp"}
@@ -15,6 +17,39 @@ ALLOWED_DOCUMENT_EXT = {"pdf", "jpg", "jpeg", "png", "webp"}
 ALLOWED_DOCUMENT_MIME = {
     "application/pdf", "image/jpeg", "image/png", "image/webp",
 }
+
+
+# Buyers reach listers through HOMLYO's relayed enquiries, so a listing's
+# text may not carry a phone number or e-mail address.
+CONTACT_DETAILS_MESSAGE = (
+    "Remove phone numbers and e-mail addresses. Buyers contact you through HOMLYO, "
+    "which keeps your number private."
+)
+_PHONE_RE = re.compile(r"(?<![\d])(?:\+?91[\s-]*|0)?[6-9](?:[\s-]?\d){9}(?![\d])")
+_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def contains_contact_details(text):
+    """True when text holds an Indian mobile number or an e-mail address."""
+    return bool(_PHONE_RE.search(text) or _EMAIL_RE.search(text))
+
+
+def find_duplicate_listing(request, attrs):
+    """The caller's live listing with the same title, city, type and price."""
+    user = getattr(request, "user", None)
+    if not (user and user.is_authenticated) or not attrs.get("title"):
+        return None
+    return (
+        Property.objects.filter(
+            owner=user,
+            title__iexact=attrs.get("title", ""),
+            city__iexact=attrs.get("city", ""),
+            property_type=attrs.get("property_type"),
+            price=attrs.get("price"),
+        )
+        .only("id")
+        .first()
+    )
 
 
 def validate_uploaded_image(image):
@@ -83,9 +118,52 @@ class ImageSourcesMixin(serializers.Serializer):
         }
 
 
+def _may_see_owner(context, obj):
+    """Owner identity ({id, name}) is for the listing owner and the legal
+    review team only. Marketplace visitors never receive it: buyers reach
+    an owner through the relayed, stored enquiry instead."""
+    request = context.get("request")
+    user = getattr(request, "user", None)
+    if not (user and user.is_authenticated):
+        return False
+    return obj.owner_id == user.id or bool(getattr(user, "can_review_verification", False))
+
+
+class PropertyImageSerializer(ImageSourcesMixin, serializers.ModelSerializer):
+    """A gallery photo or floor plan. Upload validation is the same as the
+    cover photo's (extension, size, MIME and real image content)."""
+
+    class Meta:
+        model = PropertyImage
+        fields = ["id", "kind", "image", "image_sources", "caption", "position", "created_at"]
+        read_only_fields = ["id", "image_sources", "created_at"]
+
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
+
+    def validate_caption(self, value):
+        return (value or "").strip()
+
+
 class PropertyOwnerMiniSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     name = serializers.CharField(read_only=True)
+
+
+def verified_professional(owner):
+    """The lister's *verified* agent / builder profile as public business
+    information ({id, kind, display_name}), or None. Pending, rejected or
+    absent profiles are never advertised. The owner's personal identity
+    stays hidden (see _may_see_owner)."""
+    if owner is None:
+        return None
+    try:
+        prof = owner.professional_profile
+    except Exception:
+        return None
+    if prof.status != "verified":
+        return None
+    return {"id": prof.id, "kind": prof.kind, "display_name": prof.display_name}
 
 
 class PropertyContactSerializer(serializers.Serializer):
@@ -114,14 +192,20 @@ class PropertyPreviewSerializer(ImageSourcesMixin, serializers.ModelSerializer):
     """
 
     purpose_display = serializers.CharField(source="get_purpose_display", read_only=True)
+    property_type_display = serializers.CharField(
+        source="get_property_type_display", read_only=True
+    )
     is_legally_verified = serializers.BooleanField(source="is_verified", read_only=True)
     is_protection_active = serializers.SerializerMethodField()
 
     class Meta:
         model = Property
         fields = [
-            "id", "title", "property_type", "purpose", "purpose_display",
+            "id", "title", "property_type", "property_type_display",
+            "purpose", "purpose_display",
             "price", "location", "locality", "city", "state", "pincode",
+            "bedrooms", "bathrooms", "area",
+            "is_new_project", "in_gated_community", "project_name",
             "image", "image_sources",
             "is_legally_verified", "is_protection_active", "created_at",
         ]
@@ -135,7 +219,11 @@ class PropertyListSerializer(ImageSourcesMixin, serializers.ModelSerializer):
     """Compact public projection used for list endpoints."""
 
     purpose_display = serializers.CharField(source="get_purpose_display", read_only=True)
+    property_type_display = serializers.CharField(
+        source="get_property_type_display", read_only=True
+    )
     is_owner = serializers.SerializerMethodField()
+    verified_professional = serializers.SerializerMethodField()
     # Owner identity is only meaningful to a reviewer; a public consumer
     # simply ignores it (the field is a tiny {id, name} projection).
     owner = PropertyOwnerMiniSerializer(read_only=True)
@@ -146,13 +234,20 @@ class PropertyListSerializer(ImageSourcesMixin, serializers.ModelSerializer):
     class Meta:
         model = Property
         fields = [
-            "id", "title", "property_type", "purpose", "purpose_display", "price",
+            "id", "title", "property_type", "property_type_display",
+            "purpose", "purpose_display", "price",
             "location", "locality", "city", "state", "pincode",
             "bedrooms", "bathrooms", "area",
+            "is_new_project", "in_gated_community", "project_name",
+            "furnishing", "availability", "available_from", "listed_by",
+            "latitude", "longitude", "price_negotiable", "carpet_area", "plot_area",
             "image", "image_sources", "status", "is_verified", "verification_status",
-            "owner", "is_owner", "is_protected", "created_at",
+            "owner", "is_owner", "verified_professional", "is_protected", "moderation_hold", "created_at",
         ]
         read_only_fields = fields
+
+    def get_verified_professional(self, obj):
+        return verified_professional(obj.owner)
 
     def get_is_owner(self, obj):
         request = self.context.get("request")
@@ -164,10 +259,39 @@ class PropertyListSerializer(ImageSourcesMixin, serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
+        if not _may_see_owner(self.context, instance):
+            data.pop("owner", None)
         # Only present in the reviewers' ?queue=verification listing.
         if hasattr(instance, "priority_review"):
             data["priority_review"] = bool(instance.priority_review)
         return data
+
+
+# Optional listing details added in Homlyo-2 Phase 4 (all writable).
+PHASE4_FIELDS = (
+    "carpet_area", "plot_area", "balconies", "floor_number", "total_floors",
+    "furnishing", "parking", "facing", "property_age_years", "availability",
+    "available_from", "maintenance_monthly", "price_negotiable",
+    "security_deposit", "lease_duration_months", "developer_name",
+    "amenities", "nearby_facilities", "listed_by", "agent_name",
+    "latitude", "longitude", "video_url",
+)
+
+# Rough bounding box of India incl. islands; coordinates outside it are a typo.
+INDIA_LAT = (6.0, 37.6)
+INDIA_LNG = (68.0, 97.5)
+VIDEO_HOSTS = ("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "vimeo.com",
+               "www.vimeo.com", "player.vimeo.com")
+
+# (min, max) for the optional whole-number details.
+INT_LIMITS = {
+    "balconies": (0, 20),
+    "floor_number": (-3, 200),
+    "total_floors": (1, 200),
+    "parking": (0, 50),
+    "property_age_years": (0, 200),
+    "lease_duration_months": (1, 600),
+}
 
 
 class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
@@ -179,7 +303,11 @@ class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
 
     owner = PropertyOwnerMiniSerializer(read_only=True)
     is_owner = serializers.SerializerMethodField()
+    verified_professional = serializers.SerializerMethodField()
     purpose_display = serializers.CharField(source="get_purpose_display", read_only=True)
+    property_type_display = serializers.CharField(
+        source="get_property_type_display", read_only=True
+    )
     # Verification data is only meaningful to the owner / an admin. It is
     # attached for everyone here but the values are server-derived and
     # strictly read-only; a public consumer simply ignores them.
@@ -195,22 +323,37 @@ class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
     masked_aadhaar = serializers.SerializerMethodField()
     # Accept "560 001" / "560-001"; validate_pincode stores the 6 digits.
     pincode = serializers.CharField(max_length=10, required=False, allow_blank=True)
+    # Phase 4 optional details.
+    amenities = serializers.ListField(
+        child=serializers.CharField(max_length=40), required=False, max_length=40,
+    )
+    gallery = PropertyImageSerializer(many=True, read_only=True)
+    furnishing_display = serializers.CharField(source="get_furnishing_display", read_only=True)
+    facing_display = serializers.CharField(source="get_facing_display", read_only=True)
+    availability_display = serializers.CharField(source="get_availability_display", read_only=True)
 
     class Meta:
         model = Property
         fields = [
-            "id", "owner", "is_owner",
-            "title", "property_type", "purpose", "purpose_display", "description", "price",
+            "id", "owner", "is_owner", "verified_professional",
+            "title", "property_type", "property_type_display",
+            "purpose", "purpose_display", "description", "price",
             "location", "locality", "city", "state", "pincode",
             "bedrooms", "bathrooms", "area",
+            "is_new_project", "in_gated_community", "project_name",
+            *PHASE4_FIELDS,
+            "furnishing_display", "facing_display", "availability_display", "gallery",
             "image", "image_sources", "status",
             "is_verified", "verification_status", "rejection_reason", "verified_at",
             "verification_timeline", "document_summary", "documents", "is_protected",
-            "aadhaar_last4", "masked_aadhaar",
+            "aadhaar_last4", "masked_aadhaar", "moderation_hold", "moderation_note",
             "created_at", "updated_at",
         ]
         read_only_fields = [
-            "id", "owner", "is_owner", "purpose_display", "image_sources",
+            "moderation_hold", "moderation_note",
+            "id", "owner", "is_owner", "verified_professional", "purpose_display", "property_type_display",
+            "furnishing_display", "facing_display", "availability_display", "gallery",
+            "image_sources",
             "is_verified", "verification_status", "rejection_reason", "verified_at",
             "verification_timeline", "document_summary", "documents", "is_protected",
             "masked_aadhaar",
@@ -237,6 +380,9 @@ class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
                 "Aadhaar number only. Do not enter your full Aadhaar number."
             )
         return value
+
+    def get_verified_professional(self, obj):
+        return verified_professional(obj.owner)
 
     def get_is_owner(self, obj):
         request = self.context.get("request")
@@ -267,7 +413,23 @@ class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
         if not self._may_see_documents(instance):
             for field in self.PRIVATE_VERIFICATION_FIELDS:
                 data.pop(field, None)
+            # Identity proof: not even the masked digits leave the server for
+            # anyone else ("documents" stays as an empty list for callers
+            # that expect the key).
+            data.pop("masked_aadhaar", None)
+        if not _may_see_owner(self.context, instance):
+            data.pop("owner", None)
+        if not self._may_see_moderation(instance):
+            # A moderator's note is for the owner and the admin team only.
+            data.pop("moderation_note", None)
         return data
+
+    def _may_see_moderation(self, obj):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not (user and user.is_authenticated):
+            return False
+        return obj.owner_id == user.id or bool(getattr(user, "can_access_admin_panel", False))
 
     def get_documents(self, obj):
         # Private: only the owner or a reviewer gets the document list.
@@ -279,6 +441,115 @@ class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
 
     def validate_image(self, value):
         return validate_uploaded_image(value)
+
+    # -- Phase 4 optional details ------------------------------------------
+    def validate_amenities(self, value):
+        unknown = [v for v in value if v not in Property.AMENITY_KEYS]
+        if unknown:
+            raise serializers.ValidationError(
+                f"Unknown amenity: {unknown[0]}. Choose from the listed amenities."
+            )
+        seen = []
+        for v in value:
+            if v not in seen:
+                seen.append(v)
+        return seen
+
+    def _positive_amount(self, value, label):
+        if value is not None and value <= 0:
+            raise serializers.ValidationError(f"{label} must be greater than zero.")
+        return value
+
+    def validate_carpet_area(self, value):
+        return self._positive_amount(value, "Carpet area")
+
+    def validate_plot_area(self, value):
+        return self._positive_amount(value, "Plot area")
+
+    def validate_maintenance_monthly(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError("Maintenance cannot be negative.")
+        return value
+
+    def validate_security_deposit(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError("Security deposit cannot be negative.")
+        return value
+
+    def validate_developer_name(self, value):
+        return (value or "").strip()
+
+    def validate_agent_name(self, value):
+        return (value or "").strip()
+
+    def validate_video_url(self, value):
+        value = (value or "").strip()
+        if not value:
+            return ""
+        from urllib.parse import urlparse
+
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or (parsed.hostname or "").lower() not in VIDEO_HOSTS:
+            raise serializers.ValidationError("Enter an https YouTube or Vimeo link.")
+        return value
+
+    def validate_nearby_facilities(self, value):
+        value = (value or "").strip()
+        if len(value) > 1000:
+            raise serializers.ValidationError("Keep nearby facilities under 1000 characters.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        errors = {}
+        merged = {}
+        if self.instance is not None:
+            for name in ("area", "carpet_area", "floor_number", "total_floors",
+                         "listed_by", "agent_name"):
+                merged[name] = getattr(self.instance, name)
+        merged.update(attrs)
+
+        for name, (lo, hi) in INT_LIMITS.items():
+            value = attrs.get(name)
+            if value is not None and not (lo <= value <= hi):
+                errors[name] = f"Enter a number from {lo} to {hi}."
+
+        area, carpet = merged.get("area"), merged.get("carpet_area")
+        if carpet is not None and area is not None and carpet > area and "carpet_area" not in errors:
+            errors["carpet_area"] = "Carpet area can't be larger than the built-up area."
+
+        floor, total = merged.get("floor_number"), merged.get("total_floors")
+        if (floor is not None and total is not None and floor > total
+                and "floor_number" not in errors and "total_floors" not in errors):
+            errors["floor_number"] = "The floor can't be above the building's total floors."
+
+        if "latitude" in attrs or "longitude" in attrs:
+            lat = attrs["latitude"] if "latitude" in attrs else getattr(self.instance, "latitude", None)
+            lng = attrs["longitude"] if "longitude" in attrs else getattr(self.instance, "longitude", None)
+            if (lat is None) != (lng is None):
+                errors["latitude"] = "Enter both latitude and longitude, or neither."
+            elif lat is not None:
+                if not (INDIA_LAT[0] <= float(lat) <= INDIA_LAT[1]):
+                    errors["latitude"] = "Latitude must be within India."
+                if not (INDIA_LNG[0] <= float(lng) <= INDIA_LNG[1]):
+                    errors["longitude"] = "Longitude must be within India."
+
+        if merged.get("listed_by") in ("agent", "builder") and not (merged.get("agent_name") or "").strip():
+            errors["agent_name"] = "Enter the agent's name, or choose Owner."
+        if merged.get("listed_by") == "owner" and "listed_by" in attrs:
+            attrs["agent_name"] = ""
+
+        if errors:
+            raise serializers.ValidationError(errors)
+
+        if self.instance is None:
+            dup = find_duplicate_listing(self.context.get("request"), attrs)
+            if dup is not None:
+                raise serializers.ValidationError({
+                    "title": "You already have this listing (same title, city, type and price). "
+                             "Edit the existing one instead of listing it twice.",
+                })
+        return attrs
 
     def validate_price(self, value):
         if value is None or value <= 0:
@@ -294,7 +565,34 @@ class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
         value = value.strip()
         if len(value) < 4:
             raise serializers.ValidationError("Title is too short.")
+        if contains_contact_details(value):
+            raise serializers.ValidationError(CONTACT_DETAILS_MESSAGE)
         return value
+
+    def validate_description(self, value):
+        if contains_contact_details(value or ""):
+            raise serializers.ValidationError(CONTACT_DETAILS_MESSAGE)
+        return value
+
+    # -- Homlyo-2 marketplace categories -----------------------------------
+    def validate_purpose(self, value):
+        """Sale / Rent / Lease only. Legacy "use" (personal use) is kept on
+        existing listings - re-saving one unchanged still works - but it can
+        no longer be chosen for a new listing or switched to."""
+        if value in Property.OFFERED_PURPOSES:
+            return value
+        if (
+            value in Property.LEGACY_PURPOSES
+            and self.instance is not None
+            and self.instance.purpose == value
+        ):
+            return value
+        raise serializers.ValidationError(
+            "Choose Sale or Rent. Lease and personal-use listings are no longer offered."
+        )
+
+    def validate_project_name(self, value):
+        return (value or "").strip()
 
     # -- Indian marketplace geography (properties/india.py) ---------------
     def validate_state(self, value):
@@ -415,3 +713,142 @@ class PropertyDocumentSerializer(serializers.ModelSerializer):
 
     def validate_file(self, value):
         return validate_uploaded_document(value)
+
+
+class EnquiryPropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
+    """The listing an enquiry is about - the public card fields only."""
+
+    purpose_display = serializers.CharField(source="get_purpose_display", read_only=True)
+
+    class Meta:
+        model = Property
+        fields = [
+            "id", "title", "property_type", "purpose", "purpose_display", "price",
+            "locality", "city", "state", "image", "image_sources", "status",
+        ]
+        read_only_fields = fields
+
+
+class PropertyEnquirySerializer(serializers.ModelSerializer):
+    """A stored enquiry as seen by its sender or recipient (or an admin).
+
+    Only display names are exposed - never e-mail addresses or phone
+    numbers. ``direction`` tells the caller whether they sent or received
+    it; ``status`` is the only writable field (recipient / admin only,
+    enforced in the view).
+    """
+
+    property = EnquiryPropertySerializer(read_only=True)
+    sender_name = serializers.SerializerMethodField()
+    recipient_name = serializers.SerializerMethodField()
+    direction = serializers.SerializerMethodField()
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+    status = serializers.ChoiceField(choices=PropertyEnquiry.STATUS_CHOICES)
+
+    class Meta:
+        model = PropertyEnquiry
+        fields = [
+            "id", "property", "property_title", "message",
+            "sender_name", "recipient_name", "direction",
+            "status", "status_display", "read_at", "created_at", "updated_at",
+        ]
+        read_only_fields = [
+            "id", "property", "property_title", "message",
+            "sender_name", "recipient_name", "direction",
+            "status_display", "read_at", "created_at", "updated_at",
+        ]
+
+    @staticmethod
+    def _display_name(user):
+        name = (getattr(user, "name", "") or "").strip()
+        return name or "HOMLYO member"
+
+    def get_sender_name(self, obj):
+        return self._display_name(obj.sender)
+
+    def get_recipient_name(self, obj):
+        return self._display_name(obj.recipient)
+
+    def get_direction(self, obj):
+        request = self.context.get("request")
+        uid = getattr(getattr(request, "user", None), "id", None)
+        if uid == obj.recipient_id:
+            return "received"
+        if uid == obj.sender_id:
+            return "sent"
+        return "other"  # admin overview
+
+
+class ListingReportSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ListingReport
+        fields = ["id", "property", "property_title", "reason", "details", "status", "created_at"]
+        read_only_fields = ["id", "property", "property_title", "status", "created_at"]
+
+    def validate_details(self, value):
+        return (value or "").strip()
+
+    def validate(self, attrs):
+        if attrs.get("reason") == "other" and not attrs.get("details"):
+            raise serializers.ValidationError({"details": "Tell us what is wrong with this listing."})
+        return attrs
+
+
+class SiteVisitSerializer(serializers.ModelSerializer):
+    """Site-visit request. The visitor writes property / date / slot / note;
+    the owner's response goes through the dedicated actions."""
+
+    property_id = serializers.IntegerField(write_only=True)
+    role = serializers.SerializerMethodField()
+    other_party = serializers.SerializerMethodField()
+    preferred_slot_display = serializers.CharField(source="get_preferred_slot_display", read_only=True)
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
+    property_city = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SiteVisit
+        fields = [
+            "id", "property", "property_id", "property_title", "property_city",
+            "preferred_date", "preferred_slot", "preferred_slot_display", "note",
+            "status", "status_display", "confirmed_time", "owner_note",
+            "role", "other_party", "created_at", "updated_at",
+        ]
+        read_only_fields = [
+            "id", "property", "property_title", "status", "confirmed_time", "owner_note",
+            "created_at", "updated_at",
+        ]
+
+    def _user(self):
+        return getattr(self.context.get("request"), "user", None)
+
+    def get_role(self, obj):
+        user = self._user()
+        return "owner" if user and obj.owner_id == user.id else "visitor"
+
+    def get_other_party(self, obj):
+        # Display name only - contact details are never shared by the platform.
+        other = obj.visitor if self.get_role(obj) == "owner" else obj.owner
+        return {"name": (getattr(other, "name", "") or "HOMLYO member")}
+
+    def get_property_city(self, obj):
+        return obj.property.city if obj.property_id and obj.property else ""
+
+    def validate_note(self, value):
+        return (value or "").strip()
+
+    def validate_preferred_date(self, value):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        today = timezone.localdate()
+        if value < today:
+            raise serializers.ValidationError("Choose today or a later date.")
+        if value > today + timedelta(days=60):
+            raise serializers.ValidationError("Choose a date within the next 60 days.")
+        return value
+
+
+class SiteVisitResponseSerializer(serializers.Serializer):
+    confirmed_time = serializers.TimeField(required=False, allow_null=True)
+    owner_note = serializers.CharField(max_length=500, required=False, allow_blank=True)

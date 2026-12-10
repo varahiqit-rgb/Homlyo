@@ -268,3 +268,22 @@ class Enquiry(models.Model):
 
     def __str__(self):
         return f"{self.full_name} ({self.get_interest_display()})"
+
+
+class SchedulerRun(models.Model):
+    """Last run of each periodic job (manage.py run_scheduler), so admins can
+    see whether alerts, digests and reminders are actually going out."""
+
+    job = models.CharField(max_length=80, unique=True)
+    last_started = models.DateTimeField(null=True, blank=True)
+    last_finished = models.DateTimeField(null=True, blank=True)
+    last_ok = models.BooleanField(default=False)
+    last_error = models.CharField(max_length=300, blank=True)
+    runs = models.PositiveIntegerField(default=0)
+    failures = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["job"]
+
+    def __str__(self):
+        return f"{self.job} ({'ok' if self.last_ok else 'failed'})"

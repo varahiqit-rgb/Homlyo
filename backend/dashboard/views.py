@@ -3,6 +3,8 @@ import logging
 from django.contrib.auth import get_user_model
 from django.contrib.auth import update_session_auth_hash
 
+from django.db.models import Q
+
 from rest_framework import (
     generics,
     permissions,
@@ -10,6 +12,7 @@ from rest_framework import (
     serializers,
 )
 
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
@@ -486,6 +489,14 @@ class ChangePasswordView(
 # SAVED PROPERTIES
 # ============================================================
 
+class SavedPropertyPagination(PageNumberPagination):
+    """Default page size unchanged; ?page_size= up to 100 lets property
+    cards know which listings are saved in one request."""
+
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
 class SavedPropertyListCreateView(
     PropertyContextMixin,
     generics.ListCreateAPIView
@@ -496,6 +507,7 @@ class SavedPropertyListCreateView(
     ]
 
     serializer_class = SavedPropertySerializer
+    pagination_class = SavedPropertyPagination
 
     def get_queryset(self):
 
@@ -817,6 +829,7 @@ class DashboardSummaryView(APIView):
 
         properties_block = {
             "total": len(props),
+            "not_requested": count("not_requested"),
             "approved": count("approved"),
             "pending": count("pending"),
             "in_review": count("in_review"),
@@ -832,7 +845,9 @@ class DashboardSummaryView(APIView):
         )
         latest = props[0] if props else None
         verification_block = {
-            "submitted": len(props),
+            # Verification is opt-in: only listings the owner submitted.
+            "submitted": len(props) - properties_block["not_requested"],
+            "not_requested": properties_block["not_requested"],
             "documents_received": docs_received,
             "in_verification": properties_block["in_review"],
             "approved": properties_block["approved"],
@@ -881,9 +896,166 @@ class DashboardSummaryView(APIView):
             "has_marketplace_membership": entitlement.has_marketplace_membership,
         }
 
+        # -- Homlyo-2 Phase 3: overview blocks --------------------------
+        listings_block = {
+            "by_purpose": {
+                key: sum(1 for p in props if p.purpose == key)
+                for key in ("sale", "rent", "lease", "use")
+            },
+            "by_status": {
+                key: sum(1 for p in props if p.status == key)
+                for key in ("available", "sold", "rented")
+            },
+        }
+
+        from django.db.models import Count
+
+        from properties.models import PropertyEnquiry
+
+        enquiry_totals = PropertyEnquiry.objects.aggregate(
+            received=Count("id", filter=Q(recipient=user)),
+            received_new=Count("id", filter=Q(recipient=user, status="new")),
+            sent=Count("id", filter=Q(sender=user)),
+        )
+        saved_qs = SavedProperty.objects.filter(user=user)
+
         return Response({
             "properties": properties_block,
             "verification": verification_block,
             "secure_property": secure_block,
             "membership": membership_block,
+            "listings": listings_block,
+            "enquiries": enquiry_totals,
+            "saved": {"total": saved_qs.count()},
+            "recent_activity": _recent_activity(user, props, saved_qs),
         })
+
+
+RECENT_ACTIVITY_LIMIT = 8
+
+
+# ============================================================
+# PROPERTY SERVICES (Homlyo-2 Phase 4)
+#
+# GET /api/dashboard/property-services/
+#
+# For each of the caller's own listings: the real verification state, the
+# latest security assessment and whether protection is active or awaiting
+# payment - so the dashboard can show statuses and offer only the next
+# steps the backend genuinely supports. Owner-scoped; read-only.
+# ============================================================
+
+class PropertyServicesView(APIView):
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from payments.factory import payments_enabled
+        from security.models import SecurityAssessment
+        from security.selectors import protected_property_ids
+
+        user = request.user
+        props = list(
+            Property.objects.filter(owner=user)
+            .order_by("-created_at")
+            .only("id", "title", "city", "state", "verification_status", "is_verified",
+                  "property_type", "purpose", "created_at")
+        )
+        ids = [p.id for p in props]
+        protected = protected_property_ids(user, ids)
+
+        latest_assessment = {}
+        for a in (SecurityAssessment.objects.filter(user=user, property_id__in=ids)
+                  .select_related("recommended_plan").order_by("-created_at")):
+            latest_assessment.setdefault(a.property_id, a)
+
+        awaiting_payment = set(
+            SecurityOrder.objects.filter(user=user, property_id__in=ids)
+            .exclude(payment_status="paid").exclude(status="cancelled")
+            .values_list("property_id", flat=True)
+        )
+
+        rows = []
+        for p in props:
+            a = latest_assessment.get(p.id)
+            assessment = None if a is None else {
+                "id": a.id,
+                "status": a.status,
+                "status_display": a.get_status_display(),
+                "eligibility": a.eligibility,
+                "scheduled_date": a.scheduled_date,
+                "recommended_plan": a.recommended_plan.plan_type if a.recommended_plan else None,
+                "open": a.status in SecurityAssessment.OPEN_STATUSES,
+            }
+            rows.append({
+                "id": p.id,
+                "title": p.title,
+                "city": p.city,
+                "state": p.state,
+                "verification_status": p.verification_status,
+                "verification_display": p.get_verification_status_display(),
+                "is_verified": p.is_verified,
+                "assessment": assessment,
+                "protection": {
+                    "active": p.id in protected,
+                    "awaiting_payment": p.id in awaiting_payment,
+                },
+                "can_request_verification": p.verification_status == "not_requested",
+                "can_request_assessment": p.id not in protected and not (assessment and assessment["open"]),
+            })
+        return Response({"payments_enabled": payments_enabled(), "properties": rows})
+
+
+def _recent_activity(user, props, saved_qs):
+    """The user's latest marketplace events, newest first: listings they
+    posted, enquiries they received or sent, and properties they saved.
+    Built from stored records only - nothing is synthesised. Only titles
+    and the other party's display name are included (no contact details).
+    """
+    from properties.models import PropertyEnquiry
+
+    limit = RECENT_ACTIVITY_LIMIT
+    events = [
+        {
+            "type": "listing_created",
+            "title": p.title,
+            "detail": f"Listed for {p.get_purpose_display().lower()}"
+            if p.purpose in ("sale", "rent", "lease") else "Listed",
+            "at": p.created_at,
+            "property_id": p.id,
+        }
+        for p in props[:limit]
+    ]
+
+    enquiries = (
+        PropertyEnquiry.objects.filter(Q(recipient=user) | Q(sender=user))
+        .select_related("sender", "recipient")
+        .order_by("-created_at")[:limit]
+    )
+    for e in enquiries:
+        received = e.recipient_id == user.id
+        other = e.sender if received else e.recipient
+        name = (getattr(other, "name", "") or "").strip() or "HOMLYO member"
+        events.append({
+            "type": "enquiry_received" if received else "enquiry_sent",
+            "title": e.property_title,
+            "detail": f"Enquiry from {name}" if received else "You sent an enquiry",
+            "at": e.created_at,
+            "property_id": e.property_id,
+            "enquiry_id": e.id,
+        })
+
+    saved_rows = list(saved_qs.order_by("-created_at")[:limit])
+    titles = Property.objects.in_bulk({r.property_id for r in saved_rows})
+    for r in saved_rows:
+        prop = titles.get(r.property_id)
+        events.append({
+            "type": "property_saved",
+            "title": prop.title if prop else "A listing that is no longer available",
+            "detail": "Saved to your shortlist",
+            "at": r.created_at,
+            "property_id": r.property_id if prop else None,
+        })
+
+    events.sort(key=lambda ev: ev["at"], reverse=True)
+    return events[:limit]

@@ -4,7 +4,7 @@ from django.utils import timezone
 from accounts.security import log_security_event
 from emails import events as email_events
 
-from .models import Property, PropertyDocument
+from .models import ListingReport, Property, PropertyDocument, PropertyEnquiry, SiteVisit
 
 
 class PropertyDocumentInline(admin.TabularInline):
@@ -93,3 +93,30 @@ def _notify(user, title, message):
     Notification.objects.create(
         user=user, title=title, message=message, notification_type="property",
     )
+
+
+@admin.register(PropertyEnquiry)
+class PropertyEnquiryAdmin(admin.ModelAdmin):
+    """Oversight of stored marketplace enquiries. The message and parties
+    are read-only here: an enquiry is a record of what was sent."""
+
+    list_display = ("id", "property_title", "sender", "recipient", "status", "created_at")
+    list_filter = ("status",)
+    search_fields = ("property_title", "message", "sender__email", "recipient__email")
+    list_select_related = ("sender", "recipient")
+    readonly_fields = ("property", "property_title", "sender", "recipient", "message",
+                       "read_at", "created_at", "updated_at")
+
+
+@admin.register(ListingReport)
+class ListingReportAdmin(admin.ModelAdmin):
+    list_display = ("id", "property_title", "reason", "status", "created_at")
+    list_filter = ("status", "reason")
+    readonly_fields = ("property", "property_title", "reporter", "reason", "details", "created_at")
+
+
+@admin.register(SiteVisit)
+class SiteVisitAdmin(admin.ModelAdmin):
+    list_display = ("id", "property_title", "preferred_date", "preferred_slot", "status")
+    list_filter = ("status",)
+    readonly_fields = ("property", "property_title", "visitor", "owner", "created_at")

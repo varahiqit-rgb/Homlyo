@@ -1,7 +1,9 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .views import PropertyDocumentDownloadView, PropertyViewSet
+from .views import (
+    PropertyDocumentDownloadView, PropertyEnquiryViewSet, PropertyViewSet, SiteVisitViewSet,
+)
 
 
 router = DefaultRouter()
@@ -10,6 +12,16 @@ router.register(
     "properties",
     PropertyViewSet,
     basename="property",
+)
+router.register(
+    "visits",
+    SiteVisitViewSet,
+    basename="site-visit",
+)
+router.register(
+    "enquiries",
+    PropertyEnquiryViewSet,
+    basename="property-enquiry",
 )
 
 urlpatterns = [
