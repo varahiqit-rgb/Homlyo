@@ -1,57 +1,85 @@
 /* ==========================================================================
-   HOMLYO / SecureMyProperty — Design System Tokens
+   HOMLYO — Design System Tokens  ("Courtyard")
    Single source of truth for colour, type, spacing, radius, shadow, motion.
-   Palette is aligned with the Home Page reference (#2563eb primary) and the
-   existing app (navy #0f172a headers, #1e293b text).
+
+   Every token name that existed before Phase 1 is kept (pages keep working);
+   their values now follow the approved palette. New tokens: ink, paper,
+   serif, control border and the three service accents.
+   Contrast (WCAG 2.2) was measured for every text pair - see
+   Homlyo-Phase0/Phase1-Design-Proposal/PHASE1-DESIGN-PROPOSAL.md §2.2.
    ========================================================================== */
 
 :root {
-  /* Brand / primary */
-  --hm-primary: #2563eb;
-  --hm-primary-dark: #1d4ed8;
-  --hm-primary-darker: #1e40af;
-  --hm-primary-light: #eff6ff;
-  --hm-primary-200: #bfdbfe;
+  /* Brand / primary - HOMLYO emerald (white text on it: 6.49:1). Emerald & gold palette, 2026-12-09 */
+  --hm-primary: #0e6b50;
+  --hm-primary-dark: #0a5640;
+  --hm-primary-darker: #073f2f;
+  --hm-primary-light: #e3f2ec;
+  --hm-primary-200: #b9ddd0;
+  --hm-glow: #14946d;
 
   /* Ink / surface */
-  --hm-navy: #0f172a;
+  --hm-ink: #08201a;            /* dark bands: hero, footer, sidebars */
+  --hm-ink-2: #0f2b23;
+  --hm-navy: #141824;           /* headings on light */
   --hm-navy-800: #1e293b;
-  --hm-text: #1e293b;
-  --hm-text-muted: #64748b;
-  --hm-text-subtle: #94a3b8;
-  --hm-border: #e2e8f0;
-  --hm-border-strong: #cbd5e1;
+  --hm-text: #141824;           /* 14.63:1 on white */
+  --hm-text-muted: #5e6472;     /* 5.93:1 on white */
+  --hm-text-subtle: #697386;    /* 4.86:1 on white */
+  --hm-on-dark: #cbd5e1;        /* 12.78:1 on ink */
+  --hm-on-dark-2: #94a3b8;
+  --hm-border: #e6ddcf;
+  --hm-border-strong: #d4c8b4;
+  --hm-control: #8c8476;        /* form control border, 3.07:1 */
 
-  --hm-bg: #f8fafc;
-  --hm-bg-alt: #f1f5f9;
+  --hm-bg: #f7f3ec;
+  --hm-bg-alt: #efe6d8;
   --hm-surface: #ffffff;
+  --hm-paper: #fbf8f2;
+  --hm-sand: #efe6d8;
+  --hm-stone: #ded3c1;
 
-  /* Status */
-  --hm-success: #16a34a;
-  --hm-success-bg: #f0fdf4;
-  --hm-success-border: #bbf7d0;
-  --hm-warning: #d97706;
-  --hm-warning-bg: #fffbeb;
-  --hm-warning-border: #fde68a;
-  --hm-danger: #dc2626;
-  --hm-danger-bg: #fef2f2;
-  --hm-danger-border: #fecaca;
-  --hm-info: #2563eb;
-  --hm-info-bg: #eff6ff;
+  /* Service accents: Discover · Verify · Secure */
+  --hm-discover: #0e6b50;
+  --hm-discover-text: #0a5640;
+  --hm-discover-soft: #e3f2ec;
+  --hm-discover-on-dark: #9fdcc6;
+  --hm-verify: #1d5fa8;
+  --hm-verify-text: #174d89;
+  --hm-verify-soft: #e4eef9;
+  --hm-verify-on-dark: #a9c9ee;
+  --hm-secure: #b9862f;          /* ink text on it: 10.20:1 */
+  --hm-secure-text: #7a5414;     /* 5.93:1 on white */
+  --hm-secure-soft: #f7ecd6;
+  --hm-secure-light: #f2c46b;
+
+  /* Status (never decorative) */
+  --hm-success: #15803d;
+  --hm-success-bg: #ecf8f0;
+  --hm-success-border: #bfe5cc;
+  --hm-warning: #b45309;
+  --hm-warning-bg: #fdf4e6;
+  --hm-warning-border: #f5d9a8;
+  --hm-danger: #b91c1c;
+  --hm-danger-bg: #fdf0f0;
+  --hm-danger-border: #f5c6c6;
+  --hm-info: #1d4ed8;
+  --hm-info-bg: #eef3fe;
 
   /* Typography */
   --hm-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     Helvetica, Arial, sans-serif;
+  --hm-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --hm-fs-xs: 0.75rem;
   --hm-fs-sm: 0.875rem;
   --hm-fs-base: 1rem;
   --hm-fs-lg: 1.125rem;
   --hm-fs-xl: 1.375rem;
   --hm-fs-2xl: 1.75rem;
-  --hm-fs-3xl: 2.25rem;
-  --hm-fs-4xl: clamp(2.25rem, 1.4rem + 3.6vw, 3.5rem);
+  --hm-fs-3xl: 2.4rem;
+  --hm-fs-4xl: clamp(2.6rem, 1.6rem + 3vw, 4.1rem);
 
-  /* Spacing scale */
+  /* Spacing scale (4-px based) */
   --hm-sp-1: 0.25rem;
   --hm-sp-2: 0.5rem;
   --hm-sp-3: 0.75rem;
@@ -65,26 +93,44 @@
   /* Radius */
   --hm-radius-sm: 8px;
   --hm-radius: 12px;
-  --hm-radius-lg: 16px;
+  --hm-radius-lg: 14px;
   --hm-radius-xl: 24px;
   --hm-radius-pill: 999px;
 
-  /* Shadow */
-  --hm-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --hm-shadow-sm: 0 4px 6px -1px rgba(15, 23, 42, 0.08),
-    0 2px 4px -2px rgba(15, 23, 42, 0.05);
-  --hm-shadow-md: 0 10px 20px -6px rgba(15, 23, 42, 0.12);
-  --hm-shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.12),
-    0 10px 10px -5px rgba(15, 23, 42, 0.05);
-  --hm-shadow-primary: 0 8px 24px rgba(37, 99, 235, 0.28);
+  /* Elevation */
+  --hm-shadow-xs: 0 1px 2px rgba(20, 24, 36, 0.06);
+  --hm-shadow-sm: 0 6px 16px -8px rgba(20, 24, 36, 0.14);
+  --hm-shadow-md: 0 18px 40px -16px rgba(20, 24, 36, 0.22);
+  --hm-shadow-lg: 0 24px 64px -12px rgba(10, 15, 36, 0.35);
+  --hm-shadow-primary: 0 10px 28px -12px rgba(20, 148, 109, 0.8);
 
   /* Layout */
-  --hm-container: 1160px;
-  --hm-navbar-h: 76px;
+  --hm-container: 1240px;
+  --hm-navbar-h: 72px;
 
   /* Motion */
   --hm-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --hm-dur-fast: 0.2s;
-  --hm-dur: 0.3s;
-  --hm-dur-slow: 0.8s;
+  --hm-dur-fast: 0.15s;
+  --hm-dur: 0.25s;
+  --hm-dur-slow: 0.4s;
+
+  /* Aliases used by the chat, listing-form and verification styles that
+     came from the platform build; mapped onto the Courtyard palette. */
+  --hm-accent: #b9862f;
+  --hm-accent-dark: #7a5414;
+  --hm-accent-light: #f7ecd6;
+  --hm-blue: #0e6b50;
+  --hm-blue-light: #efe8fd;
+  --hm-lavender: #f4effd;
+  --hm-grad-primary: linear-gradient(135deg, #14946d 0%, #0e6b50 55%, #0a5640 100%);
+  --hm-grad-ink: linear-gradient(135deg, #0b1020 0%, #1b1f3a 100%);
+  --hm-radius-door: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hm-dur-fast: 0s;
+    --hm-dur: 0s;
+    --hm-dur-slow: 0s;
+  }
 }

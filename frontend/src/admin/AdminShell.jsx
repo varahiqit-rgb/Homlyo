@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeftRight, LogOut, Menu } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
 import { ADMIN_NAV } from "./nav";
+import { BrandLogo } from "../components/ui/BrandMark";
+import { APP_REVEAL, useReveal } from "../site/effects";
 
 /**
  * Admin Dashboard chrome - separate from the user AppShell but built from
@@ -11,6 +13,8 @@ import { ADMIN_NAV } from "./nav";
 export default function AdminShell({ active, navigateTo, title, me, children }) {
   const { user, logout } = useAuth();
   const [drawer, setDrawer] = useState(false);
+  const contentRef = useRef(null);
+  useReveal(contentRef, APP_REVEAL);
 
   const go = (key) => {
     setDrawer(false);
@@ -34,7 +38,7 @@ export default function AdminShell({ active, navigateTo, title, me, children }) 
           style={{ background: "none", border: 0, cursor: "pointer", width: "100%", textAlign: "left" }}
           onClick={() => go("admin/dashboard")}
         >
-          <span className="hm-brand__mark">H</span> HOMLYO
+          <BrandLogo size={28} />
           <span className="adm-brand__tag">Admin</span>
         </button>
 
@@ -80,7 +84,7 @@ export default function AdminShell({ active, navigateTo, title, me, children }) 
             </span>
           </button>
         </header>
-        <main className="ap-content" id="main-content" tabIndex={-1}>{children}</main>
+        <main ref={contentRef} className="ap-content" id="main-content" tabIndex={-1}>{children}</main>
       </div>
     </div>
   );

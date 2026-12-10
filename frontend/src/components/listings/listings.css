@@ -1,0 +1,464 @@
+/* Shared by the Property Finder, the dashboard Marketplace, My Properties,
+   Enquiries and Saved Properties. Tokens from styles/tokens.css. */
+
+/* ---------------- category tabs ---------------- */
+.ls-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+.ls-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--hm-border);
+  background: var(--hm-surface);
+  color: var(--hm-text-muted);
+  font: inherit;
+  font-size: var(--hm-fs-sm);
+  font-weight: 600;
+  padding: 0.5rem 0.95rem;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--hm-dur-fast) var(--hm-ease), color var(--hm-dur-fast) var(--hm-ease),
+    border-color var(--hm-dur-fast) var(--hm-ease);
+}
+.ls-tab:hover {
+  border-color: var(--hm-border-strong);
+  color: var(--hm-text);
+}
+.ls-tab.is-active {
+  background: var(--hm-primary);
+  border-color: var(--hm-primary);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--hm-accent);
+}
+.ls-tab__count {
+  font-size: var(--hm-fs-xs);
+  background: var(--hm-bg-alt);
+  color: var(--hm-text-muted);
+  border-radius: var(--hm-radius-pill);
+  padding: 0 7px;
+  line-height: 1.6;
+}
+.ls-tab.is-active .ls-tab__count {
+  background: var(--hm-accent);
+  color: var(--hm-navy);
+}
+
+/* ---------------- toolbar ---------------- */
+.ls-toolbar {
+  display: grid;
+  gap: 14px;
+}
+.ls-toolbar__row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ls-toolbar__row .pr-search {
+  flex: 1 1 260px;
+}
+.ls-toolbar__row .pr-search input {
+  width: 100%;
+  min-width: 0;
+}
+.ls-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0 8px;
+}
+.ls-heading h2 {
+  margin: 0;
+  font-size: var(--hm-fs-lg);
+  color: var(--hm-navy);
+}
+.ls-heading p {
+  margin: 0;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+
+/* ---------------- filter panel ---------------- */
+.ff {
+  display: grid;
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hm-border);
+}
+.ff__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+  align-items: start;
+}
+.ff .hm-field {
+  margin: 0;
+}
+.ff__set {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.ff__set legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.ff__range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  max-width: 520px;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+.ff__rooms {
+  display: flex;
+  gap: 16px 28px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.ff__rooms .hm-field {
+  min-width: 140px;
+}
+.ff__error {
+  margin: 6px 0 0;
+  color: var(--hm-danger);
+  font-size: var(--hm-fs-xs);
+  font-weight: 600;
+}
+.ff__foot {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.ff__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text);
+  cursor: pointer;
+}
+.ff__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hm-primary);
+}
+
+/* ---------------- results + pagination ---------------- */
+.ls-results {
+  transition: opacity var(--hm-dur-fast) var(--hm-ease);
+}
+.ls-results.is-refreshing {
+  opacity: 0.55;
+}
+.ls-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.ls-pager__pages {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ls-pager__btn,
+.ls-pager__num {
+  min-width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--hm-border);
+  background: var(--hm-surface);
+  color: var(--hm-text);
+  border-radius: var(--hm-radius-sm);
+  font: inherit;
+  font-size: var(--hm-fs-sm);
+  font-weight: 600;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.ls-pager__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ls-pager__num.is-active {
+  background: var(--hm-primary);
+  border-color: var(--hm-primary);
+  color: #fff;
+}
+.ls-pager__gap {
+  align-self: center;
+  color: var(--hm-text-subtle);
+  padding: 0 2px;
+}
+
+/* ---------------- list rows (My Properties, Enquiries) ---------------- */
+.ls-rows {
+  display: grid;
+  gap: 12px;
+}
+.ls-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-lg);
+  background: var(--hm-surface);
+}
+.ls-row__media {
+  width: 112px;
+  height: 84px;
+  border-radius: var(--hm-radius);
+  overflow: hidden;
+  background: var(--hm-bg-alt);
+  display: grid;
+  place-items: center;
+  color: var(--hm-text-subtle);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.ls-row__media img,
+.ls-row__media picture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ls-row__body {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.ls-row__title {
+  margin: 0;
+  font-size: var(--hm-fs-base);
+  color: var(--hm-navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-row__meta {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+.ls-row__badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+/* Actions sit under the listing; beside it only on wide screens. */
+.ls-row__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+}
+@media (min-width: 1280px) {
+  .ls-row {
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+  }
+  .ls-row__actions {
+    grid-column: auto;
+    justify-content: flex-end;
+    max-width: 560px;
+  }
+}
+.ls-row__actions .hm-input {
+  width: auto;
+  min-width: 140px;
+}
+
+/* ---------------- stat strip ---------------- */
+.ls-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.ls-stat {
+  padding: 14px 16px;
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius-lg);
+  background: var(--hm-surface);
+}
+.ls-stat strong {
+  display: block;
+  font-size: var(--hm-fs-xl);
+  color: var(--hm-navy);
+}
+.ls-stat span {
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 1100px) {
+  .ff__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .ls-row {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .ls-row__media {
+    width: 88px;
+    height: 72px;
+  }
+  .ls-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .ff__grid {
+    grid-template-columns: 1fr;
+  }
+  .ls-pager__text {
+    display: none;
+  }
+  .ls-row__actions .hm-input,
+  .ls-row__actions .hm-btn {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-results,
+  .ls-tab {
+    transition: none;
+  }
+}
+
+/* Enquiry rows: message + actions; actions drop below on phones. */
+.enq-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.enq-row .ls-row__actions {
+  grid-column: auto;
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .enq-row {
+    grid-template-columns: 1fr;
+  }
+  .enq-row .ls-row__actions {
+    justify-content: flex-start;
+  }
+}
+
+/* Settings account links */
+.st-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.st-link {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--hm-radius);
+  padding: 10px 8px;
+  font: inherit;
+  color: var(--hm-text);
+  cursor: pointer;
+}
+.st-link:hover,
+.st-link:focus-visible {
+  background: var(--hm-bg-alt);
+}
+.st-link strong {
+  display: block;
+  color: var(--hm-navy);
+}
+.st-link small {
+  color: var(--hm-text-muted);
+}
+
+.ff__help {
+  margin-top: 4px;
+  font-size: var(--hm-fs-xs);
+  color: var(--hm-text-subtle);
+}
+
+/* HOMLYO-3 "More filters" (furnishing, availability, facing, parking, amenities ...) */
+.ff__more {
+  border: 1px solid var(--hm-border);
+  border-radius: var(--hm-radius);
+  background: var(--hm-bg);
+  padding: 0 14px;
+}
+.ff__more[open] { padding-bottom: 14px; }
+.ff__more > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  font-weight: 700;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-navy);
+  cursor: pointer;
+  list-style: none;
+}
+.ff__more > summary::-webkit-details-marker { display: none; }
+.ff__more > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--hm-text-muted);
+  border-bottom: 2px solid var(--hm-text-muted);
+  transform: rotate(45deg);
+  transition: transform var(--hm-dur-fast);
+}
+.ff__more[open] > summary::after { transform: rotate(-135deg); }
+.ff__more > summary svg { color: var(--hm-primary); }
+.ff__more-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--hm-radius-pill);
+  background: var(--hm-primary);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 20px;
+  text-align: center;
+}
+.ff__more .ff__grid { margin-bottom: 12px; }
+.ff__more .ff__set { margin-bottom: 10px; }

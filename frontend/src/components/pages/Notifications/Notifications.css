@@ -43,7 +43,7 @@
   background: var(--hm-primary-light);
 }
 .nf-row.is-unread:hover {
-  background: #e4edff;
+  background: var(--hm-primary-light);
 }
 .nf-dot {
   width: 8px;

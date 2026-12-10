@@ -13,6 +13,8 @@ import {
   ShieldQuestion,
   ShieldAlert,
   Lock,
+  Send,
+  CircleSlash,
 } from "lucide-react";
 
 import "./Verification.css";
@@ -28,17 +30,24 @@ import { useAuth } from "../../../auth/AuthContext";
 import { canReviewVerification } from "../../../utils/auth";
 import { apiGetAllPages, fetchAuthedBlobUrl } from "../../../api/api";
 import {
-  getProperties,
   getPropertyVerification,
   uploadPropertyDocument,
   submitPropertyForVerification,
   reviewPropertyDocument,
   verifyProperty,
   patchProperty,
+  requestVerification,
 } from "../../../api/propertyApi";
+import { readNavPayload } from "../../../utils/storage";
 
-const asList = (d) => (Array.isArray(d) ? d : d?.results || []);
 const stateOf = (p) => p.verification_status || (p.is_verified ? "approved" : "pending");
+const BUCKET_TITLES = {
+  rejected: "Needs attention",
+  in_review: "In review",
+  pending: "Requested - waiting for review",
+  not_requested: "Not requested yet",
+  approved: "Verified",
+};
 
 // The document set the workflow expects. `required` ones gate submission.
 const DOC_TYPES = [
@@ -174,7 +183,7 @@ function DocumentManager({ propertyId, documents, canReview, onChanged, maskedAa
 
   return (
     <div className="vf-docs">
-      {err && <div className="hm-alert hm-alert--error">{err}</div>}
+      {err && <div className="hm-alert hm-alert--error" role="alert">{err}</div>}
       {DOC_TYPES.map((t) => {
         const uploaded = byType[t.key] || [];
         return (
@@ -290,6 +299,9 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
   const [dialog, setDialog] = useState(null); // { action, title, message, destructive, requireReason }
   const [reason, setReason] = useState("");
   const [acting, setActing] = useState(false);
+  const [confirmRequest, setConfirmRequest] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -331,6 +343,23 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
     }
   };
 
+  const sendRequest = async () => {
+    setRequesting(true);
+    setErr("");
+    try {
+      await requestVerification(property.id);
+      setConfirmRequest(false);
+      setNotice("Verification requested. The legal team will review your documents.");
+      await refresh();
+    } catch (e) {
+      setConfirmRequest(false);
+      const docsMsg = e?.data?.errors?.documents || e?.data?.documents;
+      setErr((Array.isArray(docsMsg) ? docsMsg[0] : docsMsg) || e?.message || "Verification couldn't be requested.");
+    } finally {
+      setRequesting(false);
+    }
+  };
+
   const runAction = async () => {
     if (!dialog) return;
     setActing(true);
@@ -359,7 +388,22 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
 
   return (
     <div className="vf-panel">
-      {err && <div className="hm-alert hm-alert--error">{err}</div>}
+      {err && <div className="hm-alert hm-alert--error" role="alert">{err}</div>}
+      {notice && <div className="hm-alert hm-alert--success" role="status">{notice}</div>}
+
+      {state === "not_requested" && (
+        <div className="vf-optin">
+          <CircleSlash size={18} aria-hidden="true" />
+          <div>
+            <strong>Verification hasn't been requested for this listing.</strong>
+            <p>
+              It's optional and your listing is already live. To request it, upload the
+              {" "}{DOC_TYPES.filter((t) => t.required).map((t) => t.label).join(" and ")} below, then
+              confirm the request. The legal team only sees the listing after you request.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="vf-panel__grid">
         <div>
@@ -383,6 +427,21 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
           <strong>Verification could not be completed with the submitted information.</strong>
           <div>Legal team note: {detail.rejection_reason}</div>
           <span>Correct the documents above and resubmit.</span>
+        </div>
+      )}
+
+      {/* Owner opt-in (only the owner, never on someone's behalf) */}
+      {!isAdmin && property.is_owner !== false && state === "not_requested" && (
+        <div className="vf-panel__actions">
+          <button
+            className="hm-btn"
+            disabled={!hasRequired || requesting}
+            onClick={() => setConfirmRequest(true)}
+            title={hasRequired ? "" : "Upload the required documents first"}
+          >
+            <Send size={15} aria-hidden="true" /> Request verification
+          </button>
+          {!hasRequired && <span className="vf-panel__hint">Upload the required documents first.</span>}
         </div>
       )}
 
@@ -461,6 +520,16 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
       )}
 
       <ConfirmDialog
+        open={confirmRequest}
+        title="Request Property Verification?"
+        message={`"${property.title}" and its uploaded documents will go to HOMLYO's legal team for review. Your listing stays live while it's reviewed.`}
+        confirmLabel="Request verification"
+        busy={requesting}
+        onConfirm={sendRequest}
+        onClose={() => setConfirmRequest(false)}
+      />
+
+      <ConfirmDialog
         open={!!dialog}
         title={dialog?.title || ""}
         message={dialog?.message}
@@ -492,7 +561,11 @@ function Verification({ navigateTo }) {
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
-  const [openId, setOpenId] = useState(null);
+  // Next Steps / My Properties open a specific listing via the nav payload.
+  const [openId, setOpenId] = useState(() => {
+    const id = Number(readNavPayload());
+    return Number.isInteger(id) && id > 0 ? id : null;
+  });
 
   const load = useCallback(async () => {
     setStatus("loading");
@@ -506,7 +579,7 @@ function Verification({ navigateTo }) {
         // rejected, oldest first.
         rows = await apiGetAllPages("/api/properties/properties/?queue=verification");
       } else {
-        rows = asList(await getProperties("mine=1"));
+        rows = await apiGetAllPages("/api/properties/properties/?mine=1");
       }
       setItems(rows);
       setStatus("ready");
@@ -521,7 +594,7 @@ function Verification({ navigateTo }) {
   }, [load]);
 
   const groups = useMemo(() => {
-    const g = { rejected: [], in_review: [], pending: [], approved: [] };
+    const g = { rejected: [], in_review: [], pending: [], not_requested: [], approved: [] };
     items.forEach((p) => (g[stateOf(p)] ||= []).push(p));
     return g;
   }, [items]);
@@ -530,6 +603,7 @@ function Verification({ navigateTo }) {
     total: items.length,
     verified: groups.approved.length,
     review: groups.pending.length + groups.in_review.length,
+    notRequested: groups.not_requested.length,
     rejected: groups.rejected.length,
   };
 
@@ -571,7 +645,7 @@ function Verification({ navigateTo }) {
   const buckets =
     isAdmin && mode === "queue"
       ? ["rejected", "in_review", "pending"]
-      : ["rejected", "in_review", "pending", "approved"];
+      : ["rejected", "in_review", "pending", "not_requested", "approved"];
 
   return (
     <AppShell active="verification" navigateTo={navigateTo} title="Property Verification">
@@ -580,7 +654,7 @@ function Verification({ navigateTo }) {
         subtitle={
           isAdmin
             ? "Review submitted properties and their documents as the legal verification team. Only the backend applies a decision."
-            : "Optional legal/document verification, tracked from request to completion. It never affects your Marketplace listing."
+            : "Optional legal/document verification. Nothing starts until you request it, and it never affects your Marketplace listing."
         }
         actions={
           <>
@@ -593,6 +667,19 @@ function Verification({ navigateTo }) {
           </>
         }
       />
+
+      {!isAdmin && (
+        <div className="vf-audience" role="note">
+          <div>
+            <strong><BadgeCheck size={15} aria-hidden="true" /> Owners</strong>
+            <span>Request verification for a property you own: upload the ownership and address documents and track each step here.</span>
+          </div>
+          <div>
+            <strong><CheckCircle2 size={15} aria-hidden="true" /> Buyers</strong>
+            <span>Approved listings show “Legally verified” to every buyer, so you can see which properties had their papers checked. Bought a home? Add it here and verify it as the new owner.</span>
+          </div>
+        </div>
+      )}
 
       {isAdmin && (
         <div className="pr-tabs vf-modetabs" role="tablist">
@@ -607,7 +694,8 @@ function Verification({ navigateTo }) {
 
       {status === "ready" && (
         <div className="ap-grid ap-grid--stats" style={{ margin: "16px 0 24px" }}>
-          <StatCard icon={BadgeCheck} tone="blue" value={counts.total} label={mode === "queue" ? "Awaiting decision" : "Total properties"} />
+          <StatCard icon={BadgeCheck} tone="blue" value={mode === "queue" ? counts.total : counts.notRequested}
+            label={mode === "queue" ? "Awaiting decision" : "Not requested"} />
           <StatCard icon={CheckCircle2} tone="green" value={counts.verified} label="Verified" />
           <StatCard icon={Clock3} tone="amber" value={counts.review} label="In review" />
           <StatCard icon={XCircle} tone="violet" value={counts.rejected} label="Rejected" />
@@ -625,7 +713,7 @@ function Verification({ navigateTo }) {
           message={
             mode === "queue"
               ? "Every submitted property has been decided."
-              : "Add a property and upload its documents to begin verification."
+              : "Add a property first; you can then request verification for it."
           }
           action={
             mode !== "queue" && (
@@ -641,7 +729,7 @@ function Verification({ navigateTo }) {
           .map((k) => (
             <Card
               key={k}
-              title={`${{ rejected: "Rejected", in_review: "In review", pending: "Pending", approved: "Verified" }[k]} (${groups[k].length})`}
+              title={`${BUCKET_TITLES[k]} (${groups[k].length})`}
               action={<CardLink onClick={load}>Refresh</CardLink>}
               style={{ marginBottom: 20 }}
             >

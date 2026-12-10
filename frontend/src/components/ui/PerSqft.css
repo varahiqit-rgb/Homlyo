@@ -1,0 +1,107 @@
+/* Price per sq.ft chip + explanation popover (PerSqft.jsx). */
+
+.psf {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  font-size: var(--hm-fs-xs);
+  font-weight: 650;
+  color: var(--hm-discover-text);
+  background: var(--hm-discover-soft);
+  border-radius: var(--hm-radius-pill, 999px);
+  padding: 0.15rem 0.3rem 0.15rem 0.6rem;
+  animation: psf-in 420ms var(--hm-ease, ease) backwards;
+}
+.psf--large {
+  font-size: var(--hm-fs-sm);
+  padding: 0.3rem 0.4rem 0.3rem 0.8rem;
+}
+
+.psf__info {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 160ms ease, transform 160ms ease;
+}
+.psf__info:hover { background: rgba(14, 107, 80, 0.14); transform: scale(1.1); }
+.psf__info:focus-visible { outline: 2px solid var(--hm-glow); outline-offset: 1px; }
+
+.psf__pop {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: min(300px, 80vw);
+  display: block;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--hm-text);
+  background: #fff;
+  border: 1px solid var(--hm-border);
+  box-shadow: 0 14px 40px rgba(8, 32, 26, 0.18);
+  transform-origin: bottom left;
+  animation: psf-pop 200ms var(--hm-ease, ease) backwards;
+}
+.psf__pop strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--hm-discover-text);
+}
+
+@keyframes psf-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes psf-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Explanation panel on the property page and area pages. */
+.psf-explain {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem;
+  align-items: start;
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  background: var(--hm-discover-soft);
+  border: 1px solid rgba(14, 107, 80, 0.18);
+}
+.psf-explain__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: var(--hm-discover);
+}
+.psf-explain h3 { margin: 0 0 0.3rem; font-size: 1rem; color: var(--hm-discover-text); }
+.psf-explain p { margin: 0 0 0.4rem; font-size: 0.9rem; line-height: 1.55; color: var(--hm-text); }
+.psf-explain ul { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--hm-text-muted); }
+.psf-explain__calc {
+  display: inline-block;
+  margin: 0.2rem 0 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .psf, .psf__pop { animation: none; }
+  .psf__info:hover { transform: none; }
+}

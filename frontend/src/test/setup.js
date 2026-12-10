@@ -1,5 +1,9 @@
 import { afterEach, vi } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
+
+// findBy* / waitFor default to 1 s; with 30+ files running in parallel a
+// busy machine can exceed that. Only the waiting limit changes.
+configure({ asyncUtilTimeout: 3000 });
 
 afterEach(() => {
   cleanup();

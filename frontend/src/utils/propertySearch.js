@@ -45,15 +45,69 @@ export const searchQueryError = (query) => {
   return "";
 };
 
-export const stashPendingSearch = (query) =>
-  safeSessionSet(PENDING_KEY, JSON.stringify({ q: query, at: Date.now() }));
+/**
+ * Keep a search for the Property Finder. `category` (optional) is a
+ * marketplace category key (constants/categories.js), e.g. "rent".
+ */
+export const stashPendingSearch = (query, category = "", params = "") =>
+  safeSessionSet(
+    PENDING_KEY,
+    JSON.stringify({
+      q: query || "",
+      ...(category ? { category } : {}),
+      // Extra Finder filters as a query string (e.g. "property_type=villa").
+      ...(params ? { params: String(params).slice(0, 1000) } : {}),
+      at: Date.now(),
+    }),
+  );
+
+/**
+ * Keep a whole Finder query string (e.g. from a shared /properties?... link
+ * opened while signed out) so it can run after sign-in.
+ */
+export const stashPendingQueryString = (search) => {
+  const params = new URLSearchParams(search || "");
+  const q = params.get("q") || "";
+  const category = params.get("category") || "";
+  params.delete("q");
+  params.delete("category");
+  stashPendingSearch(normalizeSearchQuery(q), category, params.toString());
+};
+
+const freshPending = () => {
+  const saved = parseJSON(safeSessionGet(PENDING_KEY), null);
+  if (!saved || typeof saved !== "object") return null;
+  if (!(Date.now() - Number(saved.at) < PENDING_TTL_MS)) return null;
+  return saved;
+};
 
 /** The stashed query if it is still fresh, else "". Does not remove it. */
 export const peekPendingSearch = () => {
-  const saved = parseJSON(safeSessionGet(PENDING_KEY), null);
+  const saved = freshPending();
   if (!saved || typeof saved.q !== "string") return "";
-  if (!(Date.now() - Number(saved.at) < PENDING_TTL_MS)) return "";
   return normalizeSearchQuery(saved.q);
+};
+
+/** The stashed category key if still fresh and known, else "". */
+export const peekPendingCategory = (isKnown = () => true) => {
+  const saved = freshPending();
+  const key = saved && typeof saved.category === "string" ? saved.category : "";
+  return key && isKnown(key) ? key : "";
+};
+
+/**
+ * The whole stashed search as a query string (q, category and any extra
+ * filters), or "" when nothing fresh is stashed. Does not remove it.
+ * Callers validate every value (constants/finder.js parseFilters).
+ */
+export const peekPendingQueryString = () => {
+  const saved = freshPending();
+  if (!saved) return "";
+  const params = new URLSearchParams(typeof saved.params === "string" ? saved.params : "");
+  const q = typeof saved.q === "string" ? normalizeSearchQuery(saved.q) : "";
+  if (q) params.set("q", q);
+  if (typeof saved.category === "string" && saved.category) params.set("category", saved.category);
+  return params.toString();
 };
 
 export const clearPendingSearch = () => safeSessionRemove(PENDING_KEY);

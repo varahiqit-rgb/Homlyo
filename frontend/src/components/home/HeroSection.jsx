@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
-import HeroPicture from "../common/HeroPicture";
-import { IconArrowRight, IconSearch } from "./icons";
+import { FileCheck2, Search, ShieldCheck, House } from "lucide-react";
+
+import HeroIllustration from "./HeroIllustration";
+import { IconArrowRight } from "./icons";
 import { HOMLYO_VALUES } from "./homeValues";
 import {
   SEARCH_MAX_LENGTH,
@@ -10,14 +12,21 @@ import {
 } from "../../utils/propertySearch";
 
 /**
- * Hero — full-bleed image + 135deg navy→blue overlay + centred headline,
- * staggered `slide-up` entrance, pill search bar.
+ * Hero (midnight band): Discover · Verify · Secure, headline, a factual
+ * lead, the property search and the original illustration.
  *
- * Search: the query is validated, kept, and handed to the Properties page
- * (which filters server-side with it). Browsing listings needs a session,
- * so a guest goes through the shared sign-in prompt first and lands on the
- * results afterwards - see utils/propertySearch.js.
+ * Search behaviour is unchanged: the query is validated, kept, and handed
+ * to the Properties page (which filters server-side with it). Browsing
+ * listings needs a session today, so a guest goes through the shared
+ * sign-in prompt first and lands on the results afterwards - see
+ * utils/propertySearch.js. The copy says so; nothing here claims guest
+ * browsing.
+ *
+ * The three trust cards are plain text: no counts are shown because no
+ * public data source for them exists.
  */
+const VALUE_CLASS = { discover: "is-discover", verify: "is-verify", secure: "is-secure" };
+
 export default function HeroSection({ navigateTo, requireAuth, onGuestSearch }) {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -40,29 +49,24 @@ export default function HeroSection({ navigateTo, requireAuth, onGuestSearch }) 
 
   return (
     <header id="home" className="hm-hero">
-      <div className="hm-hero__bg" aria-hidden="true">
-        <HeroPicture priority />
-        <div className="hm-hero__overlay" />
-      </div>
-
-      <div className="hm-container">
-        <div className="hm-hero__inner">
-          <ul className="hm-values hm-slide-up" aria-label="HOMLYO values">
-            {HOMLYO_VALUES.map(({ key, label, Icon }) => (
-              <li className="hm-value" key={key}>
-                <Icon width={20} height={20} aria-hidden="true" /> {label}
+      <div className="hm-container hm-hero__grid">
+        <div className="hm-hero__copy">
+          <ul className="hm-vdot hm-vdot--on-dark hm-slide-up" aria-label="HOMLYO values">
+            {HOMLYO_VALUES.map(({ key, label }) => (
+              <li key={key} className={VALUE_CLASS[key]}>
+                {" "}{label}{" "}
               </li>
             ))}
           </ul>
 
-          <h1 className="hm-slide-up hm-delay-1">
-            Discover, Verify and Secure Property with Confidence
+          <h1 className="hm-serif hm-slide-up hm-delay-1">
+            Find a home you can <em>trust.</em>
           </h1>
 
           <p className="hm-hero__lead hm-slide-up hm-delay-2">
-            HOMLYO brings trusted property search, expert legal document
-            verification and 24/7 property protection together in one
-            platform — backed by transparent, secure payments.
+            Search property listings across India, have the ownership papers
+            reviewed by HOMLYO&apos;s legal team, and arrange protection for a
+            property you own: all in one place.
           </p>
 
           <form
@@ -72,32 +76,40 @@ export default function HeroSection({ navigateTo, requireAuth, onGuestSearch }) 
             aria-label="Property Finder"
             noValidate
           >
-            <label htmlFor="hm-hero-search" className="hm-visually-hidden">
-              Search properties by city, area or keyword
+            <label htmlFor="hm-hero-search" className="hm-hero__search-label">
+              <small>Location or keyword</small>
+              <span className="hm-visually-hidden">Search properties by city, area or keyword</span>
             </label>
-            <input
-              ref={inputRef}
-              id="hm-hero-search"
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                if (error) setError("");
-              }}
-              placeholder="Search by city, area or keyword…"
-              autoComplete="off"
-              enterKeyHint="search"
-              maxLength={SEARCH_MAX_LENGTH}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? "hm-hero-search-error" : undefined}
-            />
-            <button type="submit" className="hm-btn">
-              <IconSearch width={18} height={18} /> Search
-            </button>
+            <div className="hm-hero__search-row">
+              <input
+                ref={inputRef}
+                id="hm-hero-search"
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (error) setError("");
+                }}
+                placeholder="City, locality, PIN code or keyword"
+                autoComplete="off"
+                enterKeyHint="search"
+                maxLength={SEARCH_MAX_LENGTH}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? "hm-hero-search-error" : "hm-hero-search-note"}
+              />
+              <button type="submit" className="hm-btn">
+                <Search size={18} aria-hidden="true" /> Search
+              </button>
+            </div>
           </form>
-          {error && (
+          {error ? (
             <p id="hm-hero-search-error" className="hm-hero__search-error" role="alert">
               {error}
+            </p>
+          ) : (
+            <p id="hm-hero-search-note" className="hm-hero__note hm-slide-up hm-delay-3">
+              A free account is needed to view listings; your search is kept
+              while you sign in.
             </p>
           )}
 
@@ -107,15 +119,40 @@ export default function HeroSection({ navigateTo, requireAuth, onGuestSearch }) 
               className="hm-btn hm-btn--lg"
               onClick={() => navigateTo("register")}
             >
-              Get Started Free <IconArrowRight width={18} height={18} />
+              Create free account <IconArrowRight width={18} height={18} />
             </button>
             <button
               type="button"
-              className="hm-btn hm-btn--lg hm-btn--white"
+              className="hm-btn hm-btn--lg hm-btn--on-dark"
               onClick={() => navigateTo("login")}
             >
-              Sign In
+              Sign in
             </button>
+          </div>
+        </div>
+
+        <div className="hm-hero__art hm-slide-up hm-delay-2">
+          <HeroIllustration className="hm-hero__img" />
+          <div className="hm-trustcard hm-trustcard--1">
+            <span className="hm-ic hm-ic--verify" aria-hidden="true"><FileCheck2 size={18} /></span>
+            <span>
+              <b>Legal verification</b>
+              <small>Ownership papers reviewed by our legal team</small>
+            </span>
+          </div>
+          <div className="hm-trustcard hm-trustcard--2">
+            <span className="hm-ic hm-ic--discover" aria-hidden="true"><House size={18} /></span>
+            <span>
+              <b>Listings across India</b>
+              <small>Prices shown in Indian rupees</small>
+            </span>
+          </div>
+          <div className="hm-trustcard hm-trustcard--3">
+            <span className="hm-ic hm-ic--secure" aria-hidden="true"><ShieldCheck size={18} /></span>
+            <span>
+              <b>Protection plans</b>
+              <small>Basic, Standard and Premium</small>
+            </span>
           </div>
         </div>
       </div>

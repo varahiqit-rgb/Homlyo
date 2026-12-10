@@ -22,7 +22,9 @@ import {
  */
 const MAP = {
   // --- property / Property Verification (legal team) ---
-  pending: { label: "Verification Pending", icon: Clock3, key: "pending" },
+  // Opt-in (Phase 4): the owner hasn't asked for verification.
+  not_requested: { label: "Verification not requested", icon: CircleSlash, key: "not_requested" },
+  pending: { label: "Verification Requested", icon: Clock3, key: "pending" },
   documents_received: { label: "Documents Received", icon: FileCheck2, key: "documents_received" },
   in_review: { label: "Under Review by Legal Team", icon: Search, key: "in_review" },
   in_verification: { label: "Under Review by Legal Team", icon: Search, key: "in_review" },

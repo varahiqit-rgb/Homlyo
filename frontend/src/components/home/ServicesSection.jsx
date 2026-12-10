@@ -1,21 +1,26 @@
 import { useScrollReveal } from "../../hooks/useScrollReveal";
-import { IconArrowRight, IconCheckCircle, IconPropertyServices } from "./icons";
-import { HOMLYO_VALUES_TEXT, valueFor } from "./homeValues";
+import { IconArrowRight, IconCheckCircle } from "./icons";
+import { HOMLYO_VALUES, valueFor } from "./homeValues";
 
 /**
- * The three HOMLYO services, one per value (Discover / Verify / Secure),
- * each explained (what / benefits / who it's for) with its own CTA.
+ * The three HOMLYO services, one per value (Discover / Verify / Secure).
  * Property Finder, Property Verification and Property Protection are
  * deliberately distinct - never conflated - per the service naming rules.
+ *
+ * Every benefit below is a feature that exists in the code today
+ * (checked for Phase 1); nothing about payments is promised while online
+ * payments are switched off.
  */
 const SERVICES = [
   {
     value: valueFor("discover"),
-    text: "Search properties listed by owners, or list your own — new listings go live immediately.",
+    tagline: "Find the right property",
+    text: "Search properties listed by owners across India, or list your own.",
     benefits: [
-      "List a property with no approval wait",
       "Filter by purpose: For Sale, For Rent or In Use",
-      "5 free listings, then a simple membership",
+      "Filter by state, city, locality and PIN code",
+      "Message owners through HOMLYO without sharing your phone or e-mail",
+      "Your first 5 listings are free",
     ],
     who: "Buyers and tenants looking for a property, and owners who want to list one.",
     cta: "Search Properties",
@@ -23,25 +28,28 @@ const SERVICES = [
   },
   {
     value: valueFor("verify"),
-    text: "Optional legal and document verification for your property's paperwork, handled by our legal verification team.",
+    tagline: "Have the papers checked",
+    text: "Optional legal and document verification of your property's paperwork by HOMLYO's legal team.",
     benefits: [
-      "Track progress from request to completion",
-      "Documents stay private — only you and the reviewer see them",
-      "Edit and resubmit if changes are needed",
+      "Upload ownership documents privately: only you and the legal team see them",
+      "Follow each step from request to decision",
+      "Correct and resubmit if the legal team asks for changes",
+      "Verified listings carry the Legally Verified badge",
     ],
-    who: "Owners who want their listing legally reviewed and marked verified.",
+    who: "Owners who want their listing legally reviewed.",
     cta: "Start Property Verification",
     action: "verification",
   },
   {
     value: valueFor("secure"),
-    text: "Security for a property you own: an assessment, a site inspection if needed, a plan you choose, and activation after payment.",
+    tagline: "Protect what you own",
+    text: "Protection for a property you own: an assessment, an on-site inspection where needed, and a plan you choose.",
     benefits: [
-      "Property assessment and, if needed, a site inspection",
-      "Choose a protection plan that fits",
-      "Server-verified payment before activation",
+      "Request a security assessment for your property",
+      "Choose a Basic, Standard or Premium plan",
+      "Inspection reports in your dashboard",
     ],
-    who: "Owners who want their property actively monitored and protected.",
+    who: "Owners who want a property they own inspected and protected.",
     cta: "Explore Protection Plans",
     action: "security-plans",
   },
@@ -63,21 +71,22 @@ export default function ServicesSection({ navigateTo, requireAuth }) {
   };
 
   return (
-    <section id="services" className="hm-section hm-services" ref={ref}>
+    <section id="services" className="hm-section hm-band--white hm-services" ref={ref}>
       <div className="hm-container">
-        <div className="hm-section-head hm-reveal">
-          <span className="hm-eyebrow hm-services__values">{HOMLYO_VALUES_TEXT}</span>
-          <h2 className="hm-services__title">
-            <span className="hm-services__title-row">
-              <span className="hm-services__title-icon" aria-hidden="true">
-                <IconPropertyServices />
-              </span>
-              Our Services
-            </span>
+        <div className="hm-section-head hm-section-head--left hm-reveal">
+          <ul className="hm-vdot" aria-label="HOMLYO services">
+            {HOMLYO_VALUES.map(({ key, label }) => (
+              <li key={key} className={`is-${key}`}>
+                {label}
+              </li>
+            ))}
+          </ul>
+          <h2>
+            Everything a property needs, <em>in one place</em>
           </h2>
           <p>
             Three independent services. Listing a property never requires
-            verification or protection — use only what you need.
+            verification or protection: use only what you need.
           </p>
         </div>
 
@@ -88,15 +97,16 @@ export default function ServicesSection({ navigateTo, requireAuth }) {
               <article
                 key={key}
                 id={`service-${key}`}
-                className={`hm-card hm-service hm-reveal hm-reveal-${i + 1}`}
+                className={`hm-service hm-service--${key} hm-reveal hm-reveal-${i + 1}`}
               >
                 <div className="hm-service__top">
-                  <span className="hm-service__icon" aria-hidden="true">
-                    <Icon width={32} height={32} />
+                  <span className={`hm-ic hm-ic--${key} hm-ic--lg`} aria-hidden="true">
+                    <Icon width={24} height={24} />
                   </span>
                   <span className="hm-service__value">{label}</span>
                 </div>
                 <h3>{service}</h3>
+                <p className="hm-service__tagline">{svc.tagline}</p>
                 <p className="hm-service__text">{svc.text}</p>
                 <ul className="hm-service__benefits">
                   {svc.benefits.map((b) => (
@@ -106,9 +116,9 @@ export default function ServicesSection({ navigateTo, requireAuth }) {
                   ))}
                 </ul>
                 <p className="hm-service__who">
-                  <strong>Best For:</strong> {svc.who}
+                  <strong>Best for:</strong> {svc.who}
                 </p>
-                <button type="button" className="hm-btn hm-btn--block" onClick={() => onCta(svc)}>
+                <button type="button" className="hm-btn hm-btn--ghost hm-btn--block" onClick={() => onCta(svc)}>
                   {svc.cta} <IconArrowRight width={16} height={16} />
                 </button>
               </article>

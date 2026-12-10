@@ -234,3 +234,40 @@
   padding: 4px 8px;
   font-size: var(--hm-fs-xs);
 }
+
+/* Phase 4: opt-in verification */
+.vf-optin {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--hm-accent-light);
+  color: var(--hm-text);
+}
+.vf-optin svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--hm-accent-dark);
+}
+.vf-optin p {
+  margin: 4px 0 0;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+.vf-panel__hint {
+  align-self: center;
+  font-size: var(--hm-fs-sm);
+  color: var(--hm-text-muted);
+}
+
+/* Who verification is for (owners + buyers). */
+.vf-audience { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 4px; }
+.vf-audience > div { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--hm-verify-soft); border: 1px solid rgba(29, 95, 168, 0.16); animation: vf-aud-in 380ms ease backwards; }
+.vf-audience > div + div { background: var(--hm-discover-soft); border-color: rgba(14, 107, 80, 0.16); animation-delay: 90ms; }
+.vf-audience strong { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.vf-audience span { font-size: 0.85rem; line-height: 1.5; color: var(--hm-text-muted); }
+@keyframes vf-aud-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 720px) { .vf-audience { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .vf-audience > div { animation: none; } }

@@ -1,0 +1,217 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+beforeAll(() => {
+  window.scrollTo = () => {};
+  window.matchMedia = window.matchMedia ||
+    (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  globalThis.URL.createObjectURL = vi.fn(() => "blob:x");
+  globalThis.URL.revokeObjectURL = vi.fn();
+});
+
+const api = vi.hoisted(() => ({
+  createProperty: vi.fn(),
+  patchProperty: vi.fn(),
+  getPropertyDetails: vi.fn(),
+  uploadPropertyImage: vi.fn(),
+  deletePropertyImage: vi.fn(),
+  getEnquiryCounts: vi.fn().mockResolvedValue({ received_new: 0 }),
+  getSecurityPlans: vi.fn(),
+  startAssessment: vi.fn(),
+  getPaymentConfig: vi.fn(),
+}));
+vi.mock("../../../api/propertyApi", () => ({
+  createProperty: api.createProperty, patchProperty: api.patchProperty,
+  getPropertyDetails: api.getPropertyDetails, uploadPropertyImage: api.uploadPropertyImage,
+  deletePropertyImage: api.deletePropertyImage, getEnquiryCounts: api.getEnquiryCounts,
+}));
+vi.mock("../../../api/securityApi", () => ({
+  getSecurityPlans: api.getSecurityPlans, startAssessment: api.startAssessment,
+}));
+vi.mock("../../../api/paymentApi", () => ({
+  getPaymentConfig: api.getPaymentConfig,
+  arePaymentsDisabled: (c) => c?.enabled === false,
+}));
+vi.mock("../../../api/membershipApi", () => ({
+  getMyMembership: vi.fn().mockResolvedValue({ free_used: 1, free_limit: 5, free_remaining: 4, can_post_property: true }),
+}));
+vi.mock("../../../api/notificationApi", () => ({ getNotifications: vi.fn().mockResolvedValue([]) }));
+vi.mock("../../../auth/AuthContext", () => ({
+  useAuth: () => ({ user: { name: "Owner", email: "o@example.com", role: "user" }, logout: vi.fn() }),
+}));
+
+import AddProperty from "./AddProperty";
+
+const PLANS = [
+  { id: 3, plan_type: "premium", name: "Premium", price: "4999", duration_months: 6 },
+  { id: 1, plan_type: "basic", name: "Basic", price: "999", duration_months: 1 },
+  { id: 2, plan_type: "standard", name: "Standard", price: "1999", duration_months: 3 },
+];
+
+beforeEach(() => {
+  sessionStorage.clear();
+  Object.values(api).forEach((f) => f.mockReset?.());
+  api.getEnquiryCounts.mockResolvedValue({ received_new: 0 });
+  api.createProperty.mockResolvedValue({ id: 42, title: "Corner plot" });
+  api.patchProperty.mockResolvedValue({ id: 42 });
+  api.uploadPropertyImage.mockResolvedValue({ id: 1 });
+  api.getSecurityPlans.mockResolvedValue(PLANS);
+  api.getPaymentConfig.mockResolvedValue({ enabled: false });
+  api.startAssessment.mockResolvedValue({ id: 9, status: "requested" });
+});
+
+const type = (label, value) => fireEvent.change(screen.getByLabelText(new RegExp(label, "i")), { target: { value } });
+const next = () => fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+
+async function fillPlotListing() {
+  render(<AddProperty navigateTo={vi.fn()} />);
+  fireEvent.click(await screen.findByRole("button", { name: /plots & lands/i }));
+  type("^Listing title", "Corner plot");
+  type("^Description", "East-facing plot in an approved layout.");
+  next();
+  type("Street address", "Plot 4, Ring Road");
+  type("^City", "Mysuru");
+  type("State / union territory", "Karnataka");
+  next();
+}
+
+describe("Add Property wizard", { timeout: 20000 }, () => {
+  it("blocks a step until its essential fields are valid, with field messages", async () => {
+    render(<AddProperty navigateTo={vi.fn()} />);
+    await screen.findByRole("button", { name: /^sell/i });
+    next();
+    expect(await screen.findByText(/title of at least 4 characters/i)).toBeTruthy();
+    expect(screen.getByLabelText(/^listing title/i).getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("heading", { name: /step 1 of 6/i })).toBeTruthy();
+  });
+
+  it("shows only the fields that fit the category (plots: land area, no rooms)", async () => {
+    await fillPlotListing();
+    expect(screen.getByLabelText(/plot \/ land area/i)).toBeTruthy();
+    expect(screen.queryByLabelText(/^bedrooms/i)).toBeNull();
+    expect(screen.queryByLabelText(/furnishing/i)).toBeNull();
+    expect(screen.getAllByText("Optional").length).toBeGreaterThan(0);
+  });
+
+  it("asks for the community name for Gated Communities", async () => {
+    render(<AddProperty navigateTo={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /gated communities/i }));
+    type("^Listing title", "Gated villa");
+    type("^Description", "Villa inside a managed community.");
+    next();
+    expect(screen.getByLabelText(/community name/i)).toBeTruthy();
+    type("Street address", "Road 1");
+    type("^City", "Hyderabad");
+    type("State / union territory", "Telangana");
+    next();
+    expect(await screen.findByText("Enter the community's name.")).toBeTruthy();
+  });
+
+  it("rejects unsupported photos in the browser", async () => {
+    await fillPlotListing();
+    type("Lease amount|Expected price", "4800000");
+    type("plot / land area", "2400");
+    next(); // amenities
+    next(); // photos
+    const input = document.querySelector('input[type="file"]');
+    fireEvent.change(input, { target: { files: [new File(["x"], "plan.gif", { type: "image/gif" })] } });
+    expect(await screen.findByText(/isn't a JPG, PNG or WEBP image/i)).toBeTruthy();
+  });
+
+  it("reviews, publishes, uploads photos and offers optional next steps", async () => {
+    await fillPlotListing();
+    type("Expected price", "4800000");
+    type("plot / land area", "2400");
+    next();
+    fireEvent.click(screen.getByLabelText(/boundary wall/i));
+    next();
+    const input = document.querySelector('input[type="file"]');
+    fireEvent.change(input, { target: { files: [
+      new File(["a"], "front.jpg", { type: "image/jpeg" }),
+      new File(["b"], "side.png", { type: "image/png" }),
+    ] } });
+    next();
+    expect(screen.getByRole("heading", { name: /review/i })).toBeTruthy();
+    expect(screen.getByText("Boundary wall")).toBeTruthy();
+    expect(api.createProperty).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /publish listing/i }));
+
+    expect(await screen.findByText("Your listing is live")).toBeTruthy();
+    const payload = api.createProperty.mock.calls[0][0];
+    expect(payload).toMatchObject({ property_type: "plot", purpose: "sale", price: "4800000", area: "2400",
+      bedrooms: 0, furnishing: "", amenities: ["boundary_wall"], in_gated_community: false });
+    expect(payload).not.toHaveProperty("verification_status");
+    expect(api.patchProperty.mock.calls[0][0]).toBe(42); // cover photo
+    expect(api.uploadPropertyImage).toHaveBeenCalledWith(42, expect.any(File), { kind: "photo" });
+  });
+});
+
+describe("Next steps", { timeout: 20000 }, () => {
+  async function reachNextSteps(navigateTo = vi.fn()) {
+    api.getPropertyDetails.mockResolvedValue({});
+    render(<AddProperty navigateTo={navigateTo} />);
+    fireEvent.click(await screen.findByRole("button", { name: /plots & lands/i }));
+    type("^Listing title", "Corner plot");
+    type("^Description", "East-facing plot in an approved layout.");
+    next();
+    type("Street address", "Plot 4");
+    type("^City", "Mysuru");
+    type("State / union territory", "Karnataka");
+    next();
+    type("Expected price", "4800000");
+    type("plot / land area", "2400");
+    for (let i = 0; i < 3; i += 1) next();
+    fireEvent.click(screen.getByRole("button", { name: /publish listing/i }));
+    await screen.findByText("Your listing is live");
+  }
+
+  it("shows protection plans as unavailable while payments are off", async () => {
+    await reachNextSteps();
+    expect(await screen.findByText(/payments are switched off/i)).toBeTruthy();
+    expect(screen.getAllByText("Not available yet")).toHaveLength(3);
+    const names = screen.getAllByRole("listitem").map((li) => li.textContent).filter((t) => /Basic|Standard|Premium/.test(t));
+    expect(names[0]).toMatch(/^Basic/);
+    expect(screen.queryByRole("button", { name: /view plan/i })).toBeNull();
+  });
+
+  it("requests a security assessment only after confirmation", async () => {
+    await reachNextSteps();
+    fireEvent.click(screen.getByRole("button", { name: /^request assessment$/i }));
+    expect(api.startAssessment).not.toHaveBeenCalled();
+    expect(screen.getByText("Request a Security Assessment?")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: /^request assessment$/i }).at(-1));
+    await waitFor(() => expect(api.startAssessment).toHaveBeenCalledWith(42));
+    expect(await screen.findByText(/assessment requested/i)).toBeTruthy();
+  });
+
+  it("sends verification to the document step, and Skip for now leaves", async () => {
+    const navigateTo = vi.fn();
+    await reachNextSteps(navigateTo);
+    fireEvent.click(screen.getByRole("button", { name: /upload documents/i }));
+    expect(navigateTo).toHaveBeenCalledWith("verification", 42);
+    fireEvent.click(screen.getByRole("button", { name: /skip for now/i }));
+    expect(navigateTo).toHaveBeenCalledWith("my-properties");
+  });
+});
+
+describe("Edit property", { timeout: 20000 }, () => {
+  it("prefills the wizard and saves only the changed fields", async () => {
+    sessionStorage.setItem("homlyo_nav_payload", JSON.stringify(42));
+    api.getPropertyDetails.mockResolvedValue({
+      id: 42, title: "Sunlit flat", property_type: "apartment", purpose: "sale",
+      description: "A bright flat near the metro.", price: "6500000.00", location: "1 Road", locality: "",
+      city: "Pune", state: "Maharashtra", pincode: "", area: "1100.00", bedrooms: 2, bathrooms: 2,
+      amenities: [], listed_by: "owner", is_verified: false, gallery: [], image: null,
+    });
+    render(<AddProperty navigateTo={vi.fn()} mode="edit" />);
+    expect(await screen.findByDisplayValue("Sunlit flat")).toBeTruthy();
+    next();
+    next();
+    type("Furnishing", "semi");
+    for (let i = 0; i < 3; i += 1) next();
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(await screen.findByText("Changes saved")).toBeTruthy();
+    expect(api.patchProperty).toHaveBeenCalledWith(42, { furnishing: "semi" });
+    expect(api.createProperty).not.toHaveBeenCalled();
+  });
+});

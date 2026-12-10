@@ -41,3 +41,27 @@ describe("token refresh across tabs", () => {
     window.removeEventListener("homlyo:auth-logout", onLogout);
   });
 });
+
+describe("expired session", () => {
+  it("still loads public data as a visitor once the refresh token is rejected", async () => {
+    await new Promise((r) => setTimeout(r, 0)); // let the previous refresh cycle reset
+    window.localStorage.setItem(STORAGE_KEYS.access, "stale-access");
+    window.localStorage.setItem(STORAGE_KEYS.refresh, "stale-refresh");
+    const onLogout = vi.fn();
+    window.addEventListener("homlyo:auth-logout", onLogout);
+    const fetchMock = vi.fn((url, config) => {
+      if (url.endsWith("/api/accounts/token/refresh/")) return json(401, { detail: "Token is invalid" });
+      if (config.headers.Authorization) return json(401, { detail: "expired" });
+      return url.includes("/me/") ? json(401, { detail: "Login required" }) : json(200, { results: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiGet("/api/properties/properties/")).resolves.toEqual({ results: [] });
+    expect(onLogout).toHaveBeenCalled();
+    // A members-only read still fails after the anonymous retry.
+    window.localStorage.setItem(STORAGE_KEYS.access, "stale-access");
+    window.localStorage.setItem(STORAGE_KEYS.refresh, "stale-refresh");
+    await expect(apiGet("/api/accounts/me/")).rejects.toMatchObject({ status: 401 });
+    window.removeEventListener("homlyo:auth-logout", onLogout);
+  });
+});

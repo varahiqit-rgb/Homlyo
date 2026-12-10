@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import RequireAuth, { RequireGuest } from "./components/common/ProtectedRoute";
 import RequireAdmin from "./components/common/RequireAdmin";
 import { consumeAdminRedirect } from "./utils/adminRedirect";
 import { canAccessAdminPanel } from "./utils/auth";
-import { consumePostLoginRedirect } from "./hooks/useRequireAuth";
+import { consumePostLoginRedirect, setPostLoginRedirect } from "./hooks/useRequireAuth";
+import { stashPendingQueryString } from "./utils/propertySearch";
 import Loader from "./components/common/Loader";
 // The two most common entry pages ship in the main bundle: lazy-loading
 // them added a main.js -> page-chunk request waterfall and a loader flash,
@@ -53,6 +54,44 @@ const PaymentSuccess = lazyPage(() => import("./components/pages/PaymentSuccess/
 const Memberships = lazyPage(() => import("./components/pages/Memberships/Memberships"));
 const MembershipPayment = lazyPage(() => import("./components/pages/Memberships/MembershipPayment"));
 const StaffVisits = lazyPage(() => import("./components/pages/StaffVisits/StaffVisits"));
+// HOMLYO-2 Phase 3 dashboard sections.
+const Marketplace = lazyPage(() => import("./components/pages/Marketplace/Marketplace"));
+const MyProperties = lazyPage(() => import("./components/pages/MyProperties/MyProperties"));
+const Enquiries = lazyPage(() => import("./components/pages/Enquiries/Enquiries"));
+const Settings = lazyPage(() => import("./components/pages/Settings/Settings"));
+// HOMLYO-3 Live Chat.
+const Messages = lazyPage(() => import("./components/pages/Messages/Messages"));
+// HOMLYO platform: public site pages (each its own chunk) and member pages.
+const SearchPage = lazyPage(() => import("./site/pages/SearchPage"));
+const PropertyPage = lazyPage(() => import("./site/pages/PropertyPage"));
+const site = (name) => () => import("./site/pages/ListPages").then((m) => ({ default: m[name] }));
+const ComparePage = lazyPage(site("ComparePage"));
+const RecentPage = lazyPage(site("RecentPage"));
+const ProjectsPage = lazyPage(site("ProjectsPage"));
+const ProfessionalPublicPage = lazyPage(site("ProfessionalPublicPage"));
+const tools = (name) => () => import("./site/pages/ToolsPage").then((m) => ({ default: m[name] }));
+const ToolsHub = lazyPage(tools("ToolsHub"));
+const ToolPage = lazyPage(tools("ToolPage"));
+const guides = (name) => () => import("./site/pages/GuidesPage").then((m) => ({ default: m[name] }));
+const GuidesHub = lazyPage(guides("GuidesHub"));
+const GuidePage = lazyPage(guides("GuidePage"));
+const info = (name) => () => import("./site/pages/InfoPages").then((m) => ({ default: m[name] }));
+const VerifyPage = lazyPage(info("VerifyPage"));
+const SecurePage = lazyPage(info("SecurePage"));
+const SupportPage = lazyPage(info("SupportPage"));
+const PhotoCreditsPage = lazyPage(info("PhotoCreditsPage"));
+const WhyPage = lazyPage(() => import("./site/pages/WhyHomlyo"));
+const areas = (name) => () => import("./site/pages/AreaPages").then((m) => ({ default: m[name] }));
+const AreasHub = lazyPage(areas("AreasHub"));
+const AreaPage = lazyPage(areas("AreaPage"));
+const InsightsPage = lazyPage(() => import("./site/member/InsightsPage"));
+const member = (name) => () => import("./site/member/MemberPages").then((m) => ({ default: m[name] }));
+const SavedSearchesPage = lazyPage(member("SavedSearchesPage"));
+const SiteVisitsPage = lazyPage(member("SiteVisitsPage"));
+const CallbacksPage = lazyPage(member("CallbacksPage"));
+const ProfessionalPage = lazyPage(member("ProfessionalPage"));
+// Floating chat: its own small chunk, never part of the entry bundle.
+const ChatWidget = lazy(() => import("./components/chat/ChatWidget"));
 
 // Admin Dashboard - a separate bundle. Deliberately NOT registered with
 // lazyPage/pageLoaders, so it is never preloaded or idle-prefetched; it is
@@ -62,7 +101,8 @@ const AdminApp = lazy(() => import("./admin/AdminApp"));
 // /admin/<section> routes. Page keys are "admin/<section>".
 const ADMIN_SECTIONS = [
   "dashboard", "users", "properties", "verifications",
-  "payments", "enquiries", "reports", "settings",
+  "payments", "enquiries", "listing-enquiries", "chat", "reports", "settings",
+  "professionals", "listing-reports", "callbacks",
 ];
 const ADMIN_PAGES = new Set(ADMIN_SECTIONS.map((section) => `admin/${section}`));
 const isAdminPage = (page) => ADMIN_PAGES.has(page);
@@ -73,6 +113,8 @@ import "./App.css";
 // Pages that never require a session.
 const PUBLIC_PAGES = new Set([
   "home",
+  // Public site: browsing, tools, guides and information need no account.
+  "search", "projects", "compare", "recent", "tools", "guides", "verify", "secure", "support", "why-homlyo", "areas", "photo-credits",
   "login",
   "register",
   "verify-otp",
@@ -81,7 +123,11 @@ const PUBLIC_PAGES = new Set([
 ]);
 
 // Pages a signed-in user should be bounced away from (to the dashboard).
-const GUEST_ONLY_PAGES = new Set(["home", "login", "register"]);
+// HOMLYO-2: "home" is deliberately NOT here - signed-in users can open the
+// public homepage at "/" (its navbar shows Dashboard / profile / Logout).
+// Post-login landing is unchanged: Login itself navigates to
+// postLoginTarget(user) (guarded page -> admin -> dashboard).
+const GUEST_ONLY_PAGES = new Set(["login", "register"]);
 
 // Every page key rendered below. The URL path mirrors the key
 // ("/dashboard", "/property-details", ...; "home" is "/") so refresh,
@@ -93,7 +139,34 @@ const KNOWN_PAGES = new Set([
   "verification", "inspections", "security", "security-plans", "order-review",
   "saved-properties", "notifications", "profile", "orders", "payments", "payment",
   "payment-success", "memberships", "membership-payment", "staff-visits",
+  "marketplace", "my-properties", "enquiries", "settings", "messages",
+  "saved-searches", "site-visits", "callbacks", "professional", "insights",
 ]);
+
+// Shareable detail routes: /property/12, /tools/price, /guides/buying,
+// /professional/7. The page key is the path itself ("property/12"); the
+// first segment picks the page and the second is its parameter. All are
+// public ("professional" alone is the member's own profile page).
+const PARAM_ROUTES = {
+  property: /^\d{1,10}$/,
+  professional: /^\d{1,10}$/,
+  tools: /^[a-z][a-z-]{1,40}$/,
+  area: /^[a-z0-9][a-z0-9-]{1,60}(_[a-z0-9][a-z0-9-]{0,60})?$/,
+  guides: /^[a-z][a-z-]{1,40}$/,
+};
+const splitPage = (page) => {
+  const [base, param = ""] = String(page || "").split("/");
+  return { base, param };
+};
+const isParamPage = (page) => {
+  const { base, param } = splitPage(page);
+  return Boolean(param) && Boolean(PARAM_ROUTES[base]) && PARAM_ROUTES[base].test(param);
+};
+const isPublicPage = (page) => PUBLIC_PAGES.has(page) || isParamPage(page);
+
+// Pages whose filters live in the URL query (?category=rent&...). A
+// signed-out visitor opening one keeps the query for after sign-in.
+const QUERY_PAGES = new Set(["properties", "marketplace", "search"]);
 
 const NAV_PAYLOAD_KEY = "homlyo_nav_payload";
 
@@ -107,7 +180,9 @@ const pageFromLocation = () => {
   if (path.endsWith("/reset-password") || window.location.search.includes("token=")) {
     return "reset-password";
   }
-  const key = path.split("/").pop() || "home";
+  const parts = path.split("/").filter(Boolean);
+  if (parts.length === 2 && isParamPage(`${parts[0]}/${parts[1]}`)) return `${parts[0]}/${parts[1]}`;
+  const key = parts.pop() || "home";
   return KNOWN_PAGES.has(key) ? key : "home";
 };
 
@@ -123,10 +198,23 @@ const PAGE_COMPONENTS = {
   notifications: Notifications, profile: Profile, orders: Orders, payments: Payments,
   payment: Payment, "payment-success": PaymentSuccess, memberships: Memberships,
   "membership-payment": MembershipPayment, "staff-visits": StaffVisits,
+  marketplace: Marketplace, "my-properties": MyProperties, enquiries: Enquiries,
+  settings: Settings, messages: Messages,
 };
 
+const PARAM_COMPONENTS = {
+  property: PropertyPage, professional: ProfessionalPublicPage, tools: ToolPage, guides: GuidePage, area: AreaPage,
+};
+Object.assign(PAGE_COMPONENTS, {
+  search: SearchPage, projects: ProjectsPage, compare: ComparePage, recent: RecentPage,
+  tools: ToolsHub, guides: GuidesHub, verify: VerifyPage, secure: SecurePage, support: SupportPage, "photo-credits": PhotoCreditsPage, "why-homlyo": WhyPage, areas: AreasHub, insights: InsightsPage,
+  "saved-searches": SavedSearchesPage, "site-visits": SiteVisitsPage, callbacks: CallbacksPage,
+  professional: ProfessionalPage,
+});
+
 const preloadPage = (page) => {
-  const loader = pageLoaders.get(PAGE_COMPONENTS[page]);
+  const component = isParamPage(page) ? PARAM_COMPONENTS[splitPage(page).base] : PAGE_COMPONENTS[page];
+  const loader = pageLoaders.get(component);
   if (loader) loader().catch(() => {});
 };
 
@@ -140,8 +228,10 @@ preloadPage(pageFromLocation());
 // up as main-thread blocking time on mobile, and Register's phone-number
 // metadata chunk is large.
 const LIKELY_NEXT = {
-  dashboard: ["properties", "profile"],
+  dashboard: ["marketplace", "my-properties", "properties"],
   properties: ["property-details"],
+  marketplace: ["property-details", "properties"],
+  search: ["property"],
 };
 
 // Prefetch only after the page has fully loaded and the browser is idle,
@@ -160,15 +250,25 @@ function AppShellRouter() {
   // The initial page comes from the URL (deep links, refresh, bookmarks),
   // e.g.  /reset-password?token=...  or  /properties.
   const [currentPage, setCurrentPage] = useState(pageFromLocation);
+  // Bumped on every navigation so a listing page opened again (e.g. from
+  // the Marketplace's "More filters") remounts and reads its new URL query.
+  const [navSeq, setNavSeq] = useState(0);
+  // The query of the URL the app was opened with. Read now: a route guard
+  // may replace the URL before the session check below runs.
+  const openingQuery = useRef(
+    typeof window !== "undefined" && QUERY_PAGES.has(currentPage) ? window.location.search : ""
+  );
 
   /**
    * The whole app navigates by swapping this string. `navigateTo` also
    * accepts an optional payload (e.g. a property id) which is stashed in
    * sessionStorage so the target page can read it, and in the history
    * entry so Back restores it. Each navigation pushes a browser history
-   * entry whose path mirrors the page key.
+   * entry whose path mirrors the page key. A query may follow the key
+   * ("properties?category=rent"); it is kept in the URL for the page.
    */
-  const navigateTo = (page, payload) => {
+  const navigateTo = (target, payload) => {
+    const [page, query = ""] = String(target).split("?");
     const hasPayload = payload !== undefined && payload !== null;
     if (hasPayload) {
       try {
@@ -182,13 +282,14 @@ function AppShellRouter() {
         window.history.pushState(
           { page, payload: hasPayload ? payload : null },
           "",
-          pathForPage(page)
+          `${pathForPage(page)}${query ? `?${query}` : ""}`
         );
       } catch {
         /* ignore - e.g. sandboxed iframe */
       }
       window.scrollTo(0, 0);
     }
+    setNavSeq((n) => n + 1);
     setCurrentPage(page);
   };
 
@@ -237,11 +338,18 @@ function AppShellRouter() {
       setCurrentPage(redirectTo || "dashboard");
     } else if (
       !isAuthenticated &&
-      !PUBLIC_PAGES.has(currentPage) &&
+      !isPublicPage(currentPage) &&
       // Admin pages: <RequireAdmin> sends the visitor to login instead and
       // remembers the admin URL for afterwards.
       !isAdminPage(currentPage)
     ) {
+      // A shared Finder / Marketplace link: keep its filters and open it
+      // again right after sign-in (Login honours the post-login redirect).
+      if (QUERY_PAGES.has(currentPage) && openingQuery.current.length > 1) {
+        stashPendingQueryString(openingQuery.current);
+        setPostLoginRedirect(currentPage);
+      }
+      openingQuery.current = "";
       setCurrentPage("home");
     }
   }, [bootstrapped, isAuthenticated, currentPage]);
@@ -257,7 +365,7 @@ function AppShellRouter() {
   }, [bootstrapped, isAuthenticated, currentPage, user]);
 
   useEffect(() => {
-    whenIdle(() => (LIKELY_NEXT[currentPage] || []).forEach(preloadPage));
+    whenIdle(() => (LIKELY_NEXT[currentPage] || []).forEach((p) => (p === "property" ? preloadPage("property/1") : preloadPage(p))));
   }, [currentPage]);
 
   // Page title (announced by screen readers), robots and canonical.
@@ -275,6 +383,28 @@ function AppShellRouter() {
     <Suspense fallback={<Loader />}>
       {currentPage === "home" && <Home navigateTo={navigateTo} />}
 
+      {/* Public site */}
+      {currentPage === "search" && <SearchPage key={navSeq} navigateTo={navigateTo} />}
+      {currentPage === "projects" && <ProjectsPage navigateTo={navigateTo} />}
+      {currentPage === "compare" && <ComparePage navigateTo={navigateTo} />}
+      {currentPage === "recent" && <RecentPage navigateTo={navigateTo} />}
+      {currentPage === "tools" && <ToolsHub navigateTo={navigateTo} />}
+      {currentPage === "guides" && <GuidesHub navigateTo={navigateTo} />}
+      {currentPage === "verify" && <VerifyPage navigateTo={navigateTo} />}
+      {currentPage === "secure" && <SecurePage navigateTo={navigateTo} />}
+      {currentPage === "support" && <SupportPage navigateTo={navigateTo} />}
+      {currentPage === "photo-credits" && <PhotoCreditsPage navigateTo={navigateTo} />}
+      {currentPage === "why-homlyo" && <WhyPage navigateTo={navigateTo} />}
+      {currentPage === "areas" && <AreasHub navigateTo={navigateTo} />}
+      {isParamPage(currentPage) && <ParamPage page={currentPage} navigateTo={navigateTo} />}
+
+      {/* Member services */}
+      {currentPage === "saved-searches" && guarded(<SavedSearchesPage navigateTo={navigateTo} />)}
+      {currentPage === "site-visits" && guarded(<SiteVisitsPage navigateTo={navigateTo} />)}
+      {currentPage === "callbacks" && guarded(<CallbacksPage navigateTo={navigateTo} />)}
+      {currentPage === "professional" && guarded(<ProfessionalPage navigateTo={navigateTo} />)}
+      {currentPage === "insights" && guarded(<InsightsPage navigateTo={navigateTo} />)}
+
       {currentPage === "login" && (
         <RequireGuest navigateTo={navigateTo}>
           <Login navigateTo={navigateTo} />
@@ -290,7 +420,12 @@ function AppShellRouter() {
       {currentPage === "reset-password" && <ResetPassword navigateTo={navigateTo} />}
 
       {currentPage === "dashboard" && guarded(<Dashboard navigateTo={navigateTo} />)}
-      {currentPage === "properties" && guarded(<Properties navigateTo={navigateTo} />)}
+      {currentPage === "properties" && guarded(<Properties key={navSeq} navigateTo={navigateTo} />)}
+      {currentPage === "marketplace" && guarded(<Marketplace key={navSeq} navigateTo={navigateTo} />)}
+      {currentPage === "my-properties" && guarded(<MyProperties navigateTo={navigateTo} />)}
+      {currentPage === "enquiries" && guarded(<Enquiries navigateTo={navigateTo} />)}
+      {currentPage === "settings" && guarded(<Settings navigateTo={navigateTo} />)}
+      {currentPage === "messages" && guarded(<Messages navigateTo={navigateTo} />)}
       {currentPage === "property-details" && guarded(<PropertyDetails navigateTo={navigateTo} />)}
       {currentPage === "add-property" && guarded(<AddProperty navigateTo={navigateTo} mode="create" />)}
       {currentPage === "edit-property" && guarded(<AddProperty navigateTo={navigateTo} mode="edit" />)}
@@ -316,9 +451,30 @@ function AppShellRouter() {
         </RequireAdmin>
       )}
     </Suspense>
+    {showChatWidget(currentPage) && (
+      <Suspense fallback={null}>
+        <ChatWidget navigateTo={navigateTo} />
+      </Suspense>
+    )}
     </>
   );
 }
+
+/** /property/<id>, /professional/<id>, /tools/<slug>, /guides/<slug>. */
+function ParamPage({ page, navigateTo }) {
+  const { base, param } = splitPage(page);
+  const Component = PARAM_COMPONENTS[base];
+  if (base === "property" || base === "professional") return <Component key={page} id={param} navigateTo={navigateTo} />;
+  return <Component key={page} slug={param} navigateTo={navigateTo} />;
+}
+
+// The floating Live Chat appears on the homepage and every member page.
+// Not on sign-in screens, the Messages page itself (same conversations,
+// full size) or the admin panel (staff answer in its Support inbox).
+const NO_CHAT_WIDGET = new Set([
+  "login", "register", "verify-otp", "forgot-password", "reset-password", "messages",
+]);
+const showChatWidget = (page) => !NO_CHAT_WIDGET.has(page) && !isAdminPage(page);
 
 // First focusable element on every page: lets keyboard and screen-reader
 // users jump past the navigation. Every layout (Home, auth screens, app and

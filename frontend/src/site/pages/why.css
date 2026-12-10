@@ -1,0 +1,40 @@
+/* Why HOMLYO */
+.wy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.wy-card { background: #fff; border: 1px solid var(--hm-border); border-radius: 22px; padding: 1.3rem 1.2rem 1.4rem; display: grid; align-content: start; gap: 0.55rem; position: relative; overflow: hidden; transition: transform 0.25s var(--hm-ease), box-shadow 0.25s var(--hm-ease); }
+.wy-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--wy-tone); opacity: 0.85; }
+.wy-card:hover { transform: translateY(-3px); box-shadow: var(--hm-shadow-md, 0 14px 30px -18px rgba(8, 32, 26, 0.35)); }
+.wy-card h3 { font-size: 1.02rem; margin: 0.2rem 0 0; }
+.wy-card p { margin: 0; color: var(--hm-text-muted); font-size: 0.92rem; line-height: 1.6; }
+.wy-card__icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--wy-soft); color: var(--wy-tone); }
+.wy-card--discover { --wy-tone: var(--hm-discover); --wy-soft: var(--hm-discover-soft); }
+.wy-card--verify { --wy-tone: var(--hm-verify); --wy-soft: var(--hm-verify-soft); }
+.wy-card--secure { --wy-tone: var(--hm-secure); --wy-soft: var(--hm-secure-soft); }
+.wy-promise { margin-top: 1.6rem; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 1.5rem 2.5rem; align-items: center; background: var(--hm-ink); color: #fff; border-radius: 26px; padding: 1.8rem 2rem; }
+.wy-promise .st-eyebrow { color: #9fdcc6; }
+.wy-promise__title { font-family: var(--hm-serif); font-weight: 400; font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem); line-height: 1.1; margin: 0.2rem 0 0; }
+.wy-promise ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem 1.4rem; }
+.wy-promise li { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.93rem; line-height: 1.45; color: #e8f0ec; }
+.wy-promise li > span:first-child { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; margin-top: 1px; }
+.wy-promise li.is-yes > span:first-child { background: rgba(52, 211, 153, 0.16); color: #6ee7b7; }
+.wy-promise li.is-no > span:first-child { background: rgba(248, 113, 113, 0.16); color: #fca5a5; }
+.wy-cta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.2rem; align-items: center; background: var(--hm-sand); border-radius: 26px; padding: 1.8rem 2rem; }
+.wy-cta h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.3rem; }
+@media (max-width: 1100px) { .wy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .wy-promise { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .wy-grid, .wy-promise ul { grid-template-columns: minmax(0, 1fr); }
+  .wy-promise, .wy-cta { padding: 1.4rem 1.2rem; }
+}
+/* picture above each reason (text unchanged) */
+.wy-card__art { margin: -1.3rem -1.2rem 0.3rem; height: 130px; border-radius: 0; }
+.wy-card__art img { transition: transform 0.6s var(--hm-ease, ease); }
+.wy-card:hover .wy-card__art img { transform: scale(1.05); }
+@media (prefers-reduced-motion: reduce) { .wy-card:hover .wy-card__art img { transform: none; } }
+
+/* "In plain words": light, warm card instead of a dark block */
+.wy-promise { background: var(--hm-paper); color: var(--hm-text); border: 1px solid var(--hm-border); box-shadow: 0 1px 2px rgba(8, 32, 26, 0.04); }
+.wy-promise .st-eyebrow { color: var(--hm-discover-text); }
+.wy-promise__title { color: var(--hm-text); }
+.wy-promise li { color: var(--hm-text); }
+.wy-promise li.is-yes > span:first-child { background: var(--hm-success-bg); color: var(--hm-success); }
+.wy-promise li.is-no > span:first-child { background: var(--hm-danger-bg); color: var(--hm-danger); }

@@ -169,9 +169,49 @@ function SystemCard() {
             Payment, e-mail and SMS settings are managed in the server environment and cannot be changed from
             this dashboard.
           </p>
+          {s.scheduler && <SchedulerStatus scheduler={s.scheduler} />}
         </>
       )}
     </Card>
+  );
+}
+
+const JOB_LABELS = {
+  send_queued_emails: "E-mail queue",
+  send_membership_reminders: "Membership reminders",
+  expire_subscriptions: "Expire memberships",
+  send_saved_search_alerts: "Saved-search alerts & digests",
+};
+
+function SchedulerStatus({ scheduler }) {
+  return (
+    <div className="adm-sched">
+      <h3 className="adm-h3">
+        Background jobs{" "}
+        <Badge status={scheduler.healthy ? "active" : "warning"}>{scheduler.healthy ? "Running" : "Needs attention"}</Badge>
+      </h3>
+      <table className="adm-sched__table">
+        <thead><tr><th scope="col">Job</th><th scope="col">Last finished</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          {scheduler.jobs.map((j) => (
+            <tr key={j.job}>
+              <td>{JOB_LABELS[j.job] || j.job}</td>
+              <td>{j.last_finished ? new Date(j.last_finished).toLocaleString("en-IN") : "Never"}</td>
+              <td>
+                {!j.runs ? "Not run yet" : j.late ? "Late" : j.last_ok ? "OK" : "Failed"}
+                {j.last_error && <small className="adm-sched__err" title={j.last_error}> · {j.last_error.slice(0, 60)}</small>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!scheduler.healthy && (
+        <p className="adm-note">
+          Alerts, digests and reminders are sent by <code>python manage.py run_scheduler</code>. Check that the process is
+          running on the server and that e-mail delivery works.
+        </p>
+      )}
+    </div>
   );
 }
 

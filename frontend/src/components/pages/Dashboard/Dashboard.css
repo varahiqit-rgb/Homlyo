@@ -25,9 +25,9 @@
   border-left: 4px solid var(--hm-border-strong);
   animation: dash-mod-in var(--hm-dur) var(--hm-ease) both;
 }
-.dash-mod--properties { border-left-color: var(--hm-primary); }
-.dash-mod--verification { border-left-color: #7c3aed; }
-.dash-mod--secure { border-left-color: var(--hm-success); }
+.dash-mod--properties { border-left-color: var(--hm-discover); }
+.dash-mod--verification { border-left-color: var(--hm-verify); }
+.dash-mod--secure { border-left-color: var(--hm-secure); }
 
 @keyframes dash-mod-in {
   from { opacity: 0; transform: translateY(6px); }
@@ -53,13 +53,16 @@
   flex: none;
   color: #fff;
 }
-.dash-mod--properties .dash-mod__icon { background: var(--hm-primary); }
-.dash-mod--verification .dash-mod__icon { background: #7c3aed; }
-.dash-mod--secure .dash-mod__icon { background: var(--hm-success); }
+.dash-mod--properties .dash-mod__icon { background: var(--hm-discover-soft); color: var(--hm-discover-text); }
+.dash-mod--verification .dash-mod__icon { background: var(--hm-verify-soft); color: var(--hm-verify-text); }
+.dash-mod--secure .dash-mod__icon { background: var(--hm-secure-soft); color: var(--hm-secure-text); }
 
 .dash-mod__head h2 {
   margin: 0;
-  font-size: var(--hm-fs-lg);
+  font-family: var(--hm-serif);
+  font-weight: 400;
+  font-size: 1.75rem;
+  line-height: 1.1;
   color: var(--hm-navy);
 }
 .dash-mod__head p {
@@ -98,3 +101,6 @@
   font-size: var(--hm-fs-xs);
   color: var(--hm-text-muted);
 }
+
+/* space between the stat cards and the section below */
+.dash-stats-4 { margin-bottom: 20px; }

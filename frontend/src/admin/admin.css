@@ -7,7 +7,7 @@
 
 /* ---------- shell variant ---------- */
 .adm-shell .ap-side {
-  background: linear-gradient(180deg, #0b1222 0%, var(--hm-navy) 100%);
+  background: var(--hm-ink);
 }
 .adm-brand__tag {
   margin-left: auto;
@@ -17,7 +17,7 @@
   text-transform: uppercase;
   padding: 0.15rem 0.5rem;
   border-radius: var(--hm-radius-pill);
-  background: rgba(37, 99, 235, 0.25);
+  background: rgba(134, 59, 255, 0.26);
   color: var(--hm-primary-200);
 }
 .adm-topbar__role {
@@ -107,7 +107,7 @@
 .adm-drawer-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(10, 15, 36, 0.5);
   z-index: 80;
   display: flex;
   justify-content: flex-end;
@@ -377,3 +377,18 @@
   background: var(--hm-primary-light);
   color: var(--hm-primary-darker);
 }
+
+/* Platform queues */
+.adm-h3 { font-size: 1rem; margin: 1.2rem 0 0.5rem; }
+.adm-doclist { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.4rem; }
+.adm-doclist li { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; border: 1px solid var(--hm-border); border-radius: 10px; padding: 0.4rem 0.7rem; }
+.adm-modbox { border: 1px solid var(--hm-border); border-radius: 14px; padding: 0.9rem 1rem; margin: 0.8rem 0 1rem; background: var(--hm-paper); display: grid; gap: 0.4rem; }
+.adm-modbox .adm-h3 { margin: 0; display: flex; align-items: center; gap: 0.5rem; }
+.adm-muted { margin: 0; font-size: 0.85rem; color: var(--hm-text-muted); }
+.adm-hold { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 0.1rem 0.5rem; }
+.adm-sched { margin-top: 1rem; display: grid; gap: 0.5rem; }
+.adm-sched .adm-h3 { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.adm-sched__table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.adm-sched__table th, .adm-sched__table td { text-align: left; padding: 0.4rem 0.5rem 0.4rem 0; border-bottom: 1px solid var(--hm-border); vertical-align: top; }
+.adm-sched__table th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--hm-text-muted); }
+.adm-sched__err { color: var(--hm-danger, #b42318); }

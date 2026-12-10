@@ -1,8 +1,10 @@
-import { IconFacebook, IconTwitter, IconInstagram } from "./icons";
-import { HOMLYO_VALUES_TEXT } from "./homeValues";
+import { BrandLogo } from "../ui/BrandMark";
+import { HOMLYO_VALUES, HOMLYO_VALUES_TEXT } from "./homeValues";
 
 /**
- * Footer — converted from the reference (dark, 4 columns, social row).
+ * Footer (midnight). Only links that work today: in-page sections and the
+ * account pages. Social, Privacy and Terms links are added only when those
+ * accounts and pages exist (the old placeholder "#" social links are gone).
  */
 export default function HomeFooter({ navigateTo }) {
   const scrollTo = (id) => {
@@ -10,81 +12,68 @@ export default function HomeFooter({ navigateTo }) {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
+  const link = (label, onClick) => (
+    <li>
+      <button type="button" className="hm-link" onClick={onClick}>
+        {label}
+      </button>
+    </li>
+  );
+
   return (
     <footer className="hm-footer">
       <div className="hm-container">
         <div className="hm-footer__grid">
           <div>
             <p className="hm-footer__brand">
-              <span className="hm-brand__mark" aria-hidden="true">H</span> HOMLYO
+              <BrandLogo size={34} />
             </p>
-            <p className="hm-footer__values">{HOMLYO_VALUES_TEXT}</p>
-            <p>
-              Trusted property search, expert legal verification and 24/7
-              property protection — in one platform.
+            <ul className="hm-vdot hm-vdot--on-dark" aria-hidden="true">
+              {HOMLYO_VALUES.map(({ key, label }) => (
+                <li key={key} className={`is-${key}`}>
+                  {label}
+                </li>
+              ))}
+            </ul>
+            <p className="hm-visually-hidden">{HOMLYO_VALUES_TEXT}</p>
+            <p className="hm-footer__about">
+              Property search, legal verification and property protection, in
+              one place.
             </p>
           </div>
 
           <div>
-            <h3>Quick Links</h3>
+            <h3>Discover</h3>
             <ul>
-              <li>
-                <button type="button" className="hm-link" onClick={() => scrollTo("home")}>
-                  Home
-                </button>
-              </li>
-              <li>
-                <button type="button" className="hm-link" onClick={() => scrollTo("services")}>
-                  Services
-                </button>
-              </li>
-              <li>
-                <button type="button" className="hm-link" onClick={() => scrollTo("how")}>
-                  How It Works
-                </button>
-              </li>
+              {link("Recently listed", () => scrollTo("marketplace"))}
+              {link("Property categories", () => scrollTo("categories"))}
+              {link("How it works", () => scrollTo("how"))}
+            </ul>
+          </div>
+
+          <div>
+            <h3>Verify &amp; Secure</h3>
+            <ul>
+              {link("How verification works", () => scrollTo("verification"))}
+              {link("Protection plans", () => scrollTo("plans"))}
+              {link("Our services", () => scrollTo("services"))}
             </ul>
           </div>
 
           <div>
             <h3>Account</h3>
             <ul>
-              <li>
-                <button type="button" className="hm-link" onClick={() => navigateTo("login")}>
-                  Sign In
-                </button>
-              </li>
-              <li>
-                <button type="button" className="hm-link" onClick={() => navigateTo("register")}>
-                  Create Account
-                </button>
-              </li>
-              <li>
-                <button type="button" className="hm-link" onClick={() => scrollTo("enquiry")}>
-                  Contact Us
-                </button>
-              </li>
+              {link("Sign In", () => navigateTo("login"))}
+              {link("Create Account", () => navigateTo("register"))}
+              {link("FAQ", () => scrollTo("faq"))}
+              {link("Contact Us", () => scrollTo("enquiry"))}
             </ul>
-          </div>
-
-          <div>
-            <h3>Connect</h3>
-            <div className="hm-footer__social">
-              <a href="#" aria-label="HOMLYO on Facebook">
-                <IconFacebook width={18} height={18} />
-              </a>
-              <a href="#" aria-label="HOMLYO on Twitter">
-                <IconTwitter width={18} height={18} />
-              </a>
-              <a href="#" aria-label="HOMLYO on Instagram">
-                <IconInstagram width={18} height={18} />
-              </a>
-            </div>
           </div>
         </div>
 
         <div className="hm-footer__bottom">
-          © {new Date().getFullYear()} HOMLYO. All rights reserved.
+          <span>© {new Date().getFullYear()} HOMLYO. All rights reserved.</span>
+          <span>Listings are for property in India.</span>
         </div>
       </div>
     </footer>

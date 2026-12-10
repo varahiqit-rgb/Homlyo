@@ -31,6 +31,15 @@ export function setPostLoginRedirect(page) {
   }
 }
 
+/** True when a page is already waiting for the user after sign-in. */
+export function hasPostLoginRedirect() {
+  try {
+    return Boolean(window.sessionStorage.getItem(REDIRECT_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function consumePostLoginRedirect() {
   try {
     const page = window.sessionStorage.getItem(REDIRECT_KEY);

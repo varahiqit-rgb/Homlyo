@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { submitEnquiry } from "../../api/contactApi";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
-import { IconPhone, IconMail, IconCheckCircle } from "./icons";
+import { IconCheckCircle } from "./icons";
+import FaqSection from "./FaqSection";
 
 const PROPERTY_TYPES = [
   { value: "property_security", label: "Property Protection Plan" },
@@ -42,6 +43,10 @@ function PhoneFieldPlaceholder() {
 }
 
 /**
+ * FAQ + enquiry form. The form, its validation and the API call are
+ * unchanged. No phone number or e-mail address is shown: the placeholders
+ * that were here were not real contact details.
+ *
  * Enquiry form — converted from the reference (2-column layout, validated
  * fields, spinner on submit, success alert that auto-hides).
  * Unlike the reference it POSTs to a REAL, rate-limited, server-validated
@@ -125,38 +130,20 @@ export default function EnquirySection() {
   };
 
   return (
-    <section id="enquiry" className="hm-section hm-enquiry" ref={ref}>
+    <section id="faq" className="hm-section hm-band--white hm-enquiry" ref={ref}>
       <div className="hm-container">
         <div className="hm-enquiry__grid">
-          <div className="hm-enquiry__intro hm-reveal">
-            <span className="hm-eyebrow">Get in Touch</span>
-            <h2>Let&apos;s Secure Your Next Property</h2>
-            <p>
-              Share a few details and our property protection and legal
-              verification experts will get back to you shortly.
-            </p>
-
-            <div className="hm-contact-row">
-              <span className="hm-contact-row__icon">
-                <IconPhone width={18} height={18} />
-              </span>
-              <div>
-                <strong>Call us anytime</strong>
-                <span>+91 98765 43210</span>
-              </div>
-            </div>
-            <div className="hm-contact-row">
-              <span className="hm-contact-row__icon">
-                <IconMail width={18} height={18} />
-              </span>
-              <div>
-                <strong>Email support</strong>
-                <span>support@homlyo.local</span>
-              </div>
-            </div>
+          <div className="hm-reveal">
+            <FaqSection />
           </div>
 
-          <div className="hm-card hm-form-card hm-reveal hm-reveal-2">
+          <div id="enquiry" className="hm-form-card hm-reveal hm-reveal-2">
+            <span className="hm-eyebrow">Contact</span>
+            <h2 className="hm-serif hm-form-card__title">Talk to HOMLYO</h2>
+            <p className="hm-form-card__lead">
+              Send a question about verification, protection or a property.
+              We reply using the contact details you give.
+            </p>
             <form className="hm-form-grid" onSubmit={onSubmit} noValidate ref={formRef}>
               <div className="hm-field">
                 <label className="hm-label" htmlFor="enq-name">

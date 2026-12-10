@@ -27,9 +27,9 @@ describe("Content-Security-Policy", () => {
     expect(d["script-src"]).toEqual(["'self'", `'${HERO_PRELOAD_HASH}'`, "https://checkout.razorpay.com"]);
     expect(d["style-src"]).toEqual(["'self'", "https://fonts.googleapis.com"]);
     expect(d["font-src"]).toEqual(["'self'", "https://fonts.gstatic.com"]);
-    expect(d["img-src"]).toEqual(["'self'", "blob:", "https://api.homlyo.com"]);
+    expect(d["img-src"]).toEqual(["'self'", "blob:", "https://api.homlyo.com", "https://tile.openstreetmap.org"]);
     expect(d["connect-src"]).toEqual(["'self'", "https://api.homlyo.com", "https://lumberjack.razorpay.com"]);
-    expect(d["frame-src"]).toEqual(["https://api.razorpay.com"]);
+    expect(d["frame-src"]).toEqual(["https://api.razorpay.com", "https://www.youtube-nocookie.com", "https://player.vimeo.com"]);
   });
 
   it("locks down plugins, base, forms and framing", () => {
@@ -53,7 +53,7 @@ describe("Content-Security-Policy", () => {
     expect(apiOrigin("")).toBe("");
     const same = directives(buildCsp({ apiBaseUrl: "" }));
     expect(same["connect-src"]).toEqual(["'self'", "https://lumberjack.razorpay.com"]);
-    expect(same["img-src"]).toEqual(["'self'", "blob:"]);
+    expect(same["img-src"]).toEqual(["'self'", "blob:", "https://tile.openstreetmap.org"]);
     expect(() => buildCsp({ apiBaseUrl: "not a url" })).toThrow(/VITE_API_BASE_URL/);
   });
 
@@ -83,5 +83,16 @@ describe("security headers", () => {
   it("never sends HSTS over plain http", () => {
     const h = buildSecurityHeaders({ apiBaseUrl: "http://127.0.0.1:8000", https: false });
     expect(h["Strict-Transport-Security"]).toBeUndefined();
+  });
+});
+
+describe("map tile source", () => {
+  it("defaults to OpenStreetMap and accepts a provider template", async () => {
+    const { buildCsp, tileOrigin } = await import("./security-headers.js");
+    expect(tileOrigin("")).toBe("https://tile.openstreetmap.org");
+    expect(tileOrigin("https://tiles.example.com/streets/{z}/{x}/{y}.png?key=abc")).toBe("https://tiles.example.com");
+    expect(() => tileOrigin("not a url")).toThrow(/VITE_MAP_TILE_URL/);
+    const csp = buildCsp({ apiBaseUrl: "", mapTileUrl: "https://tiles.example.com/{z}/{x}/{y}.png" });
+    expect(csp).toMatch(/img-src [^;]*https:\/\/tiles\.example\.com/);
   });
 });

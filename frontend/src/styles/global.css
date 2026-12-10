@@ -45,10 +45,32 @@ h4 {
   font-weight: 700;
 }
 
+/* Instrument Serif - large headings only (28 px and above). Never used for
+   forms, tables, buttons or body text. */
+.hm-serif,
+.hm-section-head h2,
+.ap-pagehead h1 {
+  font-family: var(--hm-serif);
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  line-height: 1.08;
+}
+.hm-serif em,
+.hm-section-head h2 em,
+.ap-pagehead h1 em {
+  font-style: italic;
+  color: var(--hm-primary);
+}
+
 :focus-visible {
-  outline: 3px solid var(--hm-primary-200);
+  outline: 3px solid var(--hm-glow);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+::selection {
+  background: var(--hm-primary-200);
+  color: var(--hm-ink);
 }
 
 /* Layout ------------------------------------------------------------------ */
@@ -70,6 +92,7 @@ h4 {
 }
 .hm-section-head h2 {
   font-size: var(--hm-fs-3xl);
+  margin-bottom: 0.6rem;
 }
 .hm-section-head p {
   color: var(--hm-text-muted);
@@ -79,12 +102,49 @@ h4 {
 .hm-eyebrow {
   display: inline-block;
   font-size: var(--hm-fs-xs);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--hm-primary);
-  margin-bottom: 0.75rem;
+  color: var(--hm-text-muted);
+  margin-bottom: 0.6rem;
 }
+.hm-eyebrow--discover { color: var(--hm-discover-text); }
+.hm-eyebrow--verify { color: var(--hm-verify-text); }
+.hm-eyebrow--secure { color: var(--hm-secure-text); }
+
+/* "DISCOVER · VERIFY · SECURE" lock-up, always in this order and colour. */
+.hm-vdot {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.hm-vdot > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hm-vdot > li + li::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+.hm-vdot .is-discover { color: var(--hm-discover-text); }
+.hm-vdot .is-verify { color: var(--hm-verify-text); }
+.hm-vdot .is-secure { color: var(--hm-secure-text); }
+.hm-vdot--on-dark .is-discover { color: var(--hm-discover-on-dark); }
+.hm-vdot--on-dark .is-verify { color: var(--hm-verify-on-dark); }
+.hm-vdot--on-dark .is-secure { color: var(--hm-secure); }
 
 /* Buttons -------------------------------------------------------------------- */
 .hm-btn {
@@ -94,10 +154,12 @@ h4 {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.8rem 1.6rem;
+  padding: 0.75rem 1.35rem;
+  min-height: 44px;
   font: inherit;
   font-weight: 600;
-  font-size: var(--hm-fs-base);
+  font-size: 0.95rem;
+  line-height: 1.2;
   color: var(--btn-fg);
   background: var(--btn-bg);
   border: 1px solid var(--btn-bg);
@@ -110,7 +172,7 @@ h4 {
 .hm-btn:hover:not(:disabled) {
   background: var(--hm-primary-dark);
   border-color: var(--hm-primary-dark);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   box-shadow: var(--hm-shadow-primary);
 }
 .hm-btn:active:not(:disabled) {
@@ -121,22 +183,51 @@ h4 {
   cursor: not-allowed;
 }
 .hm-btn--lg {
-  padding: 1rem 2rem;
-  font-size: var(--hm-fs-lg);
+  padding: 0.95rem 1.75rem;
+  font-size: var(--hm-fs-base);
+}
+.hm-btn--sm {
+  padding: 0.5rem 0.95rem;
+  min-height: 36px;
+  font-size: var(--hm-fs-sm);
 }
 .hm-btn--block {
   width: 100%;
 }
 .hm-btn--ghost {
-  --btn-bg: transparent;
-  --btn-fg: var(--hm-primary);
-  border-color: var(--hm-border-strong);
+  --btn-bg: #fff;
+  --btn-fg: var(--hm-navy);
+  border: 1.5px solid var(--hm-control);
 }
 .hm-btn--ghost:hover:not(:disabled) {
   --btn-bg: var(--hm-primary-light);
   border-color: var(--hm-primary);
   box-shadow: none;
   color: var(--hm-primary-dark);
+}
+.hm-btn--text {
+  --btn-bg: transparent;
+  --btn-fg: var(--hm-primary-dark);
+  border-color: transparent;
+  padding-inline: 0.4rem;
+}
+.hm-btn--text:hover:not(:disabled) {
+  --btn-bg: transparent;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--hm-primary-darker);
+  text-decoration: underline;
+}
+.hm-btn--on-dark {
+  --btn-bg: rgba(255, 255, 255, 0.07);
+  --btn-fg: #fff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.hm-btn--on-dark:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: none;
 }
 .hm-btn--white {
   --btn-bg: #fff;
@@ -149,8 +240,8 @@ h4 {
   border-color: var(--hm-danger);
 }
 .hm-btn--danger:hover:not(:disabled) {
-  --btn-bg: #b91c1c;
-  border-color: #b91c1c;
+  background: #991b1b;
+  border-color: #991b1b;
 }
 .hm-btn--success {
   --btn-bg: var(--hm-success);
@@ -158,8 +249,8 @@ h4 {
   border-color: var(--hm-success);
 }
 .hm-btn--success:hover:not(:disabled) {
-  --btn-bg: #15803d;
-  border-color: #15803d;
+  background: #166534;
+  border-color: #166534;
 }
 .hm-btn--white:hover:not(:disabled) {
   --btn-bg: #f1f5ff;
@@ -172,7 +263,7 @@ h4 {
   background: var(--hm-surface);
   border: 1px solid var(--hm-border);
   border-radius: var(--hm-radius-lg);
-  box-shadow: var(--hm-shadow-sm);
+  box-shadow: var(--hm-shadow-xs);
 }
 
 /* Forms ----------------------------------------------------------------------- */
@@ -190,11 +281,12 @@ h4 {
 .hm-select,
 .hm-textarea {
   width: 100%;
-  padding: 0.75rem 0.9rem;
+  padding: 0.72rem 0.85rem;
+  min-height: 44px;
   font: inherit;
   color: var(--hm-text);
-  background: var(--hm-bg-alt);
-  border: 1px solid transparent;
+  background: #fff;
+  border: 1.5px solid var(--hm-control);
   border-radius: var(--hm-radius-sm);
   transition: border-color var(--hm-dur), background var(--hm-dur),
     box-shadow var(--hm-dur);
@@ -205,12 +297,12 @@ h4 {
   outline: none;
   background: #fff;
   border-color: var(--hm-primary);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 4px rgba(20, 148, 109, 0.18);
 }
 .hm-input[aria-invalid="true"],
 .hm-select[aria-invalid="true"] {
   border-color: var(--hm-danger);
-  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+  box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.12);
 }
 .hm-error-text {
   color: var(--hm-danger);
@@ -229,14 +321,23 @@ h4 {
 }
 
 /* Alerts ----------------------------------------------------------------------- */
+/* Block by default so mixed text + inline links/buttons wrap as a
+   paragraph; an alert that starts with an icon lays out icon | text. */
 .hm-alert {
-  display: flex;
+  display: block;
   gap: 0.6rem;
   align-items: flex-start;
   padding: 0.85rem 1rem;
   border-radius: var(--hm-radius-sm);
   font-size: var(--hm-fs-sm);
   border: 1px solid transparent;
+}
+.hm-alert:has(> svg:first-child) {
+  display: flex;
+}
+.hm-alert > svg {
+  flex: none;
+  margin-top: 0.1rem;
 }
 .hm-alert--success {
   background: var(--hm-success-bg);
@@ -250,8 +351,8 @@ h4 {
 }
 .hm-alert--info {
   background: var(--hm-info-bg);
-  border-color: var(--hm-primary-200);
-  color: var(--hm-primary-darker);
+  border-color: #c7d2fe;
+  color: #1e3a8a;
 }
 .hm-alert--warning {
   background: var(--hm-warning-bg);
@@ -296,7 +397,7 @@ h4 {
   z-index: 10000;
   padding: 0.65rem 1rem;
   border-radius: var(--hm-radius-sm);
-  background: var(--hm-navy);
+  background: var(--hm-ink);
   color: #fff;
   font-weight: 700;
   font-size: var(--hm-fs-sm);
@@ -306,7 +407,7 @@ h4 {
 }
 .hm-skip-link:focus {
   transform: none;
-  outline: 3px solid var(--hm-primary-200);
+  outline: 3px solid var(--hm-glow);
   outline-offset: 2px;
 }
 /* The skip target is focused programmatically; it needs no ring of its own. */
@@ -320,4 +421,19 @@ h4 {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Brand lock-up (BrandMark + wordmark) ----------------------------------- */
+.hm-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-size: 1.02rem;
+  color: inherit;
+  line-height: 1;
+}
+.hm-logo svg {
+  flex: none;
 }

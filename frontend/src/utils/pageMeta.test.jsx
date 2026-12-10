@@ -30,7 +30,8 @@ describe("page titles and indexing", () => {
     expect(titleForPage("home")).toBe("HOMLYO - Property in India, from anywhere");
     expect(titleForPage("saved-properties")).toBe("Saved Properties · HOMLYO");
     expect(titleForPage("verification")).toBe("Property Verification · HOMLYO");
-    expect(titleForPage("admin/enquiries")).toBe("Admin · Enquiries · HOMLYO");
+    expect(titleForPage("admin/enquiries")).toBe("Admin · Website enquiries · HOMLYO");
+    expect(titleForPage("admin/chat")).toBe("Admin · Support chat · HOMLYO");
     expect(titleForPage("something-new")).toBe("HOMLYO");
   });
 

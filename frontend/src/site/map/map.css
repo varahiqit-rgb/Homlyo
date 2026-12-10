@@ -1,0 +1,20 @@
+.om { position: relative; border-radius: 22px; overflow: hidden; border: 1px solid var(--hm-border); background: #e9e4da; }
+.om--notiles .om__viewport { background-color: #eee8dc; background-image: linear-gradient(#d8cfbf 1px, transparent 1px), linear-gradient(90deg, #d8cfbf 1px, transparent 1px); background-size: 48px 48px; }
+.om__viewport { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; outline: none; }
+.om__viewport:active { cursor: grabbing; }
+.om__viewport:focus-visible { box-shadow: inset 0 0 0 3px var(--hm-glow); }
+.om__tile { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+.om__pin {
+  position: absolute; transform: translate(-50%, -100%); min-width: 28px; height: 28px; padding: 0 0.55rem;
+  border-radius: 999px 999px 999px 999px; border: 2px solid #fff; background: var(--hm-ink); color: #fff;
+  font: 700 0.75rem/1 var(--hm-font); white-space: nowrap; cursor: pointer; box-shadow: 0 4px 12px rgba(11,16,32,.35);
+}
+.om__pin::after { content: ""; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--hm-ink); border-bottom: 0; }
+.om__pin.is-on, .om__pin:hover { background: var(--hm-discover); z-index: 2; }
+.om__pin.is-on::after, .om__pin:hover::after { border-top-color: var(--hm-discover); }
+.om__pin:focus-visible { outline: 3px solid var(--hm-glow); outline-offset: 2px; }
+.om__zoom { position: absolute; right: 12px; top: 12px; display: grid; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: var(--hm-shadow-sm); }
+.om__zoom button { width: 40px; height: 40px; border: 0; background: #fff; cursor: pointer; display: grid; place-items: center; color: var(--hm-text); }
+.om__zoom button + button { border-top: 1px solid var(--hm-border); }
+.om__attr { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 8px; font-size: 0.7rem; background: rgba(255,255,255,.85); border-top-left-radius: 8px; }
+.om__attr a { color: var(--hm-text); text-decoration: underline; }

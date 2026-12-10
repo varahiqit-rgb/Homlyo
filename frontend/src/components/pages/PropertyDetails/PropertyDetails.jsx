@@ -11,6 +11,9 @@ import {
   XCircle,
   Pencil,
   MessageCircle,
+  CircleSlash,
+  Send,
+  Headset,
 } from "lucide-react";
 
 import "./PropertyDetails.css";
@@ -26,12 +29,18 @@ import { canReviewVerification } from "../../../utils/auth";
 import { getPropertyDetails, verifyProperty, contactPropertyOwner } from "../../../api/propertyApi";
 import { readNavPayload, safeSessionSet, safeSessionGet, parseJSON } from "../../../utils/storage";
 import { formatDate } from "../../../utils/format";
+import { PURPOSE_LABELS } from "../../../constants/categories";
 import Price from "../../ui/Price";
-import PropertyImage from "../../ui/PropertyImage";
+import PerSqft from "../../ui/PerSqft";
+import { Amenities, FloorPlans, PropertyGallery } from "./PropertyFacts";
+import { factRows } from "./factRows";
+import { RESIDENTIAL_TYPES } from "../../../constants/categories";
+import { openChat } from "../../../api/chatApi";
 
 const VERIFY_UI = {
   approved: { icon: CheckCircle2, label: "Legally Verified", tone: "verified" },
-  pending: { icon: Clock3, label: "Verification Pending", tone: "pending" },
+  not_requested: { icon: CircleSlash, label: "Verification not requested", tone: "not_requested" },
+  pending: { icon: Clock3, label: "Verification Requested", tone: "pending" },
   in_review: { icon: Clock3, label: "Under Review by Legal Team", tone: "in_review" },
   rejected: { icon: XCircle, label: "Verification Declined", tone: "rejected" },
 };
@@ -175,23 +184,33 @@ function PropertyDetails({ navigateTo }) {
           <div className="pd-grid">
             {/* Media + facts */}
             <div>
-              <div className="pd-media">
-                {property.image ? (
-                  <PropertyImage
-                    property={property}
-                    priority
-                    sizes="(max-width: 900px) 100vw, 60vw"
-                  />
-                ) : (
-                  <div className="pd-media__ph">🏠</div>
-                )}
-              </div>
+              <PropertyGallery property={property} />
 
               <Card title="About this property" style={{ marginTop: 20 }}>
                 <p style={{ margin: 0, color: "var(--hm-text-muted)", whiteSpace: "pre-wrap" }}>
                   {property.description || "No description provided."}
                 </p>
               </Card>
+
+              <Card title="Property facts" style={{ marginTop: 20 }}>
+                <dl className="pd-facts">
+                  {factRows(property).map(([k, v]) => (
+                    <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+                  ))}
+                </dl>
+              </Card>
+
+              {((property.amenities || []).length > 0 || property.nearby_facilities) && (
+                <Card title="Amenities" style={{ marginTop: 20 }}>
+                  <Amenities property={property} />
+                </Card>
+              )}
+
+              {(property.gallery || []).some((g) => g.kind === "floor_plan") && (
+                <Card title="Floor plans" style={{ marginTop: 20 }}>
+                  <FloorPlans property={property} />
+                </Card>
+              )}
             </div>
 
             {/* Summary + actions */}
@@ -212,18 +231,27 @@ function PropertyDetails({ navigateTo }) {
                     .join(", ")}
                   {property.pincode ? ` - ${property.pincode}` : ""}
                 </p>
-                <Price amount={property.price} className="pd-price" />
+                <div className="pd-pricerow">
+                  <Price amount={property.price} className="pd-price" />
+                  {property.purpose === "rent" && <span className="pd-price__unit">per month</span>}
+                  {property.purpose === "lease" && <span className="pd-price__unit">lease amount</span>}
+                  <PerSqft property={property} />
+                </div>
 
                 <div className="pd-specs">
-                  <span><BedDouble size={16} /> {property.bedrooms} Bedrooms</span>
-                  <span><Bath size={16} /> {property.bathrooms} Bathrooms</span>
-                  <span><Ruler size={16} /> {property.area} sq.ft</span>
+                  {RESIDENTIAL_TYPES.includes(property.property_type) && (
+                    <>
+                      <span><BedDouble size={16} aria-hidden="true" /> {property.bedrooms} Bedrooms</span>
+                      <span><Bath size={16} aria-hidden="true" /> {property.bathrooms} Bathrooms</span>
+                    </>
+                  )}
+                  <span><Ruler size={16} aria-hidden="true" /> {Number(property.area).toLocaleString("en-IN")} sq.ft</span>
                 </div>
 
                 <dl className="ap-dl" style={{ marginTop: 16 }}>
-                  <div><dt>Type</dt><dd style={{ textTransform: "capitalize" }}>{property.property_type}</dd></div>
-                  <div><dt>Purpose</dt><dd>{property.purpose_display || property.purpose}</dd></div>
-                  <div><dt>Listing status</dt><dd style={{ textTransform: "capitalize" }}>{property.status}</dd></div>
+                  <div><dt>Type</dt><dd style={{ textTransform: "capitalize" }}>{property.property_type_display || property.property_type}</dd></div>
+                  <div><dt>Purpose</dt><dd>{PURPOSE_LABELS[property.purpose] || property.purpose_display || property.purpose}</dd></div>
+                  <div><dt>Listing status</dt><dd>{{ available: "Available", sold: "Sold", rented: "Rented / leased" }[property.status] || property.status}</dd></div>
                   <div><dt>Listed</dt><dd>{formatDate(property.created_at)}</dd></div>
                   {property.pincode && <div><dt>PIN code</dt><dd>{property.pincode}</dd></div>}
                   <div><dt>Country</dt><dd>India</dd></div>
@@ -255,6 +283,16 @@ function PropertyDetails({ navigateTo }) {
                   </button>
                 )}
 
+                {/* HOMLYO-3 Live Chat: questions to the HOMLYO team (not the
+                    owner) about this listing - verification, protection, process. */}
+                <button
+                  className="hm-btn hm-btn--ghost hm-btn--block"
+                  style={{ marginTop: 10 }}
+                  onClick={() => openChat({ property: { id: property.id, title: property.title } })}
+                >
+                  <Headset size={16} /> Ask HOMLYO about this property
+                </button>
+
                 {/* Owner-only: edit. The server also enforces IsOwnerOrAdmin
                     on PATCH, so this is a convenience, not the guard. */}
                 {property.is_owner && (
@@ -281,19 +319,37 @@ function PropertyDetails({ navigateTo }) {
                         <button
                           type="button"
                           className="ap-card__link"
-                          onClick={() => navigateTo("verification")}
+                          onClick={() => navigateTo("verification", property.id)}
                         >
                           Manage
                         </button>
                       )
                     }
                   >
-                    <VerificationTimeline steps={property.verification_timeline} compact />
+                    {vStatus === "not_requested" ? (
+                      <div className="pd-optin">
+                        <p>Verification is optional and hasn't been requested for this listing.</p>
+                        {property.is_owner && (
+                          <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("verification", property.id)}>
+                            <Send size={15} aria-hidden="true" /> Request verification
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <VerificationTimeline steps={property.verification_timeline} compact />
+                    )}
                   </Card>
                 )}
 
               {/* Admin-only verification controls */}
-              {isAdmin && (
+              {isAdmin && vStatus === "not_requested" && (
+                <Card title="Admin · Verification">
+                  <p style={{ margin: 0, color: "var(--hm-text-muted)", fontSize: "var(--hm-fs-sm)" }}>
+                    The owner hasn't requested verification, so there is nothing to review.
+                  </p>
+                </Card>
+              )}
+              {isAdmin && vStatus !== "not_requested" && (
                 <Card title="Admin · Verification">
                   <p style={{ marginTop: 0, color: "var(--hm-text-muted)", fontSize: "var(--hm-fs-sm)" }}>
                     Current status: <Badge status={vui.tone}>{vui.label}</Badge>
@@ -357,8 +413,11 @@ function PropertyDetails({ navigateTo }) {
             </p>
 
             {contactMsg ? (
-              <div className="hm-alert hm-alert--success" style={{ marginTop: 14 }}>
-                {contactMsg}
+              <div className="hm-alert hm-alert--success" role="status" style={{ marginTop: 14 }}>
+                {contactMsg}{" "}
+                <button type="button" className="au-link-btn" onClick={() => navigateTo("enquiries")}>
+                  View your enquiries
+                </button>
               </div>
             ) : (
               <div className="hm-field" style={{ marginTop: 14 }}>

@@ -24,21 +24,24 @@
   transition: transform var(--hm-dur) var(--hm-ease),
     box-shadow var(--hm-dur) var(--hm-ease);
 }
+.sp-card > .hm-btn {
+  margin-top: auto;
+}
 .sp-card:hover {
-  transform: translateY(-6px);
+  transform: translateY(-2px);
   box-shadow: var(--hm-shadow-md);
 }
 .sp-card--featured {
-  border-color: var(--hm-primary);
-  box-shadow: 0 0 0 3px var(--hm-primary-light);
+  border: 2px solid var(--hm-secure);
+  box-shadow: var(--hm-shadow-md);
 }
 .sp-badge {
   position: absolute;
   top: -12px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--hm-primary);
-  color: #fff;
+  background: var(--hm-secure);
+  color: var(--hm-ink);
   font-size: var(--hm-fs-xs);
   font-weight: 700;
   padding: 0.25rem 0.75rem;
@@ -48,14 +51,16 @@
   width: 48px;
   height: 48px;
   border-radius: var(--hm-radius);
-  background: var(--hm-primary-light);
-  color: var(--hm-primary);
+  background: var(--hm-secure-soft);
+  color: var(--hm-secure-text);
   display: grid;
   place-items: center;
   margin-bottom: 1rem;
 }
 .sp-card h3 {
-  font-size: var(--hm-fs-xl);
+  font-family: var(--hm-serif);
+  font-weight: 400;
+  font-size: 1.9rem;
   margin: 0 0 0.35rem;
 }
 .sp-desc {
@@ -67,6 +72,7 @@
   font-size: var(--hm-fs-2xl);
   font-weight: 800;
   color: var(--hm-navy);
+  font-variant-numeric: tabular-nums;
 }
 .sp-price span {
   font-size: var(--hm-fs-sm);

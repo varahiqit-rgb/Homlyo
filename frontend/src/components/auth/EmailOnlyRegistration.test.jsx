@@ -67,7 +67,8 @@ describe("Register - e-mail OTP only", () => {
   it("does not show any SMS or WhatsApp verification choice", () => {
     render(<Register navigateTo={vi.fn()} />);
     expect(screen.queryByRole("group", { name: /verify my mobile number by/i })).toBeNull();
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    // The only radios are the Buyer/Owner vs Agent/Builder account type.
+    expect(screen.queryAllByRole("radio", { name: /sms|whatsapp|text message/i })).toHaveLength(0);
     expect(screen.queryByText(/whatsapp/i)).toBeNull();
     expect(screen.queryByText(/send a verification code to this number/i)).toBeNull();
     expect(api.getOtpChannels).not.toHaveBeenCalled();

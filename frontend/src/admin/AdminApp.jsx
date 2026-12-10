@@ -27,6 +27,11 @@ const PAGES = {
   verifications: lazy(() => import("./pages/AdminVerifications")),
   payments: lazy(() => import("./pages/AdminPayments")),
   enquiries: lazy(() => import("./pages/AdminEnquiries")),
+  "listing-enquiries": lazy(() => import("./pages/AdminListingEnquiries")),
+  chat: lazy(() => import("./pages/AdminSupportChat")),
+  professionals: lazy(() => import("./pages/AdminProfessionals")),
+  "listing-reports": lazy(() => import("./pages/AdminListingReports")),
+  callbacks: lazy(() => import("./pages/AdminCallbacks")),
   reports: lazy(() => import("./pages/AdminReports")),
   settings: lazy(() => import("./pages/AdminSettings")),
 };

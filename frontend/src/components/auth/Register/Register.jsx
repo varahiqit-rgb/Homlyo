@@ -15,6 +15,9 @@
 import { useEffect, useState } from "react";
 
 import AuthShell from "../AuthShell";
+import AccountTypeTabs, { AgentSteps } from "../AccountTypeTabs";
+import { AGENT, readAuthRole } from "../authRole";
+import { setPostLoginRedirect } from "../../../hooks/useRequireAuth";
 import PhoneInput from "../../ui/PhoneInput/PhoneInput";
 import { getOtpChannels, registerUser, rememberPhoneChannel } from "../../../api/authApi";
 import { PHONE_OTP_VERIFICATION_ENABLED } from "../../../utils/constants";
@@ -40,6 +43,11 @@ const fieldErrorsFrom = (err) => {
 };
 
 function Register({ navigateTo }) {
+  // "member" (buyer / owner) or "agent" (agent / builder): same account
+  // type on the server; agents land on their professional profile after
+  // their first sign-in to add RERA details and documents.
+  const [role, setRole] = useState(readAuthRole);
+  const isAgent = role === AGENT;
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [phone, setPhone] = useState({ country: "IN", national: "", e164: "", valid: false });
   const [showPw, setShowPw] = useState(false);
@@ -108,6 +116,9 @@ function Register({ navigateTo }) {
         password: form.password,
       });
       if (PHONE_OTP_VERIFICATION_ENABLED) rememberPhoneChannel(channel);
+      // Agents / builders continue to the professional profile form after
+      // confirming their e-mail and signing in.
+      if (isAgent) setPostLoginRedirect("professional");
       navigateTo("verify-otp");
     } catch (err) {
       const fromServer = fieldErrorsFrom(err);
@@ -128,16 +139,23 @@ function Register({ navigateTo }) {
   return (
     <AuthShell
       navigateTo={navigateTo}
-      title="Create your account"
-      subtitle="Join HOMLYO from anywhere to discover, verify and secure property in India"
-      switchPrompt="Already have an account?"
+      title={isAgent ? "Agent & builder registration" : "Create your account"}
+      subtitle={
+        isAgent
+          ? "Register as a real-estate agent or builder, then get your RERA registration verified by HOMLYO"
+          : "Join HOMLYO from anywhere to discover, verify and secure property in India"
+      }
+      switchPrompt={isAgent ? "Already registered as an agent or builder?" : "Already have an account?"}
       switchLabel="Sign in"
       switchTo="login"
     >
-      <form className="au-form" onSubmit={handleRegister} noValidate>
+      <AccountTypeTabs value={role} onChange={setRole} idPrefix="reg-role" />
+      {isAgent && <AgentSteps />}
+
+      <form className="au-form" onSubmit={handleRegister} noValidate key={role}>
         <div className="hm-field">
           <label className="hm-label" htmlFor="reg-name">
-            Full name
+            {isAgent ? "Full name (as on your RERA registration)" : "Full name"}
           </label>
           <input
             id="reg-name"
@@ -273,6 +291,8 @@ function Register({ navigateTo }) {
             <>
               <span className="hm-spinner" /> Creating account…
             </>
+          ) : isAgent ? (
+            "Create agent / builder account"
           ) : (
             "Create account"
           )}

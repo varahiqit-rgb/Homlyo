@@ -13,17 +13,15 @@ import "./Profile.css";
 import AppShell from "../../ui/AppShell";
 import Card, { PageHeader } from "../../ui/Card";
 import PhoneSection from "./PhoneSection";
-import PreferencesCard from "./PreferencesCard";
 import Badge from "../../ui/Badge";
 import { Skeleton, ErrorState } from "../../ui/States";
 
 import { useAuth } from "../../../auth/AuthContext";
-import { apiGet, apiPatch, apiPost } from "../../../api/api";
+import { apiGet, apiPatch } from "../../../api/api";
 import { confirmEmailChange, requestEmailChange } from "../../../api/authApi";
 import { errorMessageFrom } from "../../../utils/apiErrors";
 
 const PROFILE_ENDPOINT = "/api/dashboard/profile/";
-const CHANGE_PASSWORD_ENDPOINT = "/api/dashboard/change-password/";
 
 /**
  * Profile — GET/PATCH /api/dashboard/profile/ (name + time zone), the SMS-
@@ -44,11 +42,6 @@ function Profile({ navigateTo }) {
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState("");
   const [saveErr, setSaveErr] = useState("");
-
-  const [pw, setPw] = useState({ old_password: "", new_password: "", confirm_password: "" });
-  const [pwBusy, setPwBusy] = useState(false);
-  const [pwMsg, setPwMsg] = useState("");
-  const [pwErr, setPwErr] = useState("");
 
   // e-mail change: idle -> code (after request) -> idle
   const [emailStep, setEmailStep] = useState("idle"); // idle | form | code
@@ -137,33 +130,11 @@ function Profile({ navigateTo }) {
     }
   };
 
-  const changePassword = async () => {
-    setPwErr("");
-    setPwMsg("");
-    if (!pw.old_password || !pw.new_password || !pw.confirm_password)
-      return setPwErr("Please fill all password fields.");
-    if (pw.new_password.length < 10)
-      return setPwErr("New password must be at least 10 characters.");
-    if (pw.new_password !== pw.confirm_password)
-      return setPwErr("New password and confirmation do not match.");
-
-    setPwBusy(true);
-    try {
-      await apiPost(CHANGE_PASSWORD_ENDPOINT, pw);
-      setPw({ old_password: "", new_password: "", confirm_password: "" });
-      setPwMsg("Password changed. Other sessions have been signed out.");
-    } catch (err) {
-      setPwErr(errorMessageFrom(err, "Unable to change your password."));
-    } finally {
-      setPwBusy(false);
-    }
-  };
-
   return (
     <AppShell active="profile" navigateTo={navigateTo} title="Profile">
       <PageHeader
         title="My profile"
-        subtitle="Manage your account details and password."
+        subtitle="Manage your name, sign-in email and mobile number."
         actions={
           <button className="hm-btn hm-btn--ghost" onClick={load}>
             <RefreshCw size={15} /> Refresh
@@ -325,57 +296,14 @@ function Profile({ navigateTo }) {
             </div>
           </Card>
 
-          <PreferencesCard profile={profile} onSaved={refreshUser} />
-
-          {/* ---- Security ---- */}
-          <Card title="Password & security">
+          {/* Password, time zone and display currency moved to Settings. */}
+          <Card title="Password & preferences">
             <p className="pf-muted" style={{ marginTop: 0 }}>
-              Choose a strong password (10+ characters). Changing it signs out
-              every other device.
+              Change your password, time zone and display currency in Settings.
             </p>
-            <div className="ap-form">
-              <div className="hm-field">
-                <label className="hm-label"><Lock size={14} /> Current password</label>
-                <input
-                  className="hm-input"
-                  type="password"
-                  autoComplete="current-password"
-                  value={pw.old_password}
-                  onChange={(e) => setPw((p) => ({ ...p, old_password: e.target.value }))}
-                />
-              </div>
-              <div className="hm-field">
-                <label className="hm-label"><Lock size={14} /> New password</label>
-                <input
-                  className="hm-input"
-                  type="password"
-                  autoComplete="new-password"
-                  value={pw.new_password}
-                  onChange={(e) => setPw((p) => ({ ...p, new_password: e.target.value }))}
-                />
-              </div>
-              <div className="hm-field">
-                <label className="hm-label"><Lock size={14} /> Confirm new password</label>
-                <input
-                  className="hm-input"
-                  type="password"
-                  autoComplete="new-password"
-                  value={pw.confirm_password}
-                  onChange={(e) => setPw((p) => ({ ...p, confirm_password: e.target.value }))}
-                />
-              </div>
-
-              {pwErr && <div className="hm-alert hm-alert--error">{pwErr}</div>}
-              {pwMsg && (
-                <div className="hm-alert hm-alert--success">
-                  <CheckCircle2 size={16} /> {pwMsg}
-                </div>
-              )}
-
-              <button className="hm-btn" onClick={changePassword} disabled={pwBusy}>
-                {pwBusy ? <><span className="hm-spinner" /> Updating…</> : "Update password"}
-              </button>
-            </div>
+            <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("settings")}>
+              <Lock size={15} /> Open settings
+            </button>
           </Card>
         </div>
       )}

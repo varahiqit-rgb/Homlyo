@@ -192,6 +192,11 @@ export const apiRequest = async (endpoint, options = {}) => {
       return apiRequest(endpoint, { ...options, __retried: true });
     }
     emitLogout();
+    // The session is gone. A read may still be public (listings, areas),
+    // so try it once as a visitor instead of failing the whole page.
+    if (method === "GET") {
+      return apiRequest(endpoint, { ...options, authenticated: false, __retried: true });
+    }
   } else if (response.status === 401 && authenticated) {
     emitLogout();
   }

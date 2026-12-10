@@ -1,12 +1,14 @@
-/* Fonts: Inter from Google Fonts (allowed CDN) is linked in index.html with
-   preconnect, so it downloads in parallel with this stylesheet instead of
-   only after it (a CSS @import is discovered late and chained). */
+/* Fonts: self-hosted Inter + Instrument Serif (SIL OFL 1.1), see
+   styles/fonts.css and public/fonts/. Inter is preloaded in index.html
+   so text renders in the final font on first paint. */
+@import "./styles/fonts.css";
 
 /* Design system */
 @import "./styles/tokens.css";
 @import "./styles/global.css";
 @import "./styles/animations.css";
 @import "./styles/app.css";
+@import "./styles/motion.css";
 
 html,
 body,
@@ -24,3 +26,7 @@ select {
 button {
   cursor: pointer;
 }
+
+/* Screen-reader-only text, available on every page (some components use
+   the hm- prefixed name). */
+.sr-only, .hm-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

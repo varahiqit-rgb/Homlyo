@@ -20,8 +20,25 @@ export const getPropertyDetails = async (propertyId) =>
 
 // Public, unauthenticated Home Page preview cards - real marketplace data,
 // no owner identity, no contact info. Used only by the Home page.
-export const getPropertyPreviews = async () =>
-  apiGet("/api/properties/properties/preview/", { authenticated: false });
+// Optional: { category } (constants/categories.js) and { limit } (6 or 12).
+export const getPropertyPreviews = async ({ category, limit } = {}) => {
+  const params = new URLSearchParams();
+  if (category) params.set("category", category);
+  if (limit) params.set("limit", String(limit));
+  const qs = params.toString();
+  return apiGet(`/api/properties/properties/preview/${qs ? `?${qs}` : ""}`, {
+    authenticated: false,
+  });
+};
+
+// Public: Home Page "Recently listed" - the newest listings overall and the
+// newest five per category that has listings, in one cached response.
+export const getRecentListings = async () =>
+  apiGet("/api/properties/properties/recent/", { authenticated: false });
+
+// Public: the marketplace categories with live listing counts.
+export const getPropertyCategories = async () =>
+  apiGet("/api/properties/properties/categories/", { authenticated: false });
 
 // Indian states/UTs with listing counts and the cities that have listings
 // (marketplace filters). Public and cached server-side; fetched once per
@@ -94,3 +111,39 @@ export const reviewPropertyDocument = async (propertyId, docId, payload) =>
     `/api/properties/properties/${propertyId}/documents/${docId}/review/`,
     payload,
   );
+
+// ------------------------------------------------------------
+// ENQUIRIES (stored "contact owner" messages - Homlyo-2 Phase 3)
+// ------------------------------------------------------------
+
+// Only the caller's own enquiries (sent or received) are ever returned.
+// `query` is a raw query string: box=received|sent, status, q, page.
+export const getEnquiries = async (query = "") =>
+  apiGet(`/api/properties/enquiries/${query ? `?${query}` : ""}`);
+
+export const getEnquiryCounts = async () => apiGet("/api/properties/enquiries/counts/");
+
+// Recipient (listing owner) only: "new" | "read" | "closed".
+export const setEnquiryStatus = async (enquiryId, status) =>
+  apiPatch(`/api/properties/enquiries/${enquiryId}/`, { status });
+
+// -- Homlyo-2 Phase 4 ----------------------------------------------------
+
+// Opt-in verification: owner only, needs the required documents uploaded.
+export const requestVerification = async (propertyId) =>
+  apiPost(`/api/properties/properties/${propertyId}/request-verification/`, { confirm: true });
+
+// Gallery photos and floor plans (cover photo stays Property.image).
+export const getPropertyImages = async (propertyId) =>
+  apiGet(`/api/properties/properties/${propertyId}/images/`);
+
+export const uploadPropertyImage = async (propertyId, file, { kind = "photo", caption = "" } = {}) => {
+  const body = new FormData();
+  body.append("image", file);
+  body.append("kind", kind);
+  if (caption) body.append("caption", caption);
+  return apiPost(`/api/properties/properties/${propertyId}/images/`, body);
+};
+
+export const deletePropertyImage = async (propertyId, imageId) =>
+  apiDelete(`/api/properties/properties/${propertyId}/images/${imageId}/`);

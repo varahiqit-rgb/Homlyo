@@ -1,32 +1,37 @@
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 
 /**
- * How it works — the 7-stage platform flow reference condensed to the
- * 4 steps a new user actually takes. Product-accurate, no invented data.
+ * How it works - three journeys that share one account. Each step is
+ * something the product does today (no payments promised while online
+ * payments are off; owners receive messages as notifications and e-mail).
  */
-const STEPS = [
+const JOURNEYS = [
   {
-    n: 1,
-    title: "Create Your Account",
-    text: "Register, then confirm your email and mobile number with one-time codes.",
+    key: "discover",
+    label: "For buyers & tenants",
+    steps: [
+      "Create a free account",
+      "Search and filter listings across India",
+      "Save listings and message owners through HOMLYO",
+    ],
   },
   {
-    n: 2,
-    title: "List or Find a Property",
-    text:
-      "List your own property, or search trusted listings from your dashboard.",
+    key: "verify",
+    label: "For owners",
+    steps: [
+      "List your property (your first 5 listings are free)",
+      "Optionally request legal verification",
+      "Receive buyers' messages as notifications and e-mail",
+    ],
   },
   {
-    n: 3,
-    title: "Choose a Service",
-    text:
-      "Pick the protection or verification option that fits, then review your order.",
-  },
-  {
-    n: 4,
-    title: "Pay Securely and Go Live",
-    text:
-      "Complete a server-verified payment. Your plan activates and you get a receipt by email.",
+    key: "secure",
+    label: "For protection",
+    steps: [
+      "Request a security assessment",
+      "Choose a protection plan",
+      "See inspection reports as they are filed",
+    ],
   },
 ];
 
@@ -34,28 +39,28 @@ export default function HowItWorksSection() {
   const ref = useScrollReveal();
 
   return (
-    <section id="how" className="hm-section hm-steps" ref={ref}>
+    <section id="how" className="hm-section hm-band--bg hm-steps" ref={ref}>
       <div className="hm-container">
-        <div className="hm-section-head hm-reveal">
-          <span className="hm-eyebrow">How It Works</span>
-          <h2>From Sign-Up to Secured in Four Steps</h2>
-          <p>
-            You sign in before choosing a service, so every order is tracked
-            to your account.
-          </p>
+        <div className="hm-section-head hm-section-head--left hm-reveal">
+          <span className="hm-eyebrow">How it works</span>
+          <h2>
+            Three journeys, <em>one account</em>
+          </h2>
+          <p>You sign in before using a service, so everything is tracked to your account.</p>
         </div>
 
-        <ol className="hm-grid-4 hm-steps__list">
-          {STEPS.map((s, i) => (
-            <li key={s.n} className={`hm-step hm-reveal hm-reveal-${i + 1}`}>
-              <span className="hm-step__num" aria-hidden="true">
-                {s.n}
-              </span>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-            </li>
+        <div className="hm-grid-3">
+          {JOURNEYS.map((j, i) => (
+            <div key={j.key} className={`hm-journey hm-reveal hm-reveal-${i + 1}`}>
+              <span className={`hm-pill hm-pill--${j.key}`}>{j.label}</span>
+              <ol>
+                {j.steps.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ol>
+            </div>
           ))}
-        </ol>
+        </div>
       </div>
     </section>
   );

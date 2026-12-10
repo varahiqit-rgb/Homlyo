@@ -19,7 +19,12 @@ const TITLES = {
   "forgot-password": "Forgot Password",
   "reset-password": "Reset Password",
   dashboard: "Dashboard",
-  properties: SERVICE_NAMES_SHORT.MARKETPLACE,
+  properties: "Property Finder",
+  marketplace: SERVICE_NAMES_SHORT.MARKETPLACE,
+  "my-properties": "My Properties",
+  enquiries: "Enquiries",
+  messages: "Messages",
+  settings: "Settings",
   "property-details": "Property Details",
   "add-property": "Add Property",
   "edit-property": "Edit Property",
@@ -43,17 +48,55 @@ const TITLES = {
   "admin/properties": "Admin · Properties",
   "admin/verifications": "Admin · Verifications",
   "admin/payments": "Admin · Payments",
-  "admin/enquiries": "Admin · Enquiries",
+  "admin/enquiries": "Admin · Website enquiries",
+  "admin/listing-enquiries": "Admin · Listing enquiries",
+  "admin/chat": "Admin · Support chat",
   "admin/reports": "Admin · Reports",
   "admin/settings": "Admin · Settings",
+  "admin/professionals": "Admin · Agents & builders",
+  "admin/listing-reports": "Admin · Listing reports",
+  "admin/callbacks": "Admin · Callback requests",
+  // Public site
+  search: "Search Properties",
+  projects: "New Projects",
+  compare: "Compare Properties",
+  recent: "Recently Viewed",
+  tools: "Property Calculators",
+  guides: "Property Guides",
+  verify: "Property & Professional Verification",
+  secure: "Property Protection",
+  support: "Support & Callbacks",
+  "why-homlyo": "Why HOMLYO",
+  areas: "Explore by Area",
+  area: "Area",
+  insights: "Listing Insights",
+  property: "Property",
+  professional: "Agent / Builder Profile",
+  // Member services
+  "saved-searches": "Saved Searches",
+  "site-visits": "Site Visits",
+  callbacks: "Callback Requests",
+};
+
+// Detail routes ("property/12", "tools/price") take the title of their base
+// page; the page itself may refine document.title once its data loads.
+const DETAIL_BASES = new Set(["property", "professional", "tools", "guides", "area"]);
+const baseOf = (page) => {
+  const [base, param] = String(page).split("/");
+  return param && DETAIL_BASES.has(base) ? base : page;
 };
 
 // Public pages a search engine may index.
-const INDEXABLE = new Set(["home", "login", "register"]);
+const INDEXABLE = new Set([
+  "home", "login", "register", "search", "projects", "tools", "guides", "verify", "secure", "support",
+  "why-homlyo", "property", "professional", "areas", "area",
+]);
+const isIndexable = (page) => INDEXABLE.has(page) || INDEXABLE.has(baseOf(page));
 
 export const titleForPage = (page) => {
   if (page === "home") return HOME_TITLE;
-  return TITLES[page] ? `${TITLES[page]} · HOMLYO` : "HOMLYO";
+  const title = TITLES[page] || TITLES[baseOf(page)];
+  return title ? `${title} · HOMLYO` : "HOMLYO";
 };
 
 const upsert = (selector, create) => {
@@ -74,10 +117,10 @@ export function applyPageMeta(page) {
     m.setAttribute("name", "robots");
     return m;
   });
-  robots.setAttribute("content", INDEXABLE.has(page) ? "index, follow" : "noindex, nofollow");
+  robots.setAttribute("content", isIndexable(page) ? "index, follow" : "noindex, nofollow");
 
   const existing = document.head.querySelector('link[rel="canonical"]');
-  if (SITE && INDEXABLE.has(page)) {
+  if (SITE && isIndexable(page)) {
     const link = upsert('link[rel="canonical"]', () => {
       const l = document.createElement("link");
       l.setAttribute("rel", "canonical");

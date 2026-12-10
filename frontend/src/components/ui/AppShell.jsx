@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   Building2,
@@ -18,55 +18,98 @@ import {
   Bookmark,
   CalendarCheck,
   UserCog,
+  X,
+  House,
+  Home as HomeIcon,
+  Inbox,
+  MessagesSquare,
+  BellRing,
+  CalendarDays,
+  PhoneCall,
+  Briefcase,
+  Settings as SettingsIcon,
+  Calculator,
+  BookOpen,
+  BarChart3,
 } from "lucide-react";
 
 import { useAuth } from "../../auth/AuthContext";
 import { getNotifications } from "../../api/notificationApi";
+import { getEnquiryCounts } from "../../api/propertyApi";
+import useChatUnread from "../../hooks/useChatUnread";
 import { SERVICE_NAMES_SHORT } from "../../constants/serviceNames";
 import { canAccessAdminPanel, canManageAssessments } from "../../utils/auth";
+import BrandMark, { BrandLogo } from "./BrandMark";
+import { APP_REVEAL, useReveal } from "../../site/effects";
 
 /**
- * Authenticated app chrome: fixed sidebar navigation + sticky top header.
- * Wraps every inner page so the product feels like one app.
+ * Authenticated app chrome: midnight sidebar grouped by service
+ * (Discover · My listings · Verify · Secure · Account), sticky top header
+ * and, on phones, a bottom tab bar. Wraps every inner page so the product
+ * feels like one app.
  *
  * - `active`     : current page key, used to highlight the nav item
  * - `navigateTo` : the app's page switcher
  * - `title`      : shown in the top header
  *
  * Auth state (user, logout) comes from AuthContext - this component never
- * touches tokens directly, so it can't weaken the auth flow.
+ * touches tokens directly, so it can't weaken the auth flow. Every key is
+ * an existing page; the staff and admin entries use the same server
+ * capability checks as before (the API enforces them regardless).
  */
-// Sidebar navigation. Keys match the page keys handled in App.jsx.
-// The three services - Property Marketplace, Property Verification,
-// Property Protection - are grouped together and kept visually distinct.
 const NAV = [
-  { key: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { key: "properties", label: SERVICE_NAMES_SHORT.MARKETPLACE, icon: Building2, group: "Services" },
-  { key: "add-property", label: "Add Property", icon: Plus },
-  { key: "saved-properties", label: "Saved Properties", icon: Bookmark },
-  { key: "verification", label: "Property Verification", icon: BadgeCheck },
-  { key: "security", label: "Property Protection", icon: ShieldHalf },
+  { key: "home", label: "Home", icon: HomeIcon },
+  { key: "dashboard", label: "Overview", icon: LayoutDashboard },
+  { key: "marketplace", label: SERVICE_NAMES_SHORT.MARKETPLACE, icon: Building2, group: "Discover", tone: "discover" },
+  { key: "saved-properties", label: "Saved properties", icon: Bookmark },
+  { key: "saved-searches", label: "Saved searches & alerts", icon: BellRing },
+  { key: "site-visits", label: "Site visits", icon: CalendarDays },
+  { key: "tools", label: "Calculators", icon: Calculator },
+  { key: "guides", label: "Guides", icon: BookOpen },
+  { key: "my-properties", label: "My properties", icon: House, group: "Sell & rent out", tone: "neutral" },
+  { key: "add-property", label: "Add property", icon: Plus },
+  { key: "insights", label: "Listing insights", icon: BarChart3 },
+  { key: "enquiries", label: "Enquiries", icon: Inbox },
+  { key: "professional", label: "Agent / builder profile", icon: Briefcase },
+  { key: "verification", label: "Property Verification", icon: BadgeCheck, group: "Verify", tone: "verify" },
+  { key: "security", label: "Property Protection", icon: ShieldHalf, group: "Secure", tone: "secure" },
   { key: "security-plans", label: "Protection Plans", icon: ShieldCheck },
-  { key: "memberships", label: "Memberships", icon: Crown, group: "Account" },
-  { key: "orders", label: "Orders", icon: ShoppingBag },
-  { key: "payments", label: "Payments", icon: CreditCard },
   { key: "inspections", label: "Inspections", icon: ClipboardCheck },
+  { key: "messages", label: "Messages & support", icon: MessagesSquare, group: "Help", tone: "neutral" },
+  { key: "callbacks", label: "Callback requests", icon: PhoneCall },
   { key: "notifications", label: "Notifications", icon: Bell },
+  { key: "memberships", label: "Memberships", icon: Crown, group: "Account", tone: "neutral" },
+  { key: "orders", label: "Orders", icon: ShoppingBag },
+  { key: "payments", label: "Payments & receipts", icon: CreditCard },
   { key: "profile", label: "Profile", icon: UserRound },
-  // Back office - only shown when /me reports the capability (the API
-  // enforces it regardless).
+  { key: "settings", label: "Settings", icon: SettingsIcon },
+  // Back office - only shown when /me reports the capability.
   { key: "staff-visits", label: "Protection Visits", icon: CalendarCheck, group: "Security team",
-    visible: canManageAssessments },
+    tone: "neutral", visible: canManageAssessments },
   // Separate Admin Dashboard (/admin/...). Shown only for the server's
   // `can_access_admin_panel` flag; the admin API enforces it on every request.
   { key: "admin/dashboard", label: "Admin panel", icon: UserCog, group: "Administration",
-    visible: canAccessAdminPanel },
+    tone: "neutral", visible: canAccessAdminPanel },
+];
+
+// Phone bottom tab bar - the five most used destinations.
+const TABS = [
+  { key: "dashboard", label: "Overview", icon: LayoutDashboard },
+  { key: "search", label: "Search", icon: Search },
+  { key: "saved-properties", label: "Saved", icon: Bookmark },
+  { key: "messages", label: "Messages", icon: MessagesSquare },
+  { key: "profile", label: "Account", icon: UserRound },
 ];
 
 export default function AppShell({ active, navigateTo, title, children }) {
   const { user, logout } = useAuth();
   const [drawer, setDrawer] = useState(false);
+  const contentRef = useRef(null);
+  useReveal(contentRef, APP_REVEAL);
   const [unread, setUnread] = useState(0);
+  const [newEnquiries, setNewEnquiries] = useState(0);
+  const { counts: chatCounts } = useChatUnread();
+  const chatUnread = Number(chatCounts?.messages) || 0;
 
   // Best-effort unread badge. Failure here must never break the page.
   useEffect(() => {
@@ -81,11 +124,25 @@ export default function AppShell({ active, navigateTo, title, children }) {
       } catch {
         /* ignore - badge is non-essential */
       }
+      try {
+        const counts = await getEnquiryCounts();
+        if (!cancelled) setNewEnquiries(Number(counts?.received_new) || 0);
+      } catch {
+        /* ignore - badge is non-essential */
+      }
     })();
     return () => {
       cancelled = true;
     };
   }, [active]);
+
+  // Drawer: Esc closes it.
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const onKey = (e) => e.key === "Escape" && setDrawer(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawer]);
 
   const go = (key) => {
     setDrawer(false);
@@ -103,6 +160,8 @@ export default function AppShell({ active, navigateTo, title, children }) {
     .charAt(0)
     .toUpperCase();
 
+  const unreadLabel = unread > 9 ? "9+" : unread;
+
   return (
     <div className="ap-shell">
       {drawer && (
@@ -111,36 +170,56 @@ export default function AppShell({ active, navigateTo, title, children }) {
 
       {/* ---------------- Sidebar ---------------- */}
       <aside className={`ap-side${drawer ? " is-open" : ""}`}>
-        <button
-          className="ap-side__brand"
-          style={{ background: "none", border: 0, cursor: "pointer", width: "100%", textAlign: "left" }}
-          onClick={() => go("dashboard")}
-        >
-          <span className="hm-brand__mark">H</span> HOMLYO
-        </button>
+        <div className="ap-side__top">
+          <button
+            type="button"
+            className="ap-side__brand"
+            onClick={() => go("dashboard")}
+            aria-label="HOMLYO - Overview"
+          >
+            <BrandLogo size={30} />
+          </button>
+          <button
+            type="button"
+            className="ap-side__close"
+            aria-label="Close menu"
+            onClick={() => setDrawer(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
 
         <nav className="ap-side__nav" aria-label="Main">
-          {NAV.filter((item) => !item.visible || item.visible(user)).map(({ key, label, icon: Icon, group }) => (
-            <div key={key} style={{ display: "contents" }}>
-              {group && <p className="ap-side__group">{group}</p>}
-              <button
-                className={`ap-navitem${active === key ? " is-active" : ""}`}
-                onClick={() => go(key)}
-                aria-current={active === key ? "page" : undefined}
-              >
-                <Icon size={18} />
-                {label}
-                {key === "notifications" && unread > 0 && (
-                  <span className="ap-navitem__badge">{unread > 9 ? "9+" : unread}</span>
-                )}
-              </button>
-            </div>
-          ))}
+          {NAV.filter((item) => !item.visible || item.visible(user)).map(
+            ({ key, label, icon: Icon, group, tone }) => (
+              <div key={key} style={{ display: "contents" }}>
+                {group && <p className={`ap-side__group is-${tone}`}>{group}</p>}
+                <button
+                  type="button"
+                  className={`ap-navitem${active === key ? " is-active" : ""}`}
+                  onClick={() => go(key)}
+                  aria-current={active === key ? "page" : undefined}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  {label}
+                  {key === "notifications" && unread > 0 && (
+                    <span className="ap-navitem__badge" aria-label={`${unread} unread`}>{unreadLabel}</span>
+                  )}
+                  {key === "messages" && chatUnread > 0 && (
+                    <span className="ap-navitem__badge" aria-label={`${chatUnread} new`}>{chatUnread > 9 ? "9+" : chatUnread}</span>
+                  )}
+                  {key === "enquiries" && newEnquiries > 0 && (
+                    <span className="ap-navitem__badge" aria-label={`${newEnquiries} new`}>{newEnquiries > 9 ? "9+" : newEnquiries}</span>
+                  )}
+                </button>
+              </div>
+            )
+          )}
         </nav>
 
         <div className="ap-side__foot">
-          <button className="ap-side__logout" onClick={handleLogout}>
-            <LogOut size={18} /> Sign out
+          <button type="button" className="ap-side__logout" onClick={handleLogout}>
+            <LogOut size={18} aria-hidden="true" /> Sign out
           </button>
         </div>
       </aside>
@@ -149,24 +228,30 @@ export default function AppShell({ active, navigateTo, title, children }) {
       <div className="ap-main">
         <header className="ap-topbar">
           <button
+            type="button"
             className="ap-topbar__menu"
             aria-label="Open menu"
             onClick={() => setDrawer(true)}
           >
             <Menu size={20} />
           </button>
+          <span className="ap-topbar__mark" aria-hidden="true">
+            <BrandMark size={26} />
+          </span>
 
           <span className="ap-topbar__title">{title}</span>
           <span className="ap-topbar__spacer" />
 
           <button
+            type="button"
             className="ap-topbar__icon"
             aria-label="Search"
-            onClick={() => go("properties")}
+            onClick={() => go("search")}
           >
             <Search size={18} />
           </button>
           <button
+            type="button"
             className="ap-topbar__icon"
             aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
             onClick={() => go("notifications")}
@@ -175,7 +260,7 @@ export default function AppShell({ active, navigateTo, title, children }) {
             {unread > 0 && <span className="ap-dot" />}
           </button>
 
-          <button className="ap-topbar__user" onClick={() => go("profile")}>
+          <button type="button" className="ap-topbar__user" onClick={() => go("profile")}>
             <span className="ap-avatar">{initials}</span>
             <span className="ap-topbar__uinfo">
               <strong>{user?.name || "My account"}</strong>
@@ -184,8 +269,27 @@ export default function AppShell({ active, navigateTo, title, children }) {
           </button>
         </header>
 
-        <main className="ap-content" id="main-content" tabIndex={-1}>{children}</main>
+        <main ref={contentRef} className="ap-content" id="main-content" tabIndex={-1}>{children}</main>
       </div>
+
+      {/* ---------------- Phone tab bar ---------------- */}
+      <nav className="ap-tabbar" aria-label="Quick">
+        {TABS.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            className={`ap-tab${active === key ? " is-active" : ""}`}
+            onClick={() => go(key)}
+            aria-current={active === key ? "page" : undefined}
+          >
+            <span className="ap-tab__icon">
+              <Icon size={20} aria-hidden="true" />
+              {key === "notifications" && unread > 0 && <span className="ap-dot" />}
+            </span>
+            {label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

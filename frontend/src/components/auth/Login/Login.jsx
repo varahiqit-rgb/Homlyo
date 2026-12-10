@@ -17,6 +17,9 @@
 import { useState } from "react";
 
 import AuthShell from "../AuthShell";
+import AccountTypeTabs from "../AccountTypeTabs";
+import { AGENT, readAuthRole } from "../authRole";
+import { hasPostLoginRedirect, setPostLoginRedirect } from "../../../hooks/useRequireAuth";
 import { useAuth } from "../../../auth/AuthContext";
 import { rememberPhoneChannel, rememberVerification } from "../../../api/authApi";
 import { postLoginTarget } from "../../../utils/postLoginTarget";
@@ -24,7 +27,16 @@ import { postLoginTarget } from "../../../utils/postLoginTarget";
 function Login({ navigateTo }) {
   const { login } = useAuth();
 
-  const onSignedIn = (user) => navigateTo(postLoginTarget(user));
+  // Agents / builders sign in with the same account; picking that tab only
+  // changes where they land (their professional profile), and never
+  // replaces a page a sign-in prompt was guarding.
+  const [role, setRole] = useState(readAuthRole);
+  const isAgent = role === AGENT;
+
+  const onSignedIn = (user) => {
+    if (isAgent && !hasPostLoginRedirect()) setPostLoginRedirect("professional");
+    navigateTo(postLoginTarget(user));
+  };
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -73,12 +85,18 @@ function Login({ navigateTo }) {
   return (
     <AuthShell
       navigateTo={navigateTo}
-      title="Welcome back"
-      subtitle="Sign in to your HOMLYO account"
-      switchPrompt="Don't have an account?"
-      switchLabel="Create one"
+      title={isAgent ? "Agent & builder sign in" : "Welcome back"}
+      subtitle={
+        isAgent
+          ? "Sign in to manage your professional profile, RERA verification and listings"
+          : "Sign in to your HOMLYO account"
+      }
+      switchPrompt={isAgent ? "New agent or builder?" : "Don't have an account?"}
+      switchLabel={isAgent ? "Register as an agent" : "Create one"}
       switchTo="register"
     >
+      <AccountTypeTabs value={role} onChange={setRole} idPrefix="login-role" />
+
       <form className="au-form" onSubmit={handleLogin} noValidate>
         <div className="hm-field">
           <label className="hm-label" htmlFor="login-email">

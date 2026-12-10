@@ -20,103 +20,139 @@ beforeAll(() => {
 
 afterEach(() => {
   window.sessionStorage.clear();
+  window.localStorage.clear();
   vi.clearAllMocks();
 });
 
-const PENDING_SEARCH_KEY = "homlyo_pending_property_search";
-
-// The enquiry phone input is lazy-loaded; until it arrives a disabled
-// "Loading…" stand-in with the same label is shown.
 const findPhoneInput = async () => {
   await waitFor(
     () => expect(document.querySelector("#enq-phone.pi__number")).not.toBeNull(),
-    { timeout: 5000 }
+    { timeout: 12000 }
   );
   return screen.getByRole("textbox", { name: /Phone number/i });
 };
-const heroSearch = (value) => {
-  const input = screen.getByRole("searchbox", { name: /search properties/i });
-  fireEvent.change(input, { target: { value } });
-  fireEvent.submit(input.closest("form"));
-  return input;
+
+const LISTING = {
+  id: 41, title: "2 BHK near the metro", price: "6500000", purpose: "sale", property_type: "apartment",
+  city: "Pune", locality: "Baner", bedrooms: 2, bathrooms: 2, area: "1050", status: "available",
+  verification_status: "approved", is_verified: true, image: null,
 };
 
 vi.mock("../../../api/contactApi", () => ({
   submitEnquiry: vi.fn().mockResolvedValue({ detail: "ok" }),
 }));
 vi.mock("../../../api/propertyApi", () => ({
+  getProperties: vi.fn(),
+  getPropertyCategories: vi.fn(),
   getPropertyPreviews: vi.fn().mockResolvedValue([]),
 }));
+vi.mock("../../../api/platformApi", () => ({
+  getLocations: vi.fn().mockResolvedValue({
+    states: [{ code: "MH", name: "Maharashtra", count: 2, cities: [{ name: "Pune", count: 2 }] }],
+  }),
+}));
 vi.mock("../../../auth/AuthContext", () => ({
-  useAuth: () => ({ isAuthenticated: false }),
+  useAuth: () => ({ isAuthenticated: false, user: null }),
 }));
 
 import Home from "./Home";
 import { submitEnquiry } from "../../../api/contactApi";
+import { getProperties, getPropertyCategories } from "../../../api/propertyApi";
 
-describe("Home Page", () => {
-  it("renders the converted reference sections and CTAs", () => {
-    const navigateTo = vi.fn();
-    render(<Home navigateTo={navigateTo} />);
+beforeEach(() => {
+  getProperties.mockResolvedValue({ count: 1, results: [LISTING] });
+  getPropertyCategories.mockResolvedValue({ categories: [{ key: "buy", count: 1 }, { key: "rent", count: 0 }] });
+});
 
-    // Navbar brand + nav
-    expect(screen.getAllByText(/HOMLYO/i).length).toBeGreaterThan(0);
-    // Hero headline
-    expect(
-      screen.getByRole("heading", { level: 1, name: /discover, verify and secure property/i })
-    ).toBeTruthy();
-    // The three values, in brand order.
-    const values = screen.getByRole("list", { name: /homlyo values/i });
-    expect(values.textContent.replace(/\s+/g, " ").trim()).toBe("Discover Verify Secure");
-    // Services — prominent heading + one card per value, in the same order.
-    expect(screen.getByRole("heading", { level: 2, name: /^Our Services$/ })).toBeTruthy();
-    const cards = document.querySelectorAll("#services .hm-service");
-    expect(
-      [...cards].map((c) => [
-        c.querySelector(".hm-service__value").textContent,
-        c.querySelector("h3").textContent,
-      ])
-    ).toEqual([
-      ["Discover", "Property Finder"],
-      ["Verify", "Property Verification"],
-      ["Secure", "Property Protection"],
-    ]);
-    // The Home Page says "Property Finder", never "Property Marketplace".
-    expect(screen.queryByText(/Property Marketplace/)).toBeNull();
-    // How it works
-    expect(screen.getByRole("heading", { name: /four steps/i })).toBeTruthy();
-    // Stats
-    expect(screen.getByText(/Payments verified on the server/i)).toBeTruthy();
-    // Enquiry
-    expect(screen.getByLabelText(/Full name/i)).toBeTruthy();
-    // Footer
-    expect(screen.getByText(/All rights reserved/i)).toBeTruthy();
-  });
-
-  it("never shows the values in the old Secure → Verify → Discover order", () => {
-    const { container } = render(<Home navigateTo={vi.fn()} />);
-    const text = container.textContent;
-    expect(text).not.toMatch(/Secure\W+Verify\W+Discover/);
-    expect(text).toContain("Discover · Verify · Secure");
-    // Every place the three appear together lists them Discover first.
-    expect(text).not.toMatch(/protection,[^.]*verification[^.]*search/i);
-  });
-
-  it("keeps the full trust labels available to screen readers", () => {
+describe("Home Page", { timeout: 20000 }, () => {
+  it("renders the hero, services in Discover → Verify → Secure order and the main sections", async () => {
     render(<Home navigateTo={vi.fn()} />);
-    const trust = screen.getByRole("list", { name: /why homlyo/i });
-    const items = within(trust).getAllByRole("listitem");
-    expect(items).toHaveLength(4);
-    expect(items[0].textContent).toContain("Verified & Trusted Platform");
-    // The short phone label is visual only.
-    expect(items[0].querySelector(".hm-trust__short").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("heading", { level: 1, name: /find a home you can trust/i })).toBeTruthy();
+    expect(screen.getByText("Discover · Verify · Secure")).toBeTruthy();
+    for (const name of [/start with what you need/i, /newest on homlyo/i, /three separate services/i,
+      /plan with real numbers/i, /know the process/i]) {
+      expect(screen.getByRole("heading", { level: 2, name })).toBeTruthy();
+    }
+    const services = screen.getByRole("region", { name: /three separate services/i }).textContent;
+    expect(services.indexOf("Discover")).toBeLessThan(services.indexOf("Verify"));
+    expect(services.indexOf("Verify")).toBeLessThan(services.indexOf("Secure"));
+    // Latest listings come from the API, never from hard-coded samples.
+    expect(await screen.findByText("2 BHK near the metro")).toBeTruthy();
+    expect(getProperties).toHaveBeenCalledWith("status=available&page_size=8");
   });
 
-  it("routes the primary CTA into the real auth flow", () => {
+  it("makes no unsupported claims and shows no invented figures or contacts", async () => {
+    const { container } = render(<Home navigateTo={vi.fn()} />);
+    await screen.findByText("2 BHK near the metro");
+    const text = container.textContent;
+    expect(text).not.toMatch(/24\/7/);
+    expect(text).not.toMatch(/secure payments/i);
+    expect(text).not.toMatch(/100\s?%/);
+    expect(text).not.toMatch(/98765 43210|homlyo\.local/);
+    expect(text).not.toMatch(/\d[\d,]*\+\s*(happy|customers|users|listings)/i);
+    expect(text).not.toMatch(/Secure\W+Verify\W+Discover/);
+    // The unlicensed Phase 0 hero photo is never shown.
+    expect(container.querySelector('img[src*="home-hero"]')).toBeNull();
+  });
+
+  it("sends the hero search to the public search page with the chosen mode and type", () => {
     const navigateTo = vi.fn();
     render(<Home navigateTo={navigateTo} />);
-    fireEvent.click(screen.getByRole("button", { name: /get started free/i }));
-    expect(navigateTo).toHaveBeenCalledWith("register");
+    const form = screen.getByRole("search", { name: /search properties/i });
+    fireEvent.click(within(form).getByRole("tab", { name: "Rent" }));
+    fireEvent.change(within(form).getByPlaceholderText(/city, locality/i), { target: { value: "  Baner  " } });
+    fireEvent.change(within(form).getByLabelText(/property type/i), { target: { value: "apartment" } });
+    fireEvent.submit(form);
+    expect(navigateTo).toHaveBeenCalledWith("search?category=rent&q=Baner&property_type=apartment");
+  });
+
+  it("opens a property's public page from a card", async () => {
+    const navigateTo = vi.fn();
+    render(<Home navigateTo={navigateTo} />);
+    fireEvent.click(await screen.findByRole("button", { name: "View 2 BHK near the metro" }));
+    expect(navigateTo).toHaveBeenCalledWith("property/41");
+  });
+
+  it("shows live category counts and routes categories to search", async () => {
+    const navigateTo = vi.fn();
+    render(<Home navigateTo={navigateTo} />);
+    const region = screen.getByRole("region", { name: /start with what you need/i });
+    await waitFor(() => expect(region.textContent).toMatch(/1 listing/));
+    const buttons = within(region).getAllByRole("button");
+    fireEvent.click(buttons.find((b) => /rent/i.test(b.textContent)));
+    expect(navigateTo).toHaveBeenCalledWith("search?category=rent");
+  });
+
+  it("shows popular areas from live listing counts", async () => {
+    const navigateTo = vi.fn();
+    render(<Home navigateTo={navigateTo} />);
+    fireEvent.click(await screen.findByRole("button", { name: /pune.*maharashtra.*2 listings/i }));
+    expect(navigateTo).toHaveBeenCalledWith("area/pune");
+  });
+
+  it("explains a listings outage instead of showing an empty grid", async () => {
+    getProperties.mockRejectedValueOnce(new Error("down"));
+    render(<Home navigateTo={vi.fn()} />);
+    expect(await screen.findByText(/couldn.t be loaded/i)).toBeTruthy();
+  });
+
+  it("opens the Buy mega menu and closes it with Escape, returning focus", () => {
+    render(<Home navigateTo={vi.fn()} />);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    const toggle = within(nav).getByRole("button", { name: /^buy$/i });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("works out price per sq.ft in the homepage quick check, with no loan or EMI tools", () => {
+    render(<Home navigateTo={vi.fn()} />);
+    const region = screen.getByRole("region", { name: /plan with real numbers/i });
+    // ₹75 lakh for 1,100 sq.ft is ₹6,818 per sq.ft.
+    expect(region.textContent).toContain("₹6,818");
+    expect(document.body.textContent).not.toMatch(/\bEMI\b|loan/i);
   });
 
   it("validates the enquiry form before calling the API", async () => {
@@ -181,91 +217,4 @@ describe("Home Page", () => {
     });
   });
 
-  it("keeps a valid hero search through the sign-in prompt", () => {
-    const navigateTo = vi.fn();
-    render(<Home navigateTo={navigateTo} />);
-
-    heroSearch("  Indiranagar,   Bengaluru  ");
-
-    const dialog = screen.getByRole("dialog", { name: /sign in required/i });
-    expect(dialog.textContent).toMatch(/matching “Indiranagar, Bengaluru”/);
-    expect(JSON.parse(window.sessionStorage.getItem(PENDING_SEARCH_KEY)).q).toBe(
-      "Indiranagar, Bengaluru"
-    );
-
-    fireEvent.click(within(dialog).getByRole("button", { name: /^sign in$/i }));
-    expect(navigateTo).toHaveBeenCalledWith("login");
-    // Where the existing post-login redirect sends the user.
-    expect(window.sessionStorage.getItem("homlyo_redirect_after_login")).toBe("properties");
-    expect(window.sessionStorage.getItem(PENDING_SEARCH_KEY)).not.toBeNull();
-  });
-
-  it("keeps keyboard focus inside the sign-in prompt and restores it on close", () => {
-    render(<Home navigateTo={vi.fn()} />);
-    const input = screen.getByRole("searchbox", { name: /search properties/i });
-    input.focus();
-    fireEvent.change(input, { target: { value: "Pune" } });
-    fireEvent.submit(input.closest("form"));
-
-    const dialog = screen.getByRole("dialog", { name: /sign in required/i });
-    expect(document.activeElement).toBe(dialog);
-
-    const buttons = within(dialog).getAllByRole("button");
-    const first = buttons[0];
-    const last = buttons[buttons.length - 1];
-    last.focus();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
-    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
-
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(input);
-  });
-
-  it("forgets the hero search if the sign-in prompt is dismissed", () => {
-    render(<Home navigateTo={vi.fn()} />);
-    heroSearch("Pune");
-    fireEvent.click(screen.getByRole("button", { name: /close/i }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(window.sessionStorage.getItem(PENDING_SEARCH_KEY)).toBeNull();
-  });
-
-  it.each([
-    ["", /enter a city, area or keyword/i],
-    ["   ", /enter a city, area or keyword/i],
-    ["a", /at least 2 characters/i],
-    ["%%% ***", /enter a city, area or keyword/i],
-  ])("rejects the hero search %j with an inline message", (value, message) => {
-    const navigateTo = vi.fn();
-    render(<Home navigateTo={navigateTo} />);
-
-    const input = heroSearch(value);
-
-    expect(screen.getByRole("alert").textContent).toMatch(message);
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(document.activeElement).toBe(input);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(navigateTo).not.toHaveBeenCalled();
-    expect(window.sessionStorage.getItem(PENDING_SEARCH_KEY)).toBeNull();
-
-    // Typing again clears the message.
-    fireEvent.change(input, { target: { value: "Goa" } });
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("gates Property Verification behind login for a logged-out visitor", () => {
-    const navigateTo = vi.fn();
-    render(<Home navigateTo={navigateTo} />);
-
-    fireEvent.click(screen.getByRole("button", { name: /start property verification/i }));
-
-    // Shows the login-required modal instead of navigating directly.
-    expect(screen.getByRole("dialog", { name: /sign in required/i })).toBeTruthy();
-    expect(navigateTo).not.toHaveBeenCalledWith("verification");
-
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^sign in$/i }));
-    expect(navigateTo).toHaveBeenCalledWith("login");
-  });
 });

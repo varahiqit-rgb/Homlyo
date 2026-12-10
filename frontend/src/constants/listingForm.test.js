@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  EMPTY_LISTING,
+  LISTING_CATEGORIES,
+  purposesFor,
+  categoryOfListing,
+  changedFields,
+  detailFields,
+  fromListing,
+  photoError,
+  stepErrors,
+  toPayload,
+  typesFor,
+} from "./listingForm";
+
+const base = {
+  ...EMPTY_LISTING, title: "Nice home", description: "A lovely place to live.", location: "1 Road",
+  city: "Pune", state: "Maharashtra", price: "5000000", area: "1000",
+};
+
+describe("listing form rules", () => {
+  it("covers six categories (Sell, no Lease) with valid types and purposes", () => {
+    expect(LISTING_CATEGORIES.map((c) => c.key)).toEqual(
+      ["buy", "rent", "commercial", "plots", "new_projects", "gated"]);
+    expect(LISTING_CATEGORIES[0].label).toBe("Sell");
+    expect(LISTING_CATEGORIES.some((c) => c.purposes.includes("lease"))).toBe(false);
+    expect(typesFor("plots").map((t) => t.key)).toEqual(["plot", "agricultural_land"]);
+    expect(typesFor("commercial").every((t) => t.group === "commercial")).toBe(true);
+  });
+
+  it("shows only the fields that apply", () => {
+    const plot = detailFields({ category: "plots", property_type: "plot", purpose: "sale" });
+    expect(plot.rooms || plot.furnishing || plot.floor_number || plot.floor_plan).toBe(false);
+    const lease = detailFields({ category: "commercial", property_type: "office", purpose: "lease" });
+    expect(lease.lease_duration_months && lease.security_deposit).toBe(true);
+    expect(lease.rooms).toBe(false);
+    const villa = detailFields({ category: "gated", property_type: "villa", purpose: "sale" });
+    expect(villa.plot_area && villa.project_name).toBe(true);
+    expect(villa.floor_number).toBe(false);
+    expect(detailFields({ category: "new_projects", property_type: "apartment", purpose: "sale" }).developer_name).toBe(true);
+  });
+
+  it("requires only essential fields, with clear messages", () => {
+    expect(stepErrors("category", { ...base, title: "x", description: "" })).toMatchObject({
+      title: expect.stringMatching(/at least 4/), description: expect.any(String) });
+    expect(stepErrors("location", { ...base, city: "", state: "" })).toHaveProperty("state");
+    expect(stepErrors("location", { ...base, category: "gated", property_type: "villa" }))
+      .toHaveProperty("project_name", "Enter the community's name.");
+    expect(stepErrors("details", base)).toEqual({});
+    expect(stepErrors("location", { ...base, pincode: "12345" })).toHaveProperty("pincode");
+  });
+
+  it("validates detail ranges and cross-field rules", () => {
+    const e = stepErrors("details", {
+      ...base, carpet_area: "2000", floor_number: "12", total_floors: "10", balconies: "2.5",
+      security_deposit: "-1", listed_by: "agent", agent_name: "",
+    });
+    expect(Object.keys(e).sort()).toEqual(
+      ["agent_name", "balconies", "carpet_area", "floor_number", "security_deposit"]);
+  });
+
+  it("sends no irrelevant fields and sets category flags", () => {
+    const p = toPayload({ ...base, category: "plots", property_type: "plot", bedrooms: "3",
+      furnishing: "fully", amenities: ["gym", "boundary_wall"] });
+    expect(p.bedrooms).toBe(0);
+    expect(p.furnishing).toBe("");
+    expect(p.amenities).toEqual(["boundary_wall"]);
+    const g = toPayload({ ...base, category: "gated", property_type: "villa", project_name: " Palm " });
+    expect(g.in_gated_community).toBe(true);
+    expect(g.project_name).toBe("Palm");
+    expect(toPayload({ ...base, listed_by: "owner", agent_name: "X" }).agent_name).toBe("");
+  });
+
+  it("round-trips an existing listing and diffs only real changes", () => {
+    const listing = { ...toPayload(base), id: 1, price: "5000000.00", area: "1000.00", carpet_area: null,
+      amenities: [], purpose: "sale" };
+    const form = fromListing(listing);
+    expect(categoryOfListing(listing)).toBe("buy");
+    expect(changedFields(toPayload(form), listing)).toEqual({});
+    expect(changedFields(toPayload({ ...form, furnishing: "semi" }), listing)).toEqual({ furnishing: "semi" });
+    expect(fromListing({ ...listing, purpose: "use" }).legacyUse).toBe(true);
+  });
+
+  it("checks photo type and size in the browser", () => {
+    expect(photoError({ name: "a.jpg", type: "image/jpeg", size: 1000 })).toBe("");
+    expect(photoError({ name: "a.gif", type: "image/gif", size: 1000 })).toMatch(/JPG, PNG or WEBP/);
+    expect(photoError({ name: "a.png", type: "image/png", size: 6 * 1024 * 1024 })).toMatch(/5 MB/);
+  });
+});
+
+describe("lease listings", () => {
+  it("are no longer offered for new listings but stay editable", () => {
+    expect(purposesFor({ ...EMPTY_LISTING, category: "commercial" })).toEqual(["sale", "rent"]);
+    const old = fromListing({ id: 3, title: "Office on lease", description: "Ground floor office.", purpose: "lease",
+      property_type: "office", city: "Pune", state: "Maharashtra", location: "FC Road", price: "900000" });
+    expect(old.category).toBe("commercial");
+    expect(purposesFor(old)).toEqual(["sale", "rent", "lease"]);
+    expect(stepErrors("category", old).purpose).toBeUndefined();
+    expect(stepErrors("category", { ...old, legacyLease: false }).purpose).toBeTruthy();
+  });
+});

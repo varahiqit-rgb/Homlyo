@@ -21,15 +21,11 @@ import PaymentsUnavailableNotice from "../Payment/PaymentsUnavailableNotice";
 const inr = formatINR;
 
 
-const planFeatures = (plan) => {
-  if (Array.isArray(plan?.features) && plan.features.length) return plan.features;
-  return [
-    "24/7 property monitoring",
-    "Scheduled security inspections",
-    "Instant security alerts",
-    "Emergency response support",
-  ];
-};
+// Only the plan's own features from the server are shown. The old
+// hard-coded fallback list (monitoring, instant alerts, emergency response)
+// described services that are not confirmed, so it was removed (Phase 1, D3).
+const planFeatures = (plan) =>
+  Array.isArray(plan?.features) ? plan.features.filter(Boolean) : [];
 
 /**
  * Security Plans -> Order creation.
@@ -144,7 +140,6 @@ function SecurityPlans({ navigateTo }) {
         <div className="sp-grid">
           {plans.map((plan, i) => (
             <article className={`sp-card${i === 1 ? " sp-card--featured" : ""}`} key={plan.id}>
-              {i === 1 && <span className="sp-badge">Most popular</span>}
               <div className="sp-icon"><ShieldCheck size={22} /></div>
               <h3>{plan.name}</h3>
               <p className="sp-desc">{plan.description || "Professional property protection."}</p>
@@ -154,11 +149,13 @@ function SecurityPlans({ navigateTo }) {
                   {" "}/ {Number(plan.duration_months || 1) === 1 ? "month" : `${plan.duration_months} months`}
                 </span>
               </div>
-              <ul className="sp-features">
-                {planFeatures(plan).map((f) => (
-                  <li key={f}><Check size={15} /> {f}</li>
-                ))}
-              </ul>
+              {planFeatures(plan).length > 0 && (
+                <ul className="sp-features">
+                  {planFeatures(plan).map((f) => (
+                    <li key={f}><Check size={15} /> {f}</li>
+                  ))}
+                </ul>
+              )}
               <button
                 className={`hm-btn hm-btn--block${i === 1 ? "" : " hm-btn--ghost"}`}
                 onClick={() => openPicker(plan)}

@@ -24,6 +24,10 @@
 //              empty = same origin ('self')
 //   images   - own assets, API media, blob: (private documents / visit
 //              photos are fetched with the session and opened as blob URLs)
+//   map      - OpenStreetMap raster tiles (tile.openstreetmap.org) for the
+//              property map; images only, no scripts. Production traffic
+//              should move to a tile provider that permits it (OSM tile
+//              usage policy) - change MAP_TILES below.
 //   frames   - Razorpay Checkout's payment window (api.razorpay.com)
 //   Razorpay - its checkout script also posts telemetry to
 //              lumberjack.razorpay.com; allowed (that script already runs
@@ -53,6 +57,20 @@ const RAZORPAY_FRAME = "https://api.razorpay.com";
 const RAZORPAY_TELEMETRY = "https://lumberjack.razorpay.com";
 const GOOGLE_FONTS_CSS = "https://fonts.googleapis.com";
 const GOOGLE_FONTS_FILES = "https://fonts.gstatic.com";
+export const MAP_TILES = "https://tile.openstreetmap.org";
+// Click-to-play video tours on property pages (no-cookie / do-not-track players).
+export const VIDEO_FRAMES = ["https://www.youtube-nocookie.com", "https://player.vimeo.com"];
+
+/** Origin of the map tile source (VITE_MAP_TILE_URL may be a {z}/{x}/{y} template). */
+export const tileOrigin = (tileUrl) => {
+  const value = (tileUrl || "").trim();
+  if (!value) return MAP_TILES;
+  try {
+    return new URL(value.replace(/\{[xyz]\}/g, "0")).origin;
+  } catch {
+    throw new Error(`VITE_MAP_TILE_URL is not a valid URL: ${JSON.stringify(value)}`);
+  }
+};
 
 /** "https://api.example.com/" -> "https://api.example.com"; "" -> "" (same origin). */
 export const apiOrigin = (apiBaseUrl) => {
@@ -70,7 +88,7 @@ export const apiOrigin = (apiBaseUrl) => {
  * `https` adds upgrade-insecure-requests (production over HTTPS only - on a
  * local http:// preview it would rewrite http API calls to https).
  */
-export function buildCsp({ apiBaseUrl = "", https = true } = {}) {
+export function buildCsp({ apiBaseUrl = "", https = true, mapTileUrl = process.env.VITE_MAP_TILE_URL } = {}) {
   const api = apiOrigin(apiBaseUrl);
   const withApi = (...sources) => (api ? [...sources, api] : sources);
   const directives = [
@@ -78,9 +96,9 @@ export function buildCsp({ apiBaseUrl = "", https = true } = {}) {
     ["script-src", "'self'", `'${HERO_PRELOAD_HASH}'`, RAZORPAY_SCRIPT],
     ["style-src", "'self'", GOOGLE_FONTS_CSS],
     ["font-src", "'self'", GOOGLE_FONTS_FILES],
-    ["img-src", ...withApi("'self'", "blob:")],
+    ["img-src", ...withApi("'self'", "blob:"), tileOrigin(mapTileUrl)],
     ["connect-src", ...withApi("'self'"), RAZORPAY_TELEMETRY],
-    ["frame-src", RAZORPAY_FRAME],
+    ["frame-src", RAZORPAY_FRAME, ...VIDEO_FRAMES],
     ["object-src", "'none'"],
     ["base-uri", "'self'"],
     ["form-action", "'self'"],

@@ -1,225 +1,283 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, UploadCloud, CheckCircle2, Crown } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Crown, Send } from "lucide-react";
 
 import AppShell from "../../ui/AppShell";
 import Card, { PageHeader } from "../../ui/Card";
 import { Skeleton, ErrorState } from "../../ui/States";
 import {
+  AmenitiesStep,
+  CategoryStep,
+  DetailsStep,
+  LocationStep,
+  PhotosStep,
+  ReviewStep,
+} from "./ListingSteps";
+import NextSteps from "./NextSteps";
+import {
   createProperty,
-  patchProperty,
+  deletePropertyImage,
   getPropertyDetails,
+  patchProperty,
+  uploadPropertyImage,
 } from "../../../api/propertyApi";
 import { getMyMembership } from "../../../api/membershipApi";
 import { readNavPayload } from "../../../utils/storage";
 import { fieldErrorsFrom } from "../../../utils/apiErrors";
-import { INDIAN_STATES, PINCODE_RE, UNION_TERRITORIES } from "../../../constants/india";
 import { FREE_LISTING_LIMIT } from "../../../constants/serviceNames";
+import {
+  EMPTY_LISTING,
+  PHOTO_LIMITS,
+  WIZARD_STEPS,
+  changedFields,
+  fromListing,
+  photoError,
+  stepErrors,
+  toPayload,
+} from "../../../constants/listingForm";
 import "./AddProperty.css";
 
-const TYPES = ["apartment", "villa", "house", "plot", "commercial"];
-// Matches Property.PURPOSE_CHOICES on the backend. "use" = kept for
-// personal / owner use rather than offered for sale or rent.
-const PURPOSES = [
-  ["sale", "For Sale"],
-  ["rent", "For Rent"],
-  ["use", "In Use"],
-];
-const MAX_IMAGE = 5 * 1024 * 1024;
+// Which wizard step owns each API field (to jump to the first error).
+const FIELD_STEP = {
+  title: 0, description: 0, property_type: 0, purpose: 0,
+  location: 1, locality: 1, city: 1, state: 1, pincode: 1, project_name: 1, developer_name: 1,
+  latitude: 1, longitude: 1, amenities: 3, nearby_facilities: 3, video_url: 3, image: 4,
+};
 
-const empty = {
-  title: "",
-  property_type: "apartment",
-  purpose: "sale",
-  description: "",
-  price: "",
-  location: "",
-  locality: "",
-  city: "",
-  state: "",
-  pincode: "",
-  bedrooms: "0",
-  bathrooms: "0",
-  area: "",
+const NO_PHOTOS = {
+  cover: null, existingCover: null, removeCover: false,
+  gallery: [], existingGallery: [], plans: [], existingPlans: [], removeIds: [],
 };
 
 /**
- * Create OR edit a property listing (`editId` from the nav payload
- * switches to edit mode). Sends multipart/form-data when a new image is
- * attached; otherwise a JSON PATCH. The server owns `owner` and
- * `is_verified` - the client can never self-verify, and editing an
- * already-approved listing sends it back to "pending" on the backend.
+ * ADD / EDIT PROPERTY - a six-step wizard (category, location, details,
+ * amenities, photos, review) covering all seven marketplace categories.
+ *
+ * Only essential fields are required; everything else is marked optional.
+ * The server owns `owner`, verification and listing visibility: a new
+ * listing is live immediately with verification "not requested", and the
+ * owner may then choose optional next steps (NextSteps). Photos are checked
+ * in the browser (type, size) and again on the server (real image content).
  */
 function AddProperty({ navigateTo, mode = "create" }) {
-  // In edit mode the property id arrives via navigateTo("edit-property", id).
   const editId = useMemo(() => (mode === "edit" ? readNavPayload() : null), [mode]);
   const isEdit = Boolean(editId);
 
-  const [form, setForm] = useState(empty);
-  const [image, setImage] = useState(null);
-  const [imageErr, setImageErr] = useState("");
+  const [form, setForm] = useState(() => ({ ...EMPTY_LISTING }));
+  const [original, setOriginal] = useState(null);
+  const [photos, setPhotos] = useState(NO_PHOTOS);
+  const [photoErrors, setPhotoErrors] = useState([]);
+  const [step, setStep] = useState(0);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState(isEdit ? "loading" : "idle"); // loading | idle | saving | done | error
+  const [progress, setProgress] = useState("");
   const [serverError, setServerError] = useState("");
-  const [savedId, setSavedId] = useState(null);
-  const [membership, setMembership] = useState(null); // /api/memberships/my/ response
+  const [saved, setSaved] = useState(null);
+  const [uploadIssues, setUploadIssues] = useState([]);
+  const [membership, setMembership] = useState(null);
   const [limitBlocked, setLimitBlocked] = useState(false);
+  const headingRef = useRef(null);
 
-  // Courtesy display only - the backend is the actual enforcement point on
-  // every POST. Skipped in edit mode (editing never consumes a free slot).
   useEffect(() => {
-    if (isEdit) return;
+    if (isEdit) return undefined;
     let cancelled = false;
-    (async () => {
-      try {
-        const m = await getMyMembership();
-        if (!cancelled) setMembership(m);
-      } catch {
-        /* non-essential */
-      }
-    })();
+    getMyMembership().then((m) => !cancelled && setMembership(m)).catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [isEdit]);
 
-  // Prefill when editing.
+  const loadListing = useCallback(async () => {
+    setStatus("loading");
+    try {
+      const p = await getPropertyDetails(editId);
+      setOriginal(p);
+      setForm(fromListing(p));
+      const gallery = p.gallery || [];
+      setPhotos({
+        ...NO_PHOTOS,
+        existingCover: p.image || null,
+        existingGallery: gallery.filter((g) => g.kind === "photo"),
+        existingPlans: gallery.filter((g) => g.kind === "floor_plan"),
+      });
+      setStatus("idle");
+    } catch (err) {
+      setServerError(err?.message || "Unable to load this property.");
+      setStatus("error");
+    }
+  }, [editId]);
+
   useEffect(() => {
-    if (!isEdit) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const p = await getPropertyDetails(editId);
-        if (cancelled) return;
-        setForm({
-          title: p.title ?? "",
-          property_type: p.property_type ?? "apartment",
-          purpose: p.purpose ?? "sale",
-          description: p.description ?? "",
-          price: String(p.price ?? ""),
-          location: p.location ?? "",
-          locality: p.locality ?? "",
-          city: p.city ?? "",
-          state: p.state ?? "",
-          pincode: p.pincode ?? "",
-          bedrooms: String(p.bedrooms ?? "0"),
-          bathrooms: String(p.bathrooms ?? "0"),
-          area: String(p.area ?? ""),
-        });
-        setStatus("idle");
-      } catch (err) {
-        if (!cancelled) {
-          setServerError(err?.message || "Unable to load this property.");
-          setStatus("error");
+    if (isEdit) loadListing();
+  }, [isEdit, loadListing]);
+
+  // Move focus to the step heading so keyboard / screen-reader users land
+  // at the top of the new step.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [step]);
+
+  const update = (patch) => {
+    setForm((f) => ({ ...f, ...patch }));
+    setErrors((e) => {
+      const next = { ...e };
+      Object.keys(patch).forEach((k) => delete next[k]);
+      return next;
+    });
+  };
+  const set = (k) => (e) => update({ [k]: e.target.value });
+
+  const onPick = (kind, fileList) => {
+    const files = Array.from(fileList || []);
+    const problems = [];
+    setPhotos((p) => {
+      const next = { ...p };
+      for (const f of files) {
+        const err = photoError(f);
+        if (err) {
+          problems.push(err);
+          continue;
+        }
+        if (kind === "floor_plan") {
+          if (next.plans.length + next.existingPlans.length >= PHOTO_LIMITS.floorPlans) {
+            problems.push(`You can add up to ${PHOTO_LIMITS.floorPlans} floor plans.`);
+            break;
+          }
+          next.plans = [...next.plans, f];
+        } else if (!next.cover && !next.existingCover) {
+          next.cover = f;
+        } else {
+          if (next.gallery.length + next.existingGallery.length >= PHOTO_LIMITS.gallery) {
+            problems.push(`You can add up to ${PHOTO_LIMITS.gallery} more photos besides the cover.`);
+            break;
+          }
+          next.gallery = [...next.gallery, f];
         }
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [isEdit, editId]);
-
-  const set = (k) => (e) => {
-    setForm((f) => ({ ...f, [k]: e.target.value }));
-    setErrors((p) => ({ ...p, [k]: undefined }));
+      return next;
+    });
+    setPhotoErrors(problems);
   };
 
-  const onImage = (e) => {
-    const f = e.target.files?.[0];
-    setImageErr("");
-    if (!f) return setImage(null);
-    if (!/\.(jpe?g|png|webp)$/i.test(f.name)) {
-      setImageErr("Use a JPG, PNG or WEBP image.");
-      return;
-    }
-    if (f.size > MAX_IMAGE) {
-      setImageErr("Image must be 5 MB or smaller.");
-      return;
-    }
-    setImage(f);
-  };
-
-  const validate = () => {
-    const e = {};
-    if (form.title.trim().length < 4) e.title = "Enter a descriptive title.";
-    if (form.description.trim().length < 10) e.description = "Add a short description.";
-    if (!(Number(form.price) > 0)) e.price = "Enter a valid price.";
-    if (!(Number(form.area) > 0)) e.area = "Enter the area.";
-    if (!form.city.trim()) e.city = "Required.";
-    if (!form.state.trim()) e.state = "Select the state or union territory.";
-    if (form.pincode.trim() && !PINCODE_RE.test(form.pincode.replace(/s/g, "")))
-      e.pincode = "Enter a valid 6-digit PIN code.";
-    if (!form.location.trim()) e.location = "Required.";
+  const validateStep = (i) => {
+    const e = stepErrors(WIZARD_STEPS[i].key, form);
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
-  const submit = async (ev) => {
-    ev.preventDefault();
-    setServerError("");
-    if (!validate()) return;
-
-    setStatus("saving");
-    try {
-      let payload;
-      if (image) {
-        payload = new FormData();
-        Object.entries(form).forEach(([k, v]) => payload.append(k, v));
-        payload.append("image", image);
-      } else {
-        payload = { ...form };
+  const next = () => {
+    if (!validateStep(step)) return;
+    setStep((s) => Math.min(s + 1, WIZARD_STEPS.length - 1));
+  };
+  const back = () => setStep((s) => Math.max(0, s - 1));
+  const goTo = (i) => {
+    // Jumping back is always allowed; forward only through valid steps.
+    for (let k = 0; k < i; k += 1) {
+      const e = stepErrors(WIZARD_STEPS[k].key, form);
+      if (Object.keys(e).length) {
+        setErrors(e);
+        setStep(k);
+        return;
       }
+    }
+    setStep(i);
+  };
 
-      const saved = isEdit
-        ? await patchProperty(editId, payload)
-        : await createProperty(payload);
+  const uploadPhotos = async (id) => {
+    const issues = [];
+    const tasks = [];
+    if (photos.cover) tasks.push({ label: photos.cover.name, run: () => {
+      const body = new FormData();
+      body.append("image", photos.cover);
+      return patchProperty(id, body);
+    } });
+    photos.gallery.forEach((f) => tasks.push({ label: f.name, run: () => uploadPropertyImage(id, f, { kind: "photo" }) }));
+    photos.plans.forEach((f) => tasks.push({ label: f.name, run: () => uploadPropertyImage(id, f, { kind: "floor_plan" }) }));
+    for (let i = 0; i < tasks.length; i += 1) {
+      setProgress(`Uploading photo ${i + 1} of ${tasks.length}…`);
+      try {
+        await tasks[i].run();
+      } catch (err) {
+        const msg = Object.values(fieldErrorsFrom(err))[0] || err?.message || "upload failed";
+        issues.push(`${tasks[i].label}: ${msg}`);
+      }
+    }
+    return issues;
+  };
 
+  const submit = async () => {
+    for (let k = 0; k < WIZARD_STEPS.length - 1; k += 1) {
+      const e = stepErrors(WIZARD_STEPS[k].key, form);
+      if (Object.keys(e).length) {
+        setErrors(e);
+        setStep(k);
+        return;
+      }
+    }
+    setServerError("");
+    setStatus("saving");
+    const payload = toPayload(form);
+    try {
+      let property;
+      if (isEdit) {
+        const changes = changedFields(payload, original);
+        setProgress("Saving changes…");
+        property = Object.keys(changes).length ? await patchProperty(editId, changes) : original;
+        for (const imageId of photos.removeIds) {
+          setProgress("Removing photos…");
+          try {
+            await deletePropertyImage(editId, imageId);
+          } catch {
+            /* reported below via a reload of the listing */
+          }
+        }
+        if (photos.removeCover && !photos.cover) {
+          property = await patchProperty(editId, { image: null });
+        }
+      } else {
+        setProgress("Publishing your listing…");
+        property = await createProperty(payload);
+      }
+      const issues = await uploadPhotos(property.id);
+      setUploadIssues(issues);
+      setSaved(property);
       setStatus("done");
-      setSavedId(saved.id);
-      // Verification is optional now - let the owner choose the next step
-      // from the confirmation screen rather than auto-redirecting them.
+      window.scrollTo?.(0, 0);
     } catch (err) {
       setStatus("idle");
-      setErrors((p) => ({ ...p, ...fieldErrorsFrom(err) }));
+      const fieldErrs = fieldErrorsFrom(err);
+      setErrors(fieldErrs);
+      const firstStep = Math.min(
+        ...Object.keys(fieldErrs).map((k) => FIELD_STEP[k] ?? 2),
+        WIZARD_STEPS.length - 1,
+      );
+      if (Object.keys(fieldErrs).length) setStep(firstStep);
       if (!isEdit && err?.status === 403) {
-        // The backend's own entitlement service rejected this - the only
-        // reason a create ever gets 403 is the free-listing limit.
         setLimitBlocked(true);
         setServerError(err?.message || "Your free listing limit has been reached.");
       } else {
         setServerError(
           err?.status === 403
             ? "You can only edit your own property."
-            : err?.message || "Could not save the listing."
+            : Object.keys(fieldErrs).length
+              ? "Please correct the highlighted fields."
+              : err?.message || "Could not save the listing.",
         );
       }
+    } finally {
+      setProgress("");
     }
   };
 
-  const field = (name, label, extra = {}) => (
-    <div className="hm-field">
-      <label className="hm-label" htmlFor={`ap-${name}`}>{label}</label>
-      <input
-        id={`ap-${name}`}
-        className="hm-input"
-        value={form[name]}
-        onChange={set(name)}
-        aria-invalid={Boolean(errors[name])}
-        {...extra}
-      />
-      {errors[name] && <span className="hm-error-text">{errors[name]}</span>}
-    </div>
-  );
-
   const heading = isEdit ? "Edit property" : "List a property";
+  const active = isEdit ? "my-properties" : "add-property";
 
   if (status === "loading") {
     return (
-      <AppShell active={isEdit ? "properties" : "add-property"} navigateTo={navigateTo} title={heading}>
+      <AppShell active={active} navigateTo={navigateTo} title={heading}>
         <Card>
           <Skeleton h={24} w="40%" />
           <Skeleton h={44} style={{ marginTop: 16 }} />
           <Skeleton h={110} style={{ marginTop: 12 }} />
-          <Skeleton h={44} style={{ marginTop: 12 }} />
         </Card>
       </AppShell>
     );
@@ -227,53 +285,59 @@ function AddProperty({ navigateTo, mode = "create" }) {
 
   if (status === "error") {
     return (
-      <AppShell active="properties" navigateTo={navigateTo} title={heading}>
-        <ErrorState message={serverError} onRetry={() => navigateTo("properties")} />
+      <AppShell active={active} navigateTo={navigateTo} title={heading}>
+        <ErrorState message={serverError} onRetry={loadListing} />
       </AppShell>
     );
   }
 
   if (status === "done") {
     return (
-      <AppShell active={isEdit ? "properties" : "add-property"} navigateTo={navigateTo} title={heading}>
-        <Card style={{ textAlign: "center", padding: "3rem" }}>
-          <CheckCircle2 size={44} color="var(--hm-success)" />
-          <h2 style={{ marginTop: 12 }}>
-            {isEdit ? "Changes saved" : "Listed in the Property Marketplace"}
-          </h2>
-          <p style={{ color: "var(--hm-text-muted)" }}>
-            {isEdit
-              ? "Your changes were saved. Editing a legally verified listing sends it back for re-verification."
-              : "Your property is now publicly visible. Legal verification and property protection are optional — start either whenever you're ready."}
-          </p>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
-            <button className="hm-btn" onClick={() => navigateTo("verification")}>
-              Start Property Verification
-            </button>
-            <button
-              className="hm-btn hm-btn--ghost"
-              onClick={() => navigateTo("property-details", savedId)}
-            >
-              View property
-            </button>
-          </div>
-        </Card>
+      <AppShell active={active} navigateTo={navigateTo} title={heading}>
+        {isEdit ? (
+          <Card className="lf-saved">
+            <CheckCircle2 size={44} color="var(--hm-success)" aria-hidden="true" />
+            <h2>Changes saved</h2>
+            <p>
+              {original?.is_verified
+                ? "Editing a legally verified listing sends it back to the legal team for re-verification."
+                : "Your listing has been updated in the marketplace."}
+            </p>
+            {uploadIssues.length > 0 && (
+              <div className="hm-alert hm-alert--error" role="alert">
+                Some photos didn't upload:
+                <ul className="lf-errlist">{uploadIssues.map((m) => <li key={m}>{m}</li>)}</ul>
+              </div>
+            )}
+            <div className="lf-saved__actions">
+              <button className="hm-btn" onClick={() => navigateTo("property-details", saved.id)}>View property</button>
+              <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("my-properties")}>My properties</button>
+            </div>
+          </Card>
+        ) : (
+          <NextSteps property={saved} navigateTo={navigateTo} uploadIssues={uploadIssues} />
+        )}
       </AppShell>
     );
   }
 
-  return (
-    <AppShell active={isEdit ? "properties" : "add-property"} navigateTo={navigateTo} title={heading}>
-      <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("properties")}>
-        <ArrowLeft size={16} /> Back
-      </button>
+  const stepKey = WIZARD_STEPS[step].key;
+  const stepProps = { form, set, update, errors };
+  const last = step === WIZARD_STEPS.length - 1;
 
+  return (
+    <AppShell active={active} navigateTo={navigateTo} title={heading}>
       <PageHeader
         title={heading}
         subtitle={
           isEdit
-            ? "Update the details below. Editing sends the listing back for verification."
-            : "Your property is listed in the Property Marketplace immediately after submission. Property Verification and Property Protection are optional next steps."
+            ? "Update any step, then review and save."
+            : "Six short steps. Your listing goes live as soon as you submit; verification and protection are optional extras."
+        }
+        actions={
+          <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo(isEdit ? "my-properties" : "dashboard")}>
+            <ArrowLeft size={16} aria-hidden="true" /> Cancel
+          </button>
         }
       />
 
@@ -288,142 +352,77 @@ function AddProperty({ navigateTo, mode = "create" }) {
       )}
 
       {limitBlocked ? (
-        <Card style={{ textAlign: "center", padding: "2.5rem" }}>
-          <Crown size={40} color="var(--hm-primary)" />
-          <h2 style={{ marginTop: 12 }}>Free listing limit reached</h2>
-          <p style={{ color: "var(--hm-text-muted)", maxWidth: 480, margin: "0.5rem auto 0" }}>
-            Your free listing limit has been reached. Choose a membership plan to continue posting properties.
-          </p>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 20, flexWrap: "wrap" }}>
-            <button className="hm-btn" onClick={() => navigateTo("memberships")}>
-              View Membership Plans
-            </button>
-            <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("memberships")}>
-              Compare Plans
-            </button>
-            <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("dashboard")}>
-              Maybe Later
-            </button>
+        <Card className="lf-saved">
+          <Crown size={40} color="var(--hm-accent-dark)" aria-hidden="true" />
+          <h2>Free listing limit reached</h2>
+          <p>Your free listing limit has been reached. Choose a membership plan to continue posting properties.</p>
+          <div className="lf-saved__actions">
+            <button className="hm-btn" onClick={() => navigateTo("memberships")}>View Membership Plans</button>
+            <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("dashboard")}>Maybe Later</button>
           </div>
         </Card>
       ) : (
-      <Card>
-        <form className="ap-form" onSubmit={submit} noValidate>
-          {field("title", "Property title", { placeholder: "e.g. 3BHK apartment near MG Road" })}
+        <div className="lf">
+          <nav className="lf-steps" aria-label="Listing steps">
+            <ol>
+              {WIZARD_STEPS.map((s, i) => (
+                <li key={s.key} className={i === step ? "is-current" : i < step ? "is-done" : ""}>
+                  <button type="button" onClick={() => goTo(i)} aria-current={i === step ? "step" : undefined}>
+                    <span className="lf-steps__n">{i < step ? <CheckCircle2 size={14} aria-hidden="true" /> : i + 1}</span>
+                    <span className="lf-steps__l">{s.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
 
-          <div className="ap-form__row">
-            <div className="hm-field">
-              <label className="hm-label" htmlFor="ap-type">Type</label>
-              <select id="ap-type" className="hm-select" value={form.property_type} onChange={set("property_type")}>
-                {TYPES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
-              </select>
-            </div>
-            <div className="hm-field">
-              <label className="hm-label" htmlFor="ap-purpose">Purpose</label>
-              <select id="ap-purpose" className="hm-select" value={form.purpose} onChange={set("purpose")}>
-                {PURPOSES.map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+          <Card className="lf-card">
+            <h2 className="lf-card__h" tabIndex={-1} ref={headingRef}>
+              <span>Step {step + 1} of {WIZARD_STEPS.length}</span> {WIZARD_STEPS[step].label}
+            </h2>
 
-          <div className="hm-field">
-            <label className="hm-label" htmlFor="ap-description">Description</label>
-            <textarea
-              id="ap-description"
-              className="hm-textarea"
-              rows={4}
-              value={form.description}
-              onChange={set("description")}
-              aria-invalid={Boolean(errors.description)}
-              placeholder="Key features, condition, nearby landmarks…"
-            />
-            {errors.description && <span className="hm-error-text">{errors.description}</span>}
-          </div>
+            {serverError && <div className="hm-alert hm-alert--error" role="alert">{serverError}</div>}
 
-          <div className="ap-form__row">
-            {field("price", "Price (INR)", { type: "number", min: "0", placeholder: "5000000" })}
-            {field("area", "Area (sq.ft)", { type: "number", min: "0", placeholder: "1200" })}
-          </div>
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (last) submit();
+                else next();
+              }}
+            >
+              {stepKey === "category" && <CategoryStep {...stepProps} />}
+              {stepKey === "location" && <LocationStep {...stepProps} />}
+              {stepKey === "details" && <DetailsStep {...stepProps} />}
+              {stepKey === "amenities" && <AmenitiesStep {...stepProps} />}
+              {stepKey === "photos" && (
+                <PhotosStep form={form} photos={photos} setPhotos={setPhotos} photoErrors={photoErrors} onPick={onPick} />
+              )}
+              {stepKey === "review" && <ReviewStep form={form} photos={photos} goTo={goTo} />}
 
-          <div className="ap-form__row">
-            {field("bedrooms", "Bedrooms", { type: "number", min: "0" })}
-            {field("bathrooms", "Bathrooms", { type: "number", min: "0" })}
-          </div>
-
-          <p className="hm-alert hm-alert--info" style={{ margin: "4px 0" }}>
-            The marketplace lists properties located in India. Owners and buyers can be anywhere.
-          </p>
-
-          {field("location", "Street address / project", { placeholder: "House no., street, project name" })}
-
-          <div className="ap-form__row">
-            {field("locality", "Locality / area", { placeholder: "e.g. Indiranagar" })}
-            {field("city", "City", { placeholder: "e.g. Bengaluru" })}
-          </div>
-
-          <div className="ap-form__row">
-            <div className="hm-field">
-              <label className="hm-label" htmlFor="ap-state">State / union territory</label>
-              <select
-                id="ap-state"
-                className="hm-input"
-                value={form.state}
-                onChange={set("state")}
-                aria-invalid={Boolean(errors.state)}
-              >
-                <option value="">Select…</option>
-                {form.state && ![...INDIAN_STATES, ...UNION_TERRITORIES].includes(form.state) && (
-                  <option value={form.state}>{form.state}</option>
+              <div className="lf-nav">
+                <button type="button" className="hm-btn hm-btn--ghost" onClick={back} disabled={step === 0 || status === "saving"}>
+                  <ArrowLeft size={16} aria-hidden="true" /> Back
+                </button>
+                {status === "saving" && <span className="lf-progress" role="status">{progress}</span>}
+                {last ? (
+                  <button type="submit" className="hm-btn" disabled={status === "saving"}>
+                    {status === "saving" ? (
+                      <><span className="hm-spinner" /> Saving…</>
+                    ) : (
+                      <><Send size={16} aria-hidden="true" /> {isEdit ? "Save changes" : "Publish listing"}</>
+                    )}
+                  </button>
+                ) : (
+                  <button type="submit" className="hm-btn">
+                    Continue <ArrowRight size={16} aria-hidden="true" />
+                  </button>
                 )}
-                <optgroup label="States">
-                  {INDIAN_STATES.map((n) => <option key={n} value={n}>{n}</option>)}
-                </optgroup>
-                <optgroup label="Union territories">
-                  {UNION_TERRITORIES.map((n) => <option key={n} value={n}>{n}</option>)}
-                </optgroup>
-              </select>
-              {errors.state && <span className="hm-error-text">{errors.state}</span>}
-            </div>
-            {field("pincode", "PIN code", { inputMode: "numeric", maxLength: 7, placeholder: "560038" })}
-          </div>
-
-          <div className="hm-field">
-            <label className="hm-label" htmlFor="ap-image">
-              {isEdit ? "Replace photo (optional)" : "Photo (optional)"}
-            </label>
-            <label className="ap-upload">
-              <UploadCloud size={18} />
-              <span>{image ? image.name : "Choose an image (JPG/PNG/WEBP, ≤5 MB)"}</span>
-              <input
-                id="ap-image"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={onImage}
-                hidden
-              />
-            </label>
-            {imageErr && <span className="hm-error-text">{imageErr}</span>}
-          </div>
-
-          {serverError && (
-            <div className="hm-alert hm-alert--error" role="alert">{serverError}</div>
-          )}
-
-          <button className="hm-btn hm-btn--lg" disabled={status === "saving"}>
-            {status === "saving" ? (
-              <><span className="hm-spinner" /> Saving…</>
-            ) : isEdit ? (
-              "Save changes"
-            ) : (
-              "List Property"
-            )}
-          </button>
-        </form>
-      </Card>
+              </div>
+            </form>
+          </Card>
+        </div>
       )}
-
     </AppShell>
   );
 }
