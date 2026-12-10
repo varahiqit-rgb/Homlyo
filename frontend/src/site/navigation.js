@@ -252,7 +252,6 @@ export const FOOTER_COLUMNS = Object.freeze([
       { label: "Support & callbacks", to: "support" },
       { label: "Create an account", to: "register" },
       { label: "Sign in", to: "login" },
-      { label: "Photo credits", to: "photo-credits" },
     ],
   },
 ]);

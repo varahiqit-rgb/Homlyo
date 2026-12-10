@@ -188,7 +188,6 @@ body.st-noscroll { overflow: hidden; }
   position: absolute; left: 10px; top: 10px; font-size: 0.7rem; font-weight: 650; letter-spacing: 0.04em;
   background: rgba(8, 32, 26, 0.72); color: #fff; padding: 0.2rem 0.55rem; border-radius: 999px;
 }
-.st-photo__credit { position: absolute; right: 10px; bottom: 10px; font-size: 0.68rem; color: #fff; background: rgba(8, 32, 26, 0.6); padding: 0.15rem 0.5rem; border-radius: 999px; }
 
 /* ---------- forms ---------- */
 .st-field { display: grid; gap: 0.35rem; }
@@ -250,11 +249,6 @@ body.st-noscroll { overflow: hidden; }
 
 .st-acc__link { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hm-border); padding: 1rem 0; font: inherit; font-weight: 650; color: var(--hm-text); cursor: pointer; }
 
-/* Credits stay readable but out of the way of overlaid text */
-.st-photo__credit { max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.st-photo__credit:hover, .st-photo__credit:focus-within { white-space: normal; }
-.hp-cat__art .st-photo__credit { top: 8px; bottom: auto; right: 8px; opacity: 0.85; }
-.hp-hero__main .st-photo__credit { top: 42px; bottom: auto; left: 10px; right: auto; }
 
 /* ---------------------------------------------------------------- motion (site/effects.js; reveal rules live in styles/motion.css) */
 .st-header { transition: box-shadow 0.25s, background 0.25s; }

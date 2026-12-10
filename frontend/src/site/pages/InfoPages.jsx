@@ -10,7 +10,6 @@ import { asList } from "../../utils/format";
 import SiteLayout, { PageHero } from "../SiteLayout";
 import useGate from "../useGate";
 import Visual from "../media/Visual";
-import { STOCK_PHOTOS } from "../media/photos";
 import "./pages.css";
 
 // ---------------------------------------------------------------- Verify
@@ -312,46 +311,6 @@ export function SupportPage({ navigateTo }) {
         </div>
       </section>
       {modal}
-    </SiteLayout>
-  );
-}
-
-// ---------------------------------------------------------------- Photo credits
-/**
- * Licence record for every stock photo on the site (photos.js). These
- * photos illustrate marketing pages only; listing photos always come from
- * the person who listed the property.
- */
-export function PhotoCreditsPage({ navigateTo }) {
-  return (
-    <SiteLayout navigateTo={navigateTo}>
-      <PageHero
-        eyebrow="About this site"
-        title="Photo credits"
-        lede="The photographs on HOMLYO’s information pages are free-licence stock images. They are illustrations, not listed properties: a listing’s photos always come from its owner, agent or builder."
-        crumbs={[{ label: "Home", to: "home" }, { label: "Photo credits" }]}
-        navigateTo={navigateTo}
-      />
-      <section className="st-section">
-        <div className="st-wrap">
-          <ul className="pc-list">
-            {STOCK_PHOTOS.map((p) => (
-              <li key={p.file} className="pc-item">
-                <img src={p.file.replace(/\.webp$/, p.width > 800 ? "-800.webp" : ".webp")} alt={p.alt} loading="lazy" decoding="async" />
-                <div>
-                  <strong>{p.alt}</strong>
-                  <span>
-                    By <a href={p.source_url} target="_blank" rel="noopener noreferrer">{p.author}</a>
-                    {" · "}
-                    <a href={p.license_url} target="_blank" rel="noopener noreferrer license">{p.license}</a>
-                  </span>
-                  {p.changes && <small>{p.changes}</small>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
     </SiteLayout>
   );
 }

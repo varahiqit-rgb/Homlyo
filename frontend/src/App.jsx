@@ -79,7 +79,6 @@ const info = (name) => () => import("./site/pages/InfoPages").then((m) => ({ def
 const VerifyPage = lazyPage(info("VerifyPage"));
 const SecurePage = lazyPage(info("SecurePage"));
 const SupportPage = lazyPage(info("SupportPage"));
-const PhotoCreditsPage = lazyPage(info("PhotoCreditsPage"));
 const WhyPage = lazyPage(() => import("./site/pages/WhyHomlyo"));
 const areas = (name) => () => import("./site/pages/AreaPages").then((m) => ({ default: m[name] }));
 const AreasHub = lazyPage(areas("AreasHub"));
@@ -114,7 +113,7 @@ import "./App.css";
 const PUBLIC_PAGES = new Set([
   "home",
   // Public site: browsing, tools, guides and information need no account.
-  "search", "projects", "compare", "recent", "tools", "guides", "verify", "secure", "support", "why-homlyo", "areas", "photo-credits",
+  "search", "projects", "compare", "recent", "tools", "guides", "verify", "secure", "support", "why-homlyo", "areas",
   "login",
   "register",
   "verify-otp",
@@ -207,7 +206,7 @@ const PARAM_COMPONENTS = {
 };
 Object.assign(PAGE_COMPONENTS, {
   search: SearchPage, projects: ProjectsPage, compare: ComparePage, recent: RecentPage,
-  tools: ToolsHub, guides: GuidesHub, verify: VerifyPage, secure: SecurePage, support: SupportPage, "photo-credits": PhotoCreditsPage, "why-homlyo": WhyPage, areas: AreasHub, insights: InsightsPage,
+  tools: ToolsHub, guides: GuidesHub, verify: VerifyPage, secure: SecurePage, support: SupportPage, "why-homlyo": WhyPage, areas: AreasHub, insights: InsightsPage,
   "saved-searches": SavedSearchesPage, "site-visits": SiteVisitsPage, callbacks: CallbacksPage,
   professional: ProfessionalPage,
 });
@@ -393,7 +392,6 @@ function AppShellRouter() {
       {currentPage === "verify" && <VerifyPage navigateTo={navigateTo} />}
       {currentPage === "secure" && <SecurePage navigateTo={navigateTo} />}
       {currentPage === "support" && <SupportPage navigateTo={navigateTo} />}
-      {currentPage === "photo-credits" && <PhotoCreditsPage navigateTo={navigateTo} />}
       {currentPage === "why-homlyo" && <WhyPage navigateTo={navigateTo} />}
       {currentPage === "areas" && <AreasHub navigateTo={navigateTo} />}
       {isParamPage(currentPage) && <ParamPage page={currentPage} navigateTo={navigateTo} />}
