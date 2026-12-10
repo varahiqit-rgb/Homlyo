@@ -24,9 +24,10 @@ env/
 db.sqlite3
 db.sqlite3-journal
 
-# Django static/media generated files
-staticfiles/
-media/
+# Django static/media generated files (top level only: src/site/media/ and
+# public/media/ are frontend source and stock photos, and must be committed)
+/staticfiles/
+/media/
 
 # ============================================================
 # NODE / REACT

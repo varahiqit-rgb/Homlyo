@@ -36,6 +36,9 @@ db.sqlite3.*
 
 staticfiles/
 media/
+# Frontend source and stock photos are not Django uploads: keep them.
+!frontend/src/site/media/
+!frontend/public/media/
 
 # =========================
 # Logs
