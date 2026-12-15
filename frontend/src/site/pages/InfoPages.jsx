@@ -10,7 +10,10 @@ import { asList } from "../../utils/format";
 import SiteLayout, { PageHero } from "../SiteLayout";
 import useGate from "../useGate";
 import Visual from "../media/Visual";
+import CallHomlyo from "../../components/common/CallHomlyo";
+import { HOMLYO_PHONE } from "../../constants/contact";
 import "./pages.css";
+import { displayLabel } from "../../utils/displayLabel";
 
 // ---------------------------------------------------------------- Verify
 export function VerifyPage({ navigateTo }) {
@@ -181,7 +184,7 @@ export function SecurePage({ navigateTo }) {
 // ---------------------------------------------------------------- Support
 const TOPICS = [
   ["buying", "Buying a property"], ["selling", "Selling or listing a property"], ["renting", "Renting or leasing"],
-  ["verification", "Property Verification"], ["protection", "Property Protection Plans"], ["account", "My account"],
+  ["verification", "Property Verification"], ["protection", "Property Protection plans"], ["account", "My account"],
   ["other", "Something else"],
 ];
 const SLOTS = [["morning", "Morning (9 am – 12 pm)"], ["afternoon", "Afternoon (12 – 4 pm)"], ["evening", "Evening (4 – 7 pm)"]];
@@ -286,17 +289,25 @@ export function SupportPage({ navigateTo }) {
             )}
           </div>
           <div className="pg-stack">
+            <div className="st-card pg-callus">
+              <h2 className="st-h3"><PhoneCall size={18} aria-hidden="true" /> Call HOMLYO</h2>
+              <p className="st-muted">Speak to the HOMLYO team about buying, selling, renting, verification or protection.</p>
+              <p className="pg-callus__line">
+                <CallHomlyo className="pg-callus__link" label="Phone" />
+              </p>
+              <p className="st-muted st-small">Tap the number to call from your phone, or dial {HOMLYO_PHONE.local} from India.</p>
+            </div>
             <div className="st-card">
               <h2 className="st-h3"><MessagesSquare size={18} aria-hidden="true" /> Live chat</h2>
               <p className="st-muted">Message the HOMLYO team from your account. Replies appear in Messages and you’re notified.</p>
-              <button type="button" className="st-btn st-btn--ink" onClick={() => requireAuth(() => navigateTo("messages"), "messages")}>Open Messages</button>
+              <button type="button" className="st-btn st-btn--ink" onClick={() => requireAuth(() => navigateTo("messages"), "messages")}>Open messages</button>
             </div>
             {isAuthenticated && mine.length > 0 && (
               <div className="st-card">
                 <h2 className="st-h3"><CalendarDays size={18} aria-hidden="true" /> Your callback requests</h2>
                 <ul className="pg-mini">
                   {mine.slice(0, 5).map((c) => (
-                    <li key={c.id}><span>{c.topic_display} · {c.preferred_date} · {c.slot_display}</span><span className="st-pill">{c.status_display}</span></li>
+                    <li key={c.id}><span>{displayLabel(c.topic_display)} · {c.preferred_date} · {c.slot_display}</span><span className="st-pill">{displayLabel(c.status_display)}</span></li>
                   ))}
                 </ul>
                 <button type="button" className="st-link" onClick={() => navigateTo("callbacks")}>Manage requests →</button>
@@ -311,6 +322,42 @@ export function SupportPage({ navigateTo }) {
         </div>
       </section>
       {modal}
+    </SiteLayout>
+  );
+}
+
+// ---------------------------------------------------------------- Not found
+// Any URL the app doesn't know. Says so plainly (instead of quietly opening
+// the homepage) and offers the likely next steps.
+export function NotFoundPage({ navigateTo }) {
+  const path = typeof window !== "undefined" ? window.location.pathname : "";
+  return (
+    <SiteLayout navigateTo={navigateTo}>
+      <section className="st-section">
+        <div className="st-wrap pg-notfound">
+          <p className="st-eyebrow">Page not found</p>
+          <h1 className="st-h2">We couldn’t find that page</h1>
+          <p className="st-muted">
+            The link may be old or mistyped
+            {path && path !== "/" ? <> (<span className="pg-notfound__path">{path}</span>)</> : null}.
+            Try one of these instead.
+          </p>
+          <div className="pg-ctas">
+            <button type="button" className="st-btn st-btn--ink" onClick={() => navigateTo("home")}>
+              <Home size={17} aria-hidden="true" /> Go to the homepage
+            </button>
+            <button type="button" className="st-btn st-btn--ghost" onClick={() => navigateTo("search")}>
+              <Search size={17} aria-hidden="true" /> Search properties
+            </button>
+            <button type="button" className="st-btn st-btn--ghost" onClick={() => navigateTo("support")}>
+              <PhoneCall size={17} aria-hidden="true" /> Get help
+            </button>
+          </div>
+          <p className="st-muted st-small">
+            Need to talk to someone? <CallHomlyo label="Call HOMLYO" />
+          </p>
+        </div>
+      </section>
     </SiteLayout>
   );
 }

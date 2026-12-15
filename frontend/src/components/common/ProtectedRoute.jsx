@@ -33,7 +33,9 @@ export default function RequireAuth({
   useEffect(() => {
     if (!bootstrapped) return;
     if (!isAuthenticated) {
-      navigateTo(redirectTo);
+      // redirectTo={null}: the caller (App) already decides where a
+      // signed-out visitor goes.
+      if (redirectTo) navigateTo(redirectTo);
     } else if (roles && !hasRole(roles)) {
       navigateTo(fallback);
     }

@@ -7,6 +7,7 @@ import { IconHouse, IconArrowRight, IconCheckCircle } from "./icons";
 import { PROPERTY_SEARCH, LISTING_BADGES } from "../../constants/serviceNames";
 import { formatINR, mediaUrl } from "../../utils/format";
 import PropertyImage from "../ui/PropertyImage";
+import { displayLabel } from "../../utils/displayLabel";
 
 const inr = formatINR;
 
@@ -106,14 +107,14 @@ export default function MarketplacePreviewSection({ navigateTo, requireAuth }) {
                   <span className="hm-preview__loc">
                     <MapPin size={14} aria-hidden="true" />
                     {p.city ? `${p.city}${p.state ? ", " + p.state : ""}` : p.location || "—"}
-                    {p.purpose_display ? ` · ${p.purpose_display}` : ""}
+                    {displayLabel(p.purpose_display) ? ` · ${displayLabel(p.purpose_display)}` : ""}
                   </span>
                   <button
                     type="button"
                     className="hm-btn hm-btn--ghost hm-btn--block"
                     onClick={() => requireAuth(() => navigateTo("property-details", p.id), "property-details", p.id)}
                   >
-                    View Details <IconArrowRight width={15} height={15} />
+                    View details <IconArrowRight width={15} height={15} />
                   </button>
                 </div>
               </article>

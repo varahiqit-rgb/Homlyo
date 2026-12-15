@@ -15,20 +15,20 @@ import { SEARCH_CATEGORIES, RESIDENTIAL_TYPES, categoryLabel } from "./categorie
 export const PROPERTY_TYPES = Object.freeze([
   { key: "apartment", label: "Apartment", group: "residential" },
   { key: "villa", label: "Villa", group: "residential" },
-  { key: "house", label: "Independent House", group: "residential" },
-  { key: "builder_floor", label: "Builder Floor", group: "residential" },
-  { key: "office", label: "Office Space", group: "commercial" },
-  { key: "shop", label: "Shop / Showroom", group: "commercial" },
-  { key: "warehouse", label: "Warehouse / Godown", group: "commercial" },
-  { key: "commercial", label: "Other Commercial", group: "commercial" },
+  { key: "house", label: "Independent house", group: "residential" },
+  { key: "builder_floor", label: "Builder floor", group: "residential" },
+  { key: "office", label: "Office space", group: "commercial" },
+  { key: "shop", label: "Shop / showroom", group: "commercial" },
+  { key: "warehouse", label: "Warehouse / godown", group: "commercial" },
+  { key: "commercial", label: "Other commercial", group: "commercial" },
   { key: "plot", label: "Plot", group: "land" },
-  { key: "agricultural_land", label: "Agricultural Land", group: "land" },
+  { key: "agricultural_land", label: "Agricultural land", group: "land" },
 ]);
 
 export const TYPE_GROUP_LABELS = Object.freeze({
   residential: "Residential",
   commercial: "Commercial",
-  land: "Plots & Lands",
+  land: "Plots & lands",
 });
 
 const typesIn = (...groups) => PROPERTY_TYPES.filter((t) => groups.includes(t.group)).map((t) => t.key);

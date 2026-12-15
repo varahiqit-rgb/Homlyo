@@ -3,18 +3,18 @@ import { useScrollReveal } from "../../hooks/useScrollReveal";
 /**
  * The five steps of legal verification - the same step names the owner's
  * verification timeline uses (backend Property.verification_timeline:
- * step 4 reads "Additional Information Required" only when a correction
- * was requested, otherwise "Finalizing Legal Review").
+ * step 4 reads "Additional information required" only when a correction
+ * was requested, otherwise "Finalising legal review").
  */
 const STEPS = [
-  { title: "Verification Requested", text: "The owner uploads the required documents." },
-  { title: "Documents Received", text: "The legal team confirms the upload." },
-  { title: "Under Review by Legal Team", text: "Each document is checked." },
+  { title: "Verification requested", text: "The owner uploads the required documents." },
+  { title: "Documents received", text: "The legal team confirms the upload." },
+  { title: "Under review by the legal team", text: "Each document is checked." },
   {
-    title: "Finalizing Legal Review",
-    text: "Shown as Additional Information Required if the legal team asks for a correction.",
+    title: "Finalising legal review",
+    text: "Shown as “Additional information required” if the legal team asks for a correction.",
   },
-  { title: "Legal Verification Completed", text: "The legal team's decision. Verified listings carry the badge." },
+  { title: "Legal verification completed", text: "The legal team's decision. Verified listings carry the badge." },
 ];
 
 export default function VerificationStepsSection() {

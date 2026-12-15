@@ -17,7 +17,7 @@ const TYPES = [
   { label: "Commercial", Icon: Store },
 ];
 
-const PURPOSES = ["For Sale", "For Rent", "In Use"];
+const PURPOSES = ["for sale", "for rent", "in use"];
 
 export default function CategoriesSection({ navigateTo, requireAuth }) {
   const ref = useScrollReveal();

@@ -110,7 +110,7 @@ export default function ChatWidget({ navigateTo }) {
           className="cw__panel"
           role="dialog"
           aria-modal="false"
-          aria-label="HOMLYO Live Chat"
+          aria-label="HOMLYO live chat"
           ref={panelRef}
           tabIndex={-1}
         >
@@ -123,7 +123,7 @@ export default function ChatWidget({ navigateTo }) {
               <span className="cw__mark"><BrandMark /></span>
             )}
             <div className="cw__title">
-              <strong>{active?.kind === "listing" ? active.peer?.name || "Live chat" : withLister ? "Message the lister" : "HOMLYO Live Chat"}</strong>
+              <strong>{active?.kind === "listing" ? active.peer?.name || "Live chat" : withLister ? "Message the lister" : "HOMLYO live chat"}</strong>
               <span>{active?.kind === "listing" || withLister ? "Chat and voice call, numbers stay private" : "Chat or call our team"}</span>
             </div>
             <button type="button" className="cw__icon" onClick={() => setOpen(false)} aria-label="Close chat">
@@ -195,7 +195,7 @@ export default function ChatWidget({ navigateTo }) {
         className={`cw__launcher${open ? " is-open" : ""}`}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-label={open ? "Close HOMLYO Live Chat" : `Open HOMLYO Live Chat${unread ? `, ${unread} unread` : ""}`}
+        aria-label={open ? "Close HOMLYO live chat" : `Open HOMLYO live chat${unread ? `, ${unread} unread` : ""}`}
       >
         {open ? <X size={22} aria-hidden="true" /> : <MessageCircle size={22} aria-hidden="true" />}
         {!open && <span className="cw__label">Chat with us</span>}

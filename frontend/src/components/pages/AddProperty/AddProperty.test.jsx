@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   getSecurityPlans: vi.fn(),
   startAssessment: vi.fn(),
   getPaymentConfig: vi.fn(),
+  getMyProfessional: vi.fn(),
 }));
 vi.mock("../../../api/propertyApi", () => ({
   createProperty: api.createProperty, patchProperty: api.patchProperty,
@@ -35,6 +36,7 @@ vi.mock("../../../api/paymentApi", () => ({
 vi.mock("../../../api/membershipApi", () => ({
   getMyMembership: vi.fn().mockResolvedValue({ free_used: 1, free_limit: 5, free_remaining: 4, can_post_property: true }),
 }));
+vi.mock("../../../api/platformApi", () => ({ getMyProfessional: api.getMyProfessional }));
 vi.mock("../../../api/notificationApi", () => ({ getNotifications: vi.fn().mockResolvedValue([]) }));
 vi.mock("../../../auth/AuthContext", () => ({
   useAuth: () => ({ user: { name: "Owner", email: "o@example.com", role: "user" }, logout: vi.fn() }),
@@ -50,8 +52,10 @@ const PLANS = [
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   Object.values(api).forEach((f) => f.mockReset?.());
   api.getEnquiryCounts.mockResolvedValue({ received_new: 0 });
+  api.getMyProfessional.mockResolvedValue({ profile: null });
   api.createProperty.mockResolvedValue({ id: 42, title: "Corner plot" });
   api.patchProperty.mockResolvedValue({ id: 42 });
   api.uploadPropertyImage.mockResolvedValue({ id: 1 });
@@ -178,7 +182,7 @@ describe("Next steps", { timeout: 20000 }, () => {
     await reachNextSteps();
     fireEvent.click(screen.getByRole("button", { name: /^request assessment$/i }));
     expect(api.startAssessment).not.toHaveBeenCalled();
-    expect(screen.getByText("Request a Security Assessment?")).toBeTruthy();
+    expect(screen.getByText("Request a security assessment?")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: /^request assessment$/i }).at(-1));
     await waitFor(() => expect(api.startAssessment).toHaveBeenCalledWith(42));
     expect(await screen.findByText(/assessment requested/i)).toBeTruthy();
@@ -213,5 +217,93 @@ describe("Edit property", { timeout: 20000 }, () => {
     expect(await screen.findByText("Changes saved")).toBeTruthy();
     expect(api.patchProperty).toHaveBeenCalledWith(42, { furnishing: "semi" });
     expect(api.createProperty).not.toHaveBeenCalled();
+  });
+});
+
+describe("List a property - reliability", { timeout: 20000 }, () => {
+  const toReview = async () => {
+    render(<AddProperty navigateTo={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: /plots & lands/i }));
+    type("^Listing title", "Corner plot");
+    type("^Description", "East-facing plot in an approved layout.");
+    next();
+    type("Street address", "Plot 4");
+    type("^City", "Mysuru");
+    type("State / union territory", "Karnataka");
+    next();
+    type("Expected price", "4800000");
+  };
+
+  it("publishes only once when Publish is clicked twice", async () => {
+    let resolve;
+    api.createProperty.mockReturnValue(new Promise((r) => { resolve = r; }));
+    await toReview();
+    type("plot / land area", "2400");
+    for (let i = 0; i < 3; i += 1) next();
+    const publish = screen.getByRole("button", { name: /publish listing/i });
+    fireEvent.click(publish);
+    fireEvent.submit(publish.closest("form"));
+    resolve({ id: 42, title: "Corner plot" });
+    expect(await screen.findByText(/your listing is live/i)).toBeTruthy();
+    expect(api.createProperty).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts the area in another unit and sends it in sq.ft", async () => {
+    await toReview();
+    type("^Area unit", "sqyd");
+    type("plot / land area \\(sq.yd\\)", "200");
+    expect(screen.getByText("= 1,800 sq.ft")).toBeTruthy();
+    for (let i = 0; i < 3; i += 1) next();
+    expect(screen.getByText("200 sq.yd (1,800 sq.ft)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /publish listing/i }));
+    await screen.findByText(/your listing is live/i);
+    expect(api.createProperty.mock.calls[0][0]).toMatchObject({ area: "1800" });
+    expect(api.createProperty.mock.calls[0][0]).not.toHaveProperty("area_unit");
+  });
+
+  it("keeps an unfinished listing in this browser and can start over", async () => {
+    const first = render(<AddProperty navigateTo={vi.fn()} />);
+    type("^Listing title", "Half-written listing");
+    await waitFor(() => expect(localStorage.getItem("homlyo_listing_draft_v1")).toContain("Half-written listing"));
+    first.unmount();
+
+    render(<AddProperty navigateTo={vi.fn()} />);
+    expect(await screen.findByDisplayValue("Half-written listing")).toBeTruthy();
+    expect(screen.getByText(/we restored the listing you started/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /start over/i }));
+    expect(screen.queryByDisplayValue("Half-written listing")).toBeNull();
+    expect(localStorage.getItem("homlyo_listing_draft_v1")).toBeNull();
+  });
+
+  it("clears the draft once the listing is published", async () => {
+    await toReview();
+    type("plot / land area", "2400");
+    for (let i = 0; i < 3; i += 1) next();
+    fireEvent.click(screen.getByRole("button", { name: /publish listing/i }));
+    await screen.findByText(/your listing is live/i);
+    expect(localStorage.getItem("homlyo_listing_draft_v1")).toBeNull();
+  });
+
+  it("starts an agent's or builder's listing as listed by them", async () => {
+    api.getMyProfessional.mockResolvedValue({ profile: { kind: "builder", display_name: "Bela", company_name: "Bela Constructions" } });
+    render(<AddProperty navigateTo={vi.fn()} />);
+    type("^Listing title", "Builder flat");
+    type("^Description", "A new flat in our latest tower.");
+    next();
+    type("Street address", "Plot 4");
+    type("^City", "Mysuru");
+    type("State / union territory", "Karnataka");
+    next();
+    expect(await screen.findByDisplayValue("Bela Constructions")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Builder" }).checked).toBe(true);
+  });
+
+  it("explains a rate limit instead of claiming the free limit is used up", async () => {
+    api.createProperty.mockRejectedValue(Object.assign(new Error("Request was throttled."), { status: 429 }));
+    await toReview();
+    type("plot / land area", "2400");
+    for (let i = 0; i < 3; i += 1) next();
+    fireEvent.click(screen.getByRole("button", { name: /publish listing/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/please wait a while and try again/i);
   });
 });

@@ -7,6 +7,7 @@ import { errorMessageFrom } from "../../utils/apiErrors";
 import { AdminTable, Alert, Drawer, KeyValues, ListBody, Pagination, Tabs } from "../components";
 import { dateTime } from "../format";
 import useAdminQuery from "../useAdminQuery";
+import { displayLabel } from "../../utils/displayLabel";
 
 const STATUSES = [["open", "Open"], ["reviewing", "Under review"], ["resolved", "Resolved"], ["dismissed", "Dismissed"]];
 
@@ -29,9 +30,9 @@ export default function AdminListingReports({ navigateTo }) {
               <AdminTable caption="Listing reports" rows={rows} onRowClick={(r) => setSelected(r)}
                 columns={[
                   { key: "property_title", label: "Listing", render: (r) => <strong>{r.property_title}</strong> },
-                  { key: "reason", label: "Reason", render: (r) => r.reason_display },
+                  { key: "reason", label: "Reason", render: (r) => displayLabel(r.reason_display) },
                   { key: "count", label: "Open on listing", hideSm: true, render: (r) => r.open_reports_on_listing },
-                  { key: "status", label: "Status", render: (r) => (r.listing_on_hold ? `${r.status_display} · listing on hold` : r.status_display) },
+                  { key: "status", label: "Status", render: (r) => (r.listing_on_hold ? `${displayLabel(r.status_display)} · listing on hold` : displayLabel(r.status_display)) },
                   { key: "created_at", label: "Reported", hideSm: true, render: (r) => dateTime(r.created_at) },
                 ]} />
               <Pagination page={filters.page} count={query.data?.count || 0} onChange={(page) => setFilters((f) => ({ ...f, page }))} />
@@ -81,7 +82,7 @@ function ReportDrawer({ report: initial, onClose, onDone, navigateTo }) {
     }
   };
   return (
-    <Drawer open title={report.property_title} subtitle={`${report.reason_display} · ${report.status_display}`} onClose={onClose}>
+    <Drawer open title={report.property_title} subtitle={`${displayLabel(report.reason_display)} · ${displayLabel(report.status_display)}`} onClose={onClose}>
       {error && <Alert>{error}</Alert>}
       {done && <Alert tone="success">{done}</Alert>}
       <KeyValues items={[

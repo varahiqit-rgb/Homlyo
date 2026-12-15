@@ -8,6 +8,7 @@ import { errorMessageFrom } from "../../utils/apiErrors";
 import { AdminTable, Alert, Drawer, KeyValues, ListBody, Pagination, Tabs } from "../components";
 import { dateTime } from "../format";
 import useAdminQuery from "../useAdminQuery";
+import { displayLabel } from "../../utils/displayLabel";
 
 const PAGE_SIZE = 20;
 const STATUSES = [
@@ -98,7 +99,7 @@ export default function AdminListingEnquiries() {
                     ),
                   },
                   { key: "message", label: "Message", hideSm: true, render: (e) => e.message },
-                  { key: "status", label: "Status", render: (e) => <Badge status={BADGE[e.status]}>{e.status_display}</Badge> },
+                  { key: "status", label: "Status", render: (e) => <Badge status={BADGE[e.status]}>{displayLabel(e.status_display)}</Badge> },
                   { key: "created_at", label: "Sent", hideSm: true, render: (e) => dateTime(e.created_at) },
                 ]}
               />
@@ -150,7 +151,7 @@ function ListingEnquiryDrawer({ enquiry: e, onClose, onChanged }) {
         items={[
           ["From", e.sender_name],
           ["To (owner)", e.recipient_name],
-          ["Status", e.status_display],
+          ["Status", displayLabel(e.status_display)],
           ["Sent", dateTime(e.created_at)],
           ["Read", dateTime(e.read_at)],
         ]}

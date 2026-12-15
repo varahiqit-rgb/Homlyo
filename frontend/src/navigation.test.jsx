@@ -149,3 +149,39 @@ describe("AppShell sidebar", () => {
     expect(labels.indexOf("Home")).toBeLessThan(labels.findIndex((l) => l.startsWith("Overview")));
   });
 });
+
+describe("Signed-out visitors and unknown links", () => {
+  it("a link to a members-only page remembers it for after sign-in", async () => {
+    openUrl("/add-property");
+    render(<App />);
+    expect(await screen.findByText("HOME PAGE")).toBeTruthy();
+    expect(window.sessionStorage.getItem("homlyo_redirect_after_login")).toBe("add-property");
+  });
+
+  it("clicking a members-only link while signed out opens sign in, not the homepage", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "to dashboard" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/login"));
+    expect(window.sessionStorage.getItem("homlyo_redirect_after_login")).toBe("dashboard");
+  });
+
+  it("an unknown address shows Page not found and keeps the URL", async () => {
+    openUrl("/this-page-does-not-exist");
+    render(<App />);
+    expect(await screen.findByText("We couldn’t find that page")).toBeTruthy();
+    expect(window.location.pathname).toBe("/this-page-does-not-exist");
+    expect(screen.getAllByRole("link", { name: /call homlyo/i })[0].getAttribute("href")).toBe("tel:+918328143084");
+  });
+
+  it("a deep link with a nested unknown segment is not treated as a known page", async () => {
+    openUrl("/foo/login");
+    render(<App />);
+    expect(await screen.findByText("We couldn’t find that page")).toBeTruthy();
+  });
+
+  it("only the reset page (or the site root) reads ?token=", async () => {
+    openUrl("/support?token=abc");
+    render(<App />);
+    await waitFor(() => expect(window.location.pathname).toBe("/support"));
+  });
+});

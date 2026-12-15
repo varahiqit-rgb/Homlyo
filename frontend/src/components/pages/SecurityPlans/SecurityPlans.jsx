@@ -112,9 +112,9 @@ function SecurityPlans({ navigateTo }) {
   };
 
   return (
-    <AppShell active="security-plans" navigateTo={navigateTo} title="Protection Plans">
+    <AppShell active="security-plans" navigateTo={navigateTo} title="Protection plans">
       <PageHeader
-        title="Protection Plans"
+        title="Protection plans"
         subtitle="Choose the Property Protection plan that fits your property."
         actions={
           <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("orders")}>

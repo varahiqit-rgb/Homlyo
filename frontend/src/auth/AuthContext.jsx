@@ -36,6 +36,21 @@ import { safeSet } from "../utils/storage";
 
 const AuthContext = createContext(null);
 
+// A connection error (no HTTP status) on start-up is usually momentary - a
+// flaky mobile network or the server restarting. Retry it a couple of times
+// before showing the user as signed out. A real 401/403 is never retried.
+const STARTUP_RETRY_MS = [800, 2000];
+async function fetchMeRetrying() {
+  for (let i = 0; ; i += 1) {
+    try {
+      return await fetchMe();
+    } catch (err) {
+      if (err?.status || i >= STARTUP_RETRY_MS.length) throw err;
+      await new Promise((r) => setTimeout(r, STARTUP_RETRY_MS[i]));
+    }
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [bootstrapped, setBootstrapped] = useState(false);
@@ -61,10 +76,12 @@ export function AuthProvider({ children }) {
         return;
       }
       try {
-        const me = await fetchMe();
+        const me = await fetchMeRetrying();
         if (mounted.current) applyUser(me);
       } catch {
-        // invalid/expired session - the API layer already cleared tokens
+        // invalid/expired session - the API layer already cleared tokens.
+        // (Still unreachable after the retries: tokens are kept, so the
+        // next page load signs the user straight back in.)
         if (mounted.current) setUser(null);
       } finally {
         if (mounted.current) setBootstrapped(true);

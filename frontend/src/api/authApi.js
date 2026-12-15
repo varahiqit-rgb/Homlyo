@@ -202,6 +202,14 @@ export const logoutUser = async () => {
 export const requestPasswordReset = async (email) =>
   apiPost("/api/accounts/password-reset/", { email }, { authenticated: false });
 
+// Forgot password step 2: the e-mailed code -> { reset_token } for step 3.
+export const verifyPasswordResetOtp = async (email, otp) =>
+  apiPost(
+    "/api/accounts/password-reset/verify-otp/",
+    { email, otp },
+    { authenticated: false }
+  );
+
 export const confirmPasswordReset = async ({
   token,
   newPassword,

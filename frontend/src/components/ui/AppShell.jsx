@@ -67,13 +67,13 @@ const NAV = [
   { key: "tools", label: "Calculators", icon: Calculator },
   { key: "guides", label: "Guides", icon: BookOpen },
   { key: "my-properties", label: "My properties", icon: House, group: "Sell & rent out", tone: "neutral" },
-  { key: "add-property", label: "Add property", icon: Plus },
+  { key: "add-property", label: "List a property", icon: Plus },
   { key: "insights", label: "Listing insights", icon: BarChart3 },
   { key: "enquiries", label: "Enquiries", icon: Inbox },
   { key: "professional", label: "Agent / builder profile", icon: Briefcase },
   { key: "verification", label: "Property Verification", icon: BadgeCheck, group: "Verify", tone: "verify" },
   { key: "security", label: "Property Protection", icon: ShieldHalf, group: "Secure", tone: "secure" },
-  { key: "security-plans", label: "Protection Plans", icon: ShieldCheck },
+  { key: "security-plans", label: "Protection plans", icon: ShieldCheck },
   { key: "inspections", label: "Inspections", icon: ClipboardCheck },
   { key: "messages", label: "Messages & support", icon: MessagesSquare, group: "Help", tone: "neutral" },
   { key: "callbacks", label: "Callback requests", icon: PhoneCall },
@@ -84,7 +84,7 @@ const NAV = [
   { key: "profile", label: "Profile", icon: UserRound },
   { key: "settings", label: "Settings", icon: SettingsIcon },
   // Back office - only shown when /me reports the capability.
-  { key: "staff-visits", label: "Protection Visits", icon: CalendarCheck, group: "Security team",
+  { key: "staff-visits", label: "Protection visits", icon: CalendarCheck, group: "Security team",
     tone: "neutral", visible: canManageAssessments },
   // Separate Admin Dashboard (/admin/...). Shown only for the server's
   // `can_access_admin_panel` flag; the admin API enforces it on every request.

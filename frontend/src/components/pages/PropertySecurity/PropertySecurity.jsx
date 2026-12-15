@@ -28,6 +28,7 @@ import {
 import { getMyOrders } from "../../../api/orderApi";
 import { safeSessionSet } from "../../../utils/storage";
 import { asList, formatDate, formatINR } from "../../../utils/format";
+import { displayLabel } from "../../../utils/displayLabel";
 
 const inr = formatINR;
 const fmt = (v) => formatDate(v);
@@ -255,7 +256,7 @@ function PropertySecurity({ navigateTo }) {
         {stage.key === "assessment" && (
           <>
             <dl className="sp-dl">
-              <div><dt>Assessment</dt><dd>{stage.assessment.status_display}</dd></div>
+              <div><dt>Assessment</dt><dd>{displayLabel(stage.assessment.status_display)}</dd></div>
               <div><dt>Eligibility</dt><dd><StatusBadge status={stage.assessment.eligibility} /></dd></div>
               {stage.assessment.scheduled_date && (
                 <div><dt>Inspection</dt><dd>{fmt(stage.assessment.scheduled_date)}</dd></div>
@@ -311,7 +312,7 @@ function PropertySecurity({ navigateTo }) {
                 disabled={startingId === prop.id}
                 onClick={() => beginAssessment(prop)}
               >
-                {startingId === prop.id ? "Starting…" : "Start Security Assessment"}
+                {startingId === prop.id ? "Starting…" : "Start security assessment"}
               </button>
               <button className="hm-btn hm-btn--ghost" onClick={() => choosePlan(prop)}>
                 Skip to plans
@@ -365,10 +366,10 @@ function PropertySecurity({ navigateTo }) {
         <EmptyState
           icon={ShieldHalf}
           title="No properties to protect yet"
-          message="Add a property first — you can secure it whether or not it's publicly listed."
+          message="List a property first — you can secure it whether or not it's publicly listed."
           action={
             <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-              Add a property
+              List a property
             </button>
           }
         />

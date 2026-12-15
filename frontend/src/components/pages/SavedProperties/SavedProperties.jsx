@@ -70,7 +70,7 @@ function SavedProperties({ navigateTo }) {
   const pageCount = Math.max(1, Math.ceil(state.count / PAGE_SIZE));
 
   return (
-    <AppShell active="saved-properties" navigateTo={navigateTo} title="Saved Properties">
+    <AppShell active="saved-properties" navigateTo={navigateTo} title="Saved properties">
       <PageHeader
         title="Saved properties"
         subtitle={state.status === "ready" ? `${state.count} saved` : "Your shortlist"}

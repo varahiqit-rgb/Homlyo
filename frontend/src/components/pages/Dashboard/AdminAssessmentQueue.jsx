@@ -11,6 +11,7 @@ import {
   decideAssessment,
 } from "../../../api/securityApi";
 import { formatDate } from "../../../utils/format";
+import { displayLabel } from "../../../utils/displayLabel";
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -92,7 +93,7 @@ export default function AdminAssessmentQueue() {
                     {formatDate(a.created_at)}
                   </span>
                   <div style={{ marginTop: 6 }}>
-                    <Badge status={a.status}>{a.status_display}</Badge>
+                    <Badge status={a.status}>{displayLabel(a.status_display)}</Badge>
                     {a.priority && <Badge status="verified">Priority</Badge>}
                   </div>
                 </div>

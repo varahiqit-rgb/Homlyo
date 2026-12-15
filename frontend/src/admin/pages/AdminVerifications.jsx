@@ -3,7 +3,8 @@ import { FileText, RefreshCw, Search } from "lucide-react";
 
 import Card, { PageHeader } from "../../components/ui/Card";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import StatusBadge from "../../components/ui/StatusBadge";
+import VerificationChip from "../../components/ui/VerificationChip";
+import { DOC_STATUS, verificationState } from "../../utils/verificationStatus";
 import { ErrorState, ListSkeleton } from "../../components/ui/States";
 import { errorMessageFrom } from "../../utils/apiErrors";
 import {
@@ -23,7 +24,7 @@ const DECISIONS = [
   { action: "start_review", label: "Start review", from: ["pending"] },
   { action: "documents_received", label: "Documents received", from: ["pending", "in_review"] },
   { action: "approve", label: "Approve", from: ["pending", "in_review"], tone: "success" },
-  { action: "request_correction", label: "Request correction", from: ["pending", "in_review"], reason: true },
+  { action: "request_correction", label: "Request more information", from: ["pending", "in_review"], reason: true },
   { action: "reject", label: "Reject", from: ["pending", "in_review", "approved"], reason: true, tone: "danger" },
 ];
 const DOC_STATUSES = ["uploaded", "received", "in_review", "verified", "needs_correction"];
@@ -81,9 +82,9 @@ function PropertyQueue() {
           onChange={(e) => setFilter("verification_status", e.target.value)}
         >
           <option value="">Awaiting decision</option>
-          <option value="pending">Pending</option>
-          <option value="in_review">In review</option>
-          <option value="rejected">Rejected / needs correction</option>
+          <option value="pending">Submitted</option>
+          <option value="in_review">Under review</option>
+          <option value="rejected">Rejected or more information required</option>
           <option value="approved">Approved</option>
         </select>
         <button className="hm-btn" type="submit"><Search size={15} /> Search</button>
@@ -111,8 +112,8 @@ function PropertyQueue() {
                   ),
                 },
                 { key: "owner", label: "Owner", hideSm: true, render: (p) => p.owner?.email || "—" },
-                { key: "document_count", label: "Docs", className: "adm-num" },
-                { key: "verification_status", label: "State", render: (p) => <StatusBadge status={p.verification_status} /> },
+                { key: "document_count", label: "Docs", className: "adm-num", hideSm: true },
+                { key: "verification_status", label: "State", render: (p) => <VerificationChip stateKey={verificationState(p)} /> },
                 { key: "created_at", label: "Submitted", hideSm: true, render: (p) => date(p.created_at) },
               ]}
             />
@@ -183,7 +184,7 @@ function VerificationDrawer({ id, onClose, onChanged }) {
             <h3 className="adm-section-title">Status</h3>
             <KeyValues
               items={[
-                ["State", <StatusBadge key="s" status={p.verification_status} size="lg" />],
+                ["State", <VerificationChip key="s" stateKey={verificationState(p, p.documents)} />],
                 ["Verified on", dateTime(p.verified_at)],
                 ["Last reason", p.rejection_reason || "—"],
                 ["Owner account verified", <Check key="o" ok={p.owner?.is_verified} />],
@@ -253,7 +254,7 @@ function DocumentRow({ doc, onOpen, onReview }) {
       <button className="hm-btn hm-btn--ghost" onClick={() => onOpen(doc)}>Open</button>
       <div className="adm-actions" style={{ width: "100%", marginTop: 8 }}>
         <select className="hm-select" aria-label="Document status" style={{ width: "auto" }} value={status} onChange={(e) => setStatus(e.target.value)}>
-          {DOC_STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
+          {DOC_STATUSES.map((s) => <option key={s} value={s}>{DOC_STATUS[s]?.label || humanize(s)}</option>)}
         </select>
         <input
           className="hm-input"

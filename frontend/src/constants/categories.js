@@ -35,19 +35,19 @@ export const HOME_CATEGORIES = Object.freeze([
   },
   {
     key: "plots",
-    label: "Plots & Lands",
+    label: "Plots & lands",
     Icon: LandPlot,
     description: "Residential plots and agricultural land.",
   },
   {
     key: "new_projects",
-    label: "New Projects",
+    label: "New projects",
     Icon: Layers,
     description: "Listings in newly launched or under-construction projects.",
   },
   {
     key: "gated",
-    label: "Gated Communities",
+    label: "Gated communities",
     Icon: ShieldCheck,
     description: "Properties inside gated, managed communities.",
   },
@@ -79,9 +79,9 @@ export const isCategoryKey = (key) => CATEGORY_KEYS.includes(key);
  * (no longer offered for new listings); it is shown neutrally.
  */
 export const PURPOSE_LABELS = Object.freeze({
-  sale: "For Sale",
-  rent: "For Rent",
-  lease: "For Lease",
+  sale: "For sale",
+  rent: "For rent",
+  lease: "For lease",
   use: "Personal use",
 });
 

@@ -83,7 +83,7 @@ describe("My Properties", () => {
     api.getProperties.mockResolvedValue({ count: 1, results: [{ ...row, verification_status: "not_requested", is_verified: false }] });
     const navigateTo = vi.fn();
     render(<MyProperties navigateTo={navigateTo} />);
-    expect(await screen.findByText("Inspection Scheduled")).toBeTruthy();
+    expect(await screen.findByText("Inspection scheduled")).toBeTruthy();
     expect(screen.getByText("Verification not requested")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /request security assessment/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /request verification for sea view flat/i }));

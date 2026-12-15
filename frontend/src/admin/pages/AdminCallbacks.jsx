@@ -7,6 +7,7 @@ import { errorMessageFrom } from "../../utils/apiErrors";
 import { AdminTable, Alert, Drawer, KeyValues, ListBody, Pagination, Tabs } from "../components";
 import { dateTime } from "../format";
 import useAdminQuery from "../useAdminQuery";
+import { displayLabel } from "../../utils/displayLabel";
 
 const STATUSES = [["requested", "Requested"], ["scheduled", "Scheduled"], ["completed", "Completed"], ["cancelled", "Cancelled"]];
 
@@ -28,10 +29,10 @@ export default function AdminCallbacks() {
               <AdminTable caption="Callback requests" rows={rows} onRowClick={(r) => setSelected(r)}
                 columns={[
                   { key: "user", label: "Member", render: (r) => <strong>{r.user_name || r.user_email}</strong> },
-                  { key: "topic", label: "Topic", render: (r) => r.topic_display },
+                  { key: "topic", label: "Topic", render: (r) => displayLabel(r.topic_display) },
                   { key: "when", label: "When", render: (r) => `${r.preferred_date} · ${r.slot_display}` },
                   { key: "phone", label: "Phone", hideSm: true, render: (r) => r.phone },
-                  { key: "status", label: "Status", render: (r) => r.status_display },
+                  { key: "status", label: "Status", render: (r) => displayLabel(r.status_display) },
                 ]} />
               <Pagination page={filters.page} count={query.data?.count || 0} onChange={(page) => setFilters((f) => ({ ...f, page }))} />
             </>
@@ -59,7 +60,7 @@ function CallbackDrawer({ cb, onClose, onDone }) {
     }
   };
   return (
-    <Drawer open title={cb.user_name || cb.user_email} subtitle={`${cb.topic_display} · ${cb.status_display}`} onClose={onClose}>
+    <Drawer open title={cb.user_name || cb.user_email} subtitle={`${displayLabel(cb.topic_display)} · ${displayLabel(cb.status_display)}`} onClose={onClose}>
       {error && <Alert>{error}</Alert>}
       <KeyValues items={[
         ["Phone", <a key="p" href={`tel:${cb.phone}`}>{cb.phone}</a>],

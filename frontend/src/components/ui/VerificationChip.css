@@ -1,0 +1,19 @@
+/* Shared Property Verification status chip (owner, reviewer and admin screens). */
+.vf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--hm-radius-pill);
+  font-size: var(--hm-fs-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.vf-chip--neutral { background: var(--hm-bg-alt); color: var(--hm-text-muted); border-color: var(--hm-border); }
+.vf-chip--info { background: var(--hm-info-bg); color: var(--hm-primary-darker); }
+.vf-chip--warning { background: var(--hm-warning-bg); color: #7a4a00; border-color: var(--hm-warning-border); }
+.vf-chip--danger { background: var(--hm-danger-bg); color: var(--hm-danger); border-color: var(--hm-danger-border); }
+.vf-chip--success { background: var(--hm-success-bg); color: var(--hm-success); border-color: var(--hm-success-border); }
+

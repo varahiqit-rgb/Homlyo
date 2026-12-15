@@ -61,7 +61,7 @@ describe("Property Finder - category tabs", () => {
     const labels = within(screen.getByRole("group", { name: /property category/i }))
       .getAllByRole("button").map((b) => b.textContent.replace(/\d+$/, ""));
     expect(labels).toEqual([
-      "All", "Buy", "Rent", "Commercial", "Plots & Lands", "New Projects", "Gated Communities",
+      "All", "Buy", "Rent", "Commercial", "Plots & lands", "New projects", "Gated communities",
     ]);
     openFilters();
     expect(screen.queryByText(/in use/i)).toBeNull();
@@ -110,7 +110,7 @@ describe("Property Finder - category tabs", () => {
     fireEvent.change(screen.getByLabelText(/minimum area/i), { target: { value: "1000" } });
     await waitFor(() => expect(lastQuery().get("min_area")).toBe("1000"));
 
-    fireEvent.click(tab("New Projects"));
+    fireEvent.click(tab("New projects"));
     fireEvent.change(screen.getByLabelText("Project name"), { target: { value: "Sky Tower" } });
     await waitFor(() => expect(lastQuery().get("project")).toBe("Sky Tower"));
     fireEvent.click(tab("Gated"));

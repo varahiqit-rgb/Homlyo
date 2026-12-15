@@ -125,7 +125,7 @@ describe("Dashboard overview", () => {
     render(<Dashboard navigateTo={navigateTo} />);
     const list = await screen.findByLabelText("Services by listing");
     expect(list.textContent).toContain("Not requested");
-    expect(list.textContent).toContain("Inspection Scheduled");
+    expect(list.textContent).toContain("Inspection scheduled");
     fireEvent.click(screen.getByRole("button", { name: "Request verification" }));
     expect(navigateTo).toHaveBeenCalledWith("verification", 1);
     expect(screen.getByText(/can't be bought while online payments are switched off/i)).toBeTruthy();

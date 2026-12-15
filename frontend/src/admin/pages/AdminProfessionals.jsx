@@ -8,6 +8,7 @@ import { errorMessageFrom } from "../../utils/apiErrors";
 import { AdminTable, Alert, Drawer, KeyValues, ListBody, Pagination, Tabs } from "../components";
 import { dateTime } from "../format";
 import useAdminQuery from "../useAdminQuery";
+import { displayLabel } from "../../utils/displayLabel";
 
 const STATUSES = [
   ["pending", "Under review"], ["changes_requested", "Changes requested"], ["verified", "Verified"], ["rejected", "Not approved"],
@@ -32,11 +33,11 @@ export default function AdminProfessionals() {
               <AdminTable caption="Professional applications" rows={rows} onRowClick={(r) => setSelected(r)}
                 columns={[
                   { key: "display_name", label: "Name", render: (r) => <strong>{r.display_name}</strong> },
-                  { key: "kind", label: "Type", render: (r) => r.kind_display },
+                  { key: "kind", label: "Type", render: (r) => displayLabel(r.kind_display) },
                   { key: "rera", label: "RERA no.", hideSm: true, render: (r) => r.rera_number || "—" },
                   { key: "city", label: "City", hideSm: true, render: (r) => r.city },
                   { key: "docs", label: "Docs", render: (r) => (r.documents || []).length },
-                  { key: "status", label: "Status", render: (r) => r.status_display },
+                  { key: "status", label: "Status", render: (r) => displayLabel(r.status_display) },
                   { key: "submitted_at", label: "Submitted", hideSm: true, render: (r) => dateTime(r.submitted_at) },
                 ]} />
               <Pagination page={filters.page} count={query.data?.count || 0} onChange={(page) => setFilters((f) => ({ ...f, page }))} />
@@ -74,7 +75,7 @@ function ReviewDrawer({ pro, onClose, onDone }) {
     }
   };
   return (
-    <Drawer open title={pro.display_name} subtitle={`${pro.kind_display} · ${pro.status_display}`} onClose={onClose}>
+    <Drawer open title={pro.display_name} subtitle={`${displayLabel(pro.kind_display)} · ${displayLabel(pro.status_display)}`} onClose={onClose}>
       {error && <Alert>{error}</Alert>}
       <KeyValues items={[
         ["Account", `${pro.user_name || "—"} (${pro.user_email})`],
@@ -91,7 +92,7 @@ function ReviewDrawer({ pro, onClose, onDone }) {
         <ul className="adm-doclist">
           {pro.documents.map((d) => (
             <li key={d.id}>
-              {d.doc_type_display}{d.original_name ? ` · ${d.original_name}` : ""}{" "}
+              {displayLabel(d.doc_type_display)}{d.original_name ? ` · ${d.original_name}` : ""}{" "}
               <button type="button" className="hm-btn hm-btn--ghost" onClick={() => view(d)}>Open</button>
             </li>
           ))}

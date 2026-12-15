@@ -1,0 +1,12 @@
+# SPA fallback for Apache hosts (cPanel / shared hosting).
+# Existing files and folders are served as-is; every other path gets the
+# app's index.html so /login, /dashboard and /reset-password?token=...
+# never return the host's 404 page on refresh or from an e-mail link.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>

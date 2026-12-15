@@ -1,0 +1,4 @@
+# SPA fallback (Netlify, Cloudflare Pages). Real files (assets/, media/,
+# fonts/, robots.txt...) are served first; every other path - /login,
+# /dashboard, /reset-password?token=... - gets the app, which routes it.
+/*    /index.html   200

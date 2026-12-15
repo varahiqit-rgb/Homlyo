@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, ListSkeleton } from "../../components/ui/States
 import { tabLabel } from "../../constants/finder";
 import { asList, formatDate } from "../../utils/format";
 import "./member.css";
+import { displayLabel } from "../../utils/displayLabel";
 
 const errText = (err, fb) => {
   const d = err?.data?.errors || err?.data || {};
@@ -201,7 +202,7 @@ export function SiteVisitsPage({ navigateTo }) {
               {v.owner_note && <span className="mb-quote">Owner: “{v.owner_note}”</span>}
             </div>
             <div className="mb-row__actions">
-              <span className={`ap-badge ap-badge--${VISIT_TONE[v.status] || "neutral"}`}>{v.status_display}</span>
+              <span className={`ap-badge ap-badge--${VISIT_TONE[v.status] || "neutral"}`}>{displayLabel(v.status_display)}</span>
               {v.role === "owner" && v.status === "requested" && (
                 <>
                   <button type="button" className="hm-btn" disabled={busy === v.id} onClick={() => setConfirming(v)}><Check size={16} /> Confirm</button>
@@ -282,14 +283,14 @@ export function CallbacksPage({ navigateTo }) {
         {list.map((c) => (
           <Card key={c.id} className="mb-row">
             <div className="mb-row__main">
-              <strong>{c.topic_display}</strong>
+              <strong>{displayLabel(c.topic_display)}</strong>
               <span className="mb-muted">{formatDate(c.preferred_date)} · {c.slot_display} · {c.phone}</span>
               {c.property_title && <span className="mb-muted">About: {c.property_title}</span>}
               {c.note && <span className="mb-quote">“{c.note}”</span>}
               {c.staff_note && <span className="mb-quote">HOMLYO: “{c.staff_note}”</span>}
             </div>
             <div className="mb-row__actions">
-              <span className="ap-badge ap-badge--neutral">{c.status_display}</span>
+              <span className="ap-badge ap-badge--neutral">{displayLabel(c.status_display)}</span>
               {["requested", "scheduled"].includes(c.status) && (
                 <button type="button" className="hm-btn hm-btn--ghost" onClick={() => cancel(c)}>Cancel</button>
               )}
@@ -393,11 +394,11 @@ export function ProfessionalPage({ navigateTo }) {
       {s.status === "ready" && profile && (
         <Card className="mb-status">
           <div>
-            <span className={`ap-badge ap-badge--${STATUS_TONE[profile.status] || "neutral"}`}>{profile.status_display}</span>
-            <h2 className="mb-h2">{profile.display_name} <small>· {profile.kind_display}</small></h2>
+            <span className={`ap-badge ap-badge--${STATUS_TONE[profile.status] || "neutral"}`}>{displayLabel(profile.status_display)}</span>
+            <h2 className="mb-h2">{profile.display_name} <small>· {displayLabel(profile.kind_display)}</small></h2>
             <p className="mb-muted">
               {profile.status === "pending" && "HOMLYO admins are reviewing your application. You’ll get a notification with the outcome."}
-              {profile.status === "verified" && `Verified ${profile.reviewed_at ? `on ${formatDate(profile.reviewed_at)}` : ""}. Changing your name, company, type or RERA number sends the profile back for review.`}
+              {profile.status === "verified" && `Verified${profile.reviewed_at ? ` on ${formatDate(profile.reviewed_at)}` : ""}. Changing your name, company, type or RERA number sends the profile back for review.`}
               {profile.status === "changes_requested" && "HOMLYO needs more information. Update your profile or upload a document and it goes back for review."}
               {profile.status === "rejected" && "This application was not approved."}
             </p>
@@ -450,7 +451,7 @@ export function ProfessionalPage({ navigateTo }) {
           <ul className="mb-docs">
             {(profile.documents || []).map((d) => (
               <li key={d.id}>
-                <span>{d.doc_type_display}{d.original_name ? ` · ${d.original_name}` : ""}</span>
+                <span>{displayLabel(d.doc_type_display)}{d.original_name ? ` · ${d.original_name}` : ""}</span>
                 <span className="mb-row__actions">
                   <button type="button" className="hm-btn hm-btn--ghost" onClick={() => viewDoc(d)}>View</button>
                   {profile.status !== "verified" && (

@@ -28,7 +28,7 @@ afterEach(() => {
 describe("page titles and indexing", () => {
   it("names each page after its navigation label", () => {
     expect(titleForPage("home")).toBe("HOMLYO - Property in India, from anywhere");
-    expect(titleForPage("saved-properties")).toBe("Saved Properties · HOMLYO");
+    expect(titleForPage("saved-properties")).toBe("Saved properties · HOMLYO");
     expect(titleForPage("verification")).toBe("Property Verification · HOMLYO");
     expect(titleForPage("admin/enquiries")).toBe("Admin · Website enquiries · HOMLYO");
     expect(titleForPage("admin/chat")).toBe("Admin · Support chat · HOMLYO");

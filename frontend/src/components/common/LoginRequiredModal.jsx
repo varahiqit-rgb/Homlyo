@@ -11,7 +11,7 @@ export default function LoginRequiredModal({
   onClose,
   onLogin,
   onRegister,
-  title = "Sign In Required",
+  title = "Sign in required",
   message = "Sign in to view complete property details and contact the owner.",
 }) {
   const panelRef = useRef(null);

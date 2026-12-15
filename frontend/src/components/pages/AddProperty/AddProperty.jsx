@@ -21,7 +21,8 @@ import {
   uploadPropertyImage,
 } from "../../../api/propertyApi";
 import { getMyMembership } from "../../../api/membershipApi";
-import { readNavPayload } from "../../../utils/storage";
+import { getMyProfessional } from "../../../api/platformApi";
+import { readNavPayload, safeGet, safeRemove, safeSet } from "../../../utils/storage";
 import { fieldErrorsFrom } from "../../../utils/apiErrors";
 import { FREE_LISTING_LIMIT } from "../../../constants/serviceNames";
 import {
@@ -40,7 +41,21 @@ import "./AddProperty.css";
 const FIELD_STEP = {
   title: 0, description: 0, property_type: 0, purpose: 0,
   location: 1, locality: 1, city: 1, state: 1, pincode: 1, project_name: 1, developer_name: 1,
+  area_unit: 2,
   latitude: 1, longitude: 1, amenities: 3, nearby_facilities: 3, video_url: 3, image: 4,
+};
+
+// A new listing's text answers are kept in this browser while the wizard is
+// open, so a refresh or a lost connection doesn't wipe them. Photos can't be
+// kept this way; the restored draft says so. Cleared after publishing.
+const DRAFT_KEY = "homlyo_listing_draft_v1";
+const readDraft = () => {
+  try {
+    const d = JSON.parse(safeGet(DRAFT_KEY) || "null");
+    return d && typeof d === "object" && d.form ? d : null;
+  } catch {
+    return null;
+  }
 };
 
 const NO_PHOTOS = {
@@ -62,11 +77,20 @@ function AddProperty({ navigateTo, mode = "create" }) {
   const editId = useMemo(() => (mode === "edit" ? readNavPayload() : null), [mode]);
   const isEdit = Boolean(editId);
 
-  const [form, setForm] = useState(() => ({ ...EMPTY_LISTING }));
+  const [draft] = useState(() => (isEdit ? null : readDraft()));
+  const [form, setForm] = useState(() => ({ ...EMPTY_LISTING, ...(draft?.form || {}) }));
+  const [restored, setRestored] = useState(Boolean(draft));
+  const touched = useRef(Boolean(draft));
+  const submitting = useRef(false);
+  // The lister (or a restored draft) already chose who is listing.
+  const listedByTouched = useRef(Boolean(draft));
   const [original, setOriginal] = useState(null);
   const [photos, setPhotos] = useState(NO_PHOTOS);
   const [photoErrors, setPhotoErrors] = useState([]);
-  const [step, setStep] = useState(0);
+  // Photos can't be kept in a draft, so a restored draft never reopens past
+  // the Photos step - otherwise the listing could be published without them.
+  const [step, setStep] = useState(() =>
+    Math.min(Number(draft?.step) || 0, WIZARD_STEPS.findIndex((s) => s.key === "photos")));
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState(isEdit ? "loading" : "idle"); // loading | idle | saving | done | error
   const [progress, setProgress] = useState("");
@@ -81,10 +105,38 @@ function AddProperty({ navigateTo, mode = "create" }) {
     if (isEdit) return undefined;
     let cancelled = false;
     getMyMembership().then((m) => !cancelled && setMembership(m)).catch(() => {});
+    // Agents and builders list for clients: start "Listed by" on their
+    // professional role and name (they can still change it).
+    getMyProfessional()
+      .then((d) => {
+        const prof = d?.profile;
+        if (cancelled || !prof || listedByTouched.current || !["agent", "builder"].includes(prof.kind)) return;
+        setForm((f) => ({
+          ...f,
+          listed_by: prof.kind,
+          agent_name: f.agent_name || prof.company_name || prof.display_name || "",
+        }));
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [isEdit]);
+
+  // Save the text answers of a new listing as the lister goes.
+  useEffect(() => {
+    if (isEdit || status === "done" || !touched.current) return;
+    safeSet(DRAFT_KEY, JSON.stringify({ form, step, savedAt: Date.now() }));
+  }, [form, step, isEdit, status]);
+
+  const discardDraft = () => {
+    safeRemove(DRAFT_KEY);
+    touched.current = false;
+    setForm({ ...EMPTY_LISTING });
+    setErrors({});
+    setStep(0);
+    setRestored(false);
+  };
 
   const loadListing = useCallback(async () => {
     setStatus("loading");
@@ -117,6 +169,8 @@ function AddProperty({ navigateTo, mode = "create" }) {
   }, [step]);
 
   const update = (patch) => {
+    touched.current = true;
+    if ("listed_by" in patch || "agent_name" in patch) listedByTouched.current = true;
     setForm((f) => ({ ...f, ...patch }));
     setErrors((e) => {
       const next = { ...e };
@@ -205,6 +259,8 @@ function AddProperty({ navigateTo, mode = "create" }) {
   };
 
   const submit = async () => {
+    // A double click / double Enter must never publish the listing twice.
+    if (submitting.current) return;
     for (let k = 0; k < WIZARD_STEPS.length - 1; k += 1) {
       const e = stepErrors(WIZARD_STEPS[k].key, form);
       if (Object.keys(e).length) {
@@ -213,6 +269,7 @@ function AddProperty({ navigateTo, mode = "create" }) {
         return;
       }
     }
+    submitting.current = true;
     setServerError("");
     setStatus("saving");
     const payload = toPayload(form);
@@ -237,6 +294,7 @@ function AddProperty({ navigateTo, mode = "create" }) {
         setProgress("Publishing your listing…");
         property = await createProperty(payload);
       }
+      if (!isEdit) safeRemove(DRAFT_KEY);
       const issues = await uploadPhotos(property.id);
       setUploadIssues(issues);
       setSaved(property);
@@ -251,19 +309,24 @@ function AddProperty({ navigateTo, mode = "create" }) {
         WIZARD_STEPS.length - 1,
       );
       if (Object.keys(fieldErrs).length) setStep(firstStep);
-      if (!isEdit && err?.status === 403) {
+      if (!isEdit && err?.status === 403 && /limit|membership/i.test(err?.message || "")) {
         setLimitBlocked(true);
         setServerError(err?.message || "Your free listing limit has been reached.");
+      } else if (err?.status === 429) {
+        setServerError("You've listed several properties in a short time. Please wait a while and try again. Your answers are saved in this browser.");
       } else {
         setServerError(
           err?.status === 403
-            ? "You can only edit your own property."
+            ? isEdit
+              ? "You can only edit your own property."
+              : err?.message || "Your account can't list properties right now."
             : Object.keys(fieldErrs).length
               ? "Please correct the highlighted fields."
-              : err?.message || "Could not save the listing.",
+              : err?.message || "We couldn't save the listing. Please try again.",
         );
       }
     } finally {
+      submitting.current = false;
       setProgress("");
     }
   };
@@ -351,14 +414,21 @@ function AddProperty({ navigateTo, mode = "create" }) {
         </div>
       )}
 
+      {restored && !limitBlocked && (
+        <div className="hm-alert hm-alert--info lf-draft" role="status">
+          <span>We restored the listing you started earlier in this browser. Photos aren't kept, so add them again on the Photos step.</span>
+          <button type="button" className="hm-btn hm-btn--ghost hm-btn--sm" onClick={discardDraft}>Start over</button>
+        </div>
+      )}
+
       {limitBlocked ? (
         <Card className="lf-saved">
           <Crown size={40} color="var(--hm-accent-dark)" aria-hidden="true" />
           <h2>Free listing limit reached</h2>
           <p>Your free listing limit has been reached. Choose a membership plan to continue posting properties.</p>
           <div className="lf-saved__actions">
-            <button className="hm-btn" onClick={() => navigateTo("memberships")}>View Membership Plans</button>
-            <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("dashboard")}>Maybe Later</button>
+            <button className="hm-btn" onClick={() => navigateTo("memberships")}>View membership plans</button>
+            <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("dashboard")}>Maybe later</button>
           </div>
         </Card>
       ) : (

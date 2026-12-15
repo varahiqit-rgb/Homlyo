@@ -126,7 +126,7 @@ function Properties({ navigateTo }) {
           }
           emptyAction={
             <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-              <Plus size={16} /> Add a property
+              <Plus size={16} /> List a property
             </button>
           }
         />

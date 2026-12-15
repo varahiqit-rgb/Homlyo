@@ -52,7 +52,7 @@ export default function HomeFooter({ navigateTo }) {
           </div>
 
           <div>
-            <h3>Verify &amp; Secure</h3>
+            <h3>Verify &amp; secure</h3>
             <ul>
               {link("How verification works", () => scrollTo("verification"))}
               {link("Protection plans", () => scrollTo("plans"))}
@@ -63,10 +63,10 @@ export default function HomeFooter({ navigateTo }) {
           <div>
             <h3>Account</h3>
             <ul>
-              {link("Sign In", () => navigateTo("login"))}
-              {link("Create Account", () => navigateTo("register"))}
+              {link("Sign in", () => navigateTo("login"))}
+              {link("Create account", () => navigateTo("register"))}
               {link("FAQ", () => scrollTo("faq"))}
-              {link("Contact Us", () => scrollTo("enquiry"))}
+              {link("Contact us", () => scrollTo("enquiry"))}
             </ul>
           </div>
         </div>

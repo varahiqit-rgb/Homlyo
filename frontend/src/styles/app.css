@@ -508,7 +508,6 @@
   border-radius: var(--hm-radius-pill);
   font-size: var(--hm-fs-xs);
   font-weight: 700;
-  text-transform: capitalize;
   line-height: 1.6;
 }
 .ap-badge--ok,
@@ -579,6 +578,23 @@
 .ap-listrow:last-child {
   border-bottom: 0;
 }
+/* A row that is a <button> (clickable activity rows) sizes to its content by
+   default, so one long title would widen the whole page on a phone. */
+button.ap-listrow {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.ap-listrow:disabled { cursor: default; }
+button.ap-listrow:not(:disabled):hover { background: var(--hm-bg-alt); }
 .ap-listrow__icon {
   width: 36px;
   height: 36px;

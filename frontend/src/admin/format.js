@@ -18,6 +18,6 @@ export const humanize = (value) =>
 export const ROLE_LABELS = {
   user: "User",
   admin: "Admin",
-  legal_expert: "Legal Expert",
-  security_executive: "Security Executive",
+  legal_expert: "Legal expert",
+  security_executive: "Security executive",
 };

@@ -5,6 +5,7 @@ import {
   FURNISHING_OPTIONS,
   groupOf,
 } from "../../../constants/listingForm";
+import { displayLabel } from "../../../utils/displayLabel";
 
 const pick = (list, v) => list.find(([k]) => k === v)?.[1];
 const n = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
@@ -20,11 +21,11 @@ export function factRows(p) {
     ["Floor", n(p.floor_number) === null ? null
       : `${n(p.floor_number) === 0 ? "Ground" : n(p.floor_number) < 0 ? "Basement" : n(p.floor_number)}${n(p.total_floors) ? ` of ${n(p.total_floors)}` : ""}`],
     ["Total floors", n(p.floor_number) === null ? n(p.total_floors) : null],
-    ["Furnishing", p.furnishing_display || pick(FURNISHING_OPTIONS, p.furnishing)],
+    ["Furnishing", displayLabel(p.furnishing_display) || pick(FURNISHING_OPTIONS, p.furnishing)],
     ["Parking", n(p.parking)],
-    ["Facing", p.facing_display || pick(FACING_OPTIONS, p.facing)],
+    ["Facing", displayLabel(p.facing_display) || pick(FACING_OPTIONS, p.facing)],
     ["Age", n(p.property_age_years) === null ? null : `${n(p.property_age_years)} years`],
-    ["Availability", p.availability_display || pick(AVAILABILITY_OPTIONS, p.availability)],
+    ["Availability", displayLabel(p.availability_display) || pick(AVAILABILITY_OPTIONS, p.availability)],
     [p.availability === "under_construction" ? "Expected possession" : "Available from",
       p.available_from ? formatDate(p.available_from) : null],
     ["Maintenance", n(p.maintenance_monthly) === null ? null : `${formatINR(p.maintenance_monthly)} / month`],

@@ -20,6 +20,7 @@ import { PURPOSE_LABELS } from "../../../constants/categories";
 import { PURPOSE_OPTIONS, SORT_OPTIONS, propertyTypeLabel } from "../../../constants/finder";
 import { asList, formatDate } from "../../../utils/format";
 import { errorMessageFrom } from "../../../utils/apiErrors";
+import { displayLabel } from "../../../utils/displayLabel";
 
 const PAGE_SIZE = 10;
 
@@ -157,7 +158,7 @@ function MyProperties({ navigateTo }) {
   const byStatus = stats?.listings?.by_status;
 
   return (
-    <AppShell active="my-properties" navigateTo={navigateTo} title="My Properties">
+    <AppShell active="my-properties" navigateTo={navigateTo} title="My properties">
       <PageHeader
         title="My properties"
         subtitle="Manage the listings you've posted in the marketplace."
@@ -167,7 +168,7 @@ function MyProperties({ navigateTo }) {
               <RefreshCw size={15} /> Refresh
             </button>
             <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-              <Plus size={16} /> Add property
+              <Plus size={16} /> List a property
             </button>
           </>
         }
@@ -244,7 +245,7 @@ function MyProperties({ navigateTo }) {
                 </button>
               ) : (
                 <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-                  <Plus size={16} /> Add property
+                  <Plus size={16} /> List a property
                 </button>
               )
             }
@@ -264,8 +265,8 @@ function MyProperties({ navigateTo }) {
                   <div className="ls-row__body">
                     <h3 className="ls-row__title">{p.title}</h3>
                     <div className="ls-row__meta">
-                      <span>{p.property_type_display || propertyTypeLabel(p.property_type)}</span>
-                      <span>{PURPOSE_LABELS[p.purpose] || p.purpose_display}</span>
+                      <span>{displayLabel(p.property_type_display) || propertyTypeLabel(p.property_type)}</span>
+                      <span>{PURPOSE_LABELS[p.purpose] || displayLabel(p.purpose_display)}</span>
                       <span>{[p.locality, p.city].filter(Boolean).join(", ") || p.location}</span>
                       <span>Listed {formatDate(p.created_at)}</span>
                     </div>
@@ -280,7 +281,7 @@ function MyProperties({ navigateTo }) {
                       {p.moderation_hold && <Badge status="warning">On hold: hidden from search</Badge>}
                       {services[p.id]?.assessment && (
                         <Badge status={services[p.id].assessment.status}>
-                          {services[p.id].assessment.status_display}
+                          {displayLabel(services[p.id].assessment.status_display)}
                         </Badge>
                       )}
                       {services[p.id]?.protection?.active && <Badge status="active">Protection active</Badge>}
@@ -344,7 +345,7 @@ function MyProperties({ navigateTo }) {
 
       <ConfirmDialog
         open={Boolean(toAssess)}
-        title="Request a Security Assessment?"
+        title="Request a security assessment?"
         message={toAssess ? `The security team will contact you to schedule a visit to "${toAssess.title}". It's free; no payment is taken.` : ""}
         confirmLabel="Request assessment"
         busy={Boolean(toAssess) && busy === toAssess.id}

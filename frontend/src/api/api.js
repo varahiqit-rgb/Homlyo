@@ -32,6 +32,8 @@ export const clearAuthData = () => {
     if (key !== STORAGE_KEYS.verificationEmail) safeRemove(key);
   });
   safeRemove("profile_image");
+  // An unfinished listing draft (AddProperty) belongs to this session only.
+  safeRemove("homlyo_listing_draft_v1");
 };
 
 // Broadcast an unrecoverable auth failure so the AuthProvider can react.
@@ -83,6 +85,11 @@ const logError = (label, error) => {
 
 let refreshPromise = null;
 
+// The refresh request never reached the server (offline, DNS, server
+// restarting). The session may be perfectly valid, so this must NOT log the
+// user out: the request fails with a connection error and can be retried.
+const REFRESH_UNREACHABLE = Symbol("refresh-unreachable");
+
 const refreshAccessToken = async () => {
   const refresh = getRefreshToken();
   if (!refresh) return null;
@@ -95,6 +102,12 @@ const refreshAccessToken = async () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ refresh }),
         });
+        // Rate limited or a server/gateway error: the refresh token may be
+        // perfectly valid, so keep the session and let the caller retry.
+        if (res.status === 429 || res.status >= 500) {
+          logError("token refresh temporarily unavailable", res.status);
+          return REFRESH_UNREACHABLE;
+        }
         if (!res.ok) {
           // Refresh tokens rotate and are blacklisted after use. If another
           // tab refreshed with the same token a moment earlier, ours is now
@@ -114,7 +127,7 @@ const refreshAccessToken = async () => {
         return null;
       } catch (error) {
         logError("token refresh failed", error);
-        return null;
+        return REFRESH_UNREACHABLE;
       } finally {
         // allow the next refresh cycle
         setTimeout(() => {
@@ -188,6 +201,9 @@ export const apiRequest = async (endpoint, options = {}) => {
 
   if (refreshable) {
     const newAccess = await refreshAccessToken();
+    if (newAccess === REFRESH_UNREACHABLE) {
+      throw new Error("Unable to connect to the server. Please try again.");
+    }
     if (newAccess) {
       return apiRequest(endpoint, { ...options, __retried: true });
     }

@@ -24,6 +24,7 @@ import useGate from "../useGate";
 import { inr, inrWords } from "../tools/calc";
 import "../../components/pages/PropertyDetails/PropertyDetails.css";
 import "./pages.css";
+import { displayLabel } from "../../utils/displayLabel";
 
 const PURPOSE = { sale: "For sale", rent: "For rent", lease: "For lease", use: "Personal use" };
 const REPORT_REASONS = [
@@ -154,8 +155,8 @@ export default function PropertyPage({ navigateTo, id }) {
           <header className="pp-head">
             <div>
               <div className="pp-badges">
-                <span className="st-pill st-pill--discover">{p.purpose_display || PURPOSE[p.purpose]}</span>
-                <span className="st-pill">{propertyTypeLabel(p.property_type) || p.property_type_display}</span>
+                <span className="st-pill st-pill--discover">{displayLabel(p.purpose_display) || PURPOSE[p.purpose]}</span>
+                <span className="st-pill">{propertyTypeLabel(p.property_type) || displayLabel(p.property_type_display)}</span>
                 {verified && <span className="st-pill st-pill--verify"><BadgeCheck size={13} /> Legally verified</span>}
                 {inProgress && <span className="st-pill st-pill--warn"><Clock3 size={13} /> Verification in progress</span>}
                 {pro && <span className="st-pill st-pill--verify"><Briefcase size={13} /> Verified {pro.kind === "builder" ? "builder" : "agent"}</span>}

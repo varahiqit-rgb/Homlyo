@@ -23,7 +23,7 @@ const SERVICES = [
       "Your first 5 listings are free",
     ],
     who: "Buyers and tenants looking for a property, and owners who want to list one.",
-    cta: "Search Properties",
+    cta: "Search properties",
     action: "scroll",
   },
   {
@@ -34,7 +34,7 @@ const SERVICES = [
       "Upload ownership documents privately: only you and the legal team see them",
       "Follow each step from request to decision",
       "Correct and resubmit if the legal team asks for changes",
-      "Verified listings carry the Legally Verified badge",
+      "Verified listings carry the “Legally verified” badge",
     ],
     who: "Owners who want their listing legally reviewed.",
     cta: "Start Property Verification",
@@ -50,7 +50,7 @@ const SERVICES = [
       "Inspection reports in your dashboard",
     ],
     who: "Owners who want a property they own inspected and protected.",
-    cta: "Explore Protection Plans",
+    cta: "Explore protection plans",
     action: "security-plans",
   },
 ];

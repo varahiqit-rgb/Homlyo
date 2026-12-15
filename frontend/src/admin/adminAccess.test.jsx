@@ -18,6 +18,15 @@ vi.mock("../api/authApi", async (importOriginal) => ({
   getStoredUser: () => ({ name: "", email: "", role: "user" }),
 }));
 
+// The signed-in app polls chat unread counts and incoming calls. Unmocked,
+// those requests went to the real API with this file's fake token, and a
+// late 401 from one test signed the *next* test out (flaky failures).
+vi.mock("../api/chatApi", async (importOriginal) => ({
+  ...(await importOriginal()),
+  getChatUnread: vi.fn(() => Promise.resolve({ unread: 0 })),
+  getIncomingCalls: vi.fn(() => Promise.resolve([])),
+}));
+
 // Keep heavy user pages out of these routing tests.
 vi.mock("../components/pages/Dashboard/Dashboard", () => ({
   default: () => <div>USER DASHBOARD</div>,

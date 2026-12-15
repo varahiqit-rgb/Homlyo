@@ -8,8 +8,9 @@ import Price from "./Price";
 import PerSqft from "./PerSqft";
 import PropertyImage from "./PropertyImage";
 import "./PropertyCard.css";
+import { displayLabel } from "../../utils/displayLabel";
 
-const PURPOSE_LABEL = { sale: "For Sale", rent: "For Rent", lease: "For Lease", use: "Personal use" };
+const PURPOSE_LABEL = { sale: "For sale", rent: "For rent", lease: "For lease", use: "Personal use" };
 
 // Verification is opt-in: a listing whose owner never asked for it shows
 // no verification badge at all (it is not "pending").
@@ -68,7 +69,7 @@ function PropertyCard({
         )}
 
         <span className={`pc__purpose pc__purpose--${purpose || "use"}`}>
-          {p.purpose_display || PURPOSE_LABEL[purpose] || p.purpose}
+          {displayLabel(p.purpose_display) || PURPOSE_LABEL[purpose] || p.purpose}
         </span>
 
         {(verified || inProgress) && (
@@ -99,7 +100,7 @@ function PropertyCard({
           <MapPin size={13} style={{ verticalAlign: "-2px" }} /> {loc}
         </span>
         <span className="pc__meta">
-          {[propertyTypeLabel(p.property_type) || p.property_type_display || p.property_type,
+          {[propertyTypeLabel(p.property_type) || displayLabel(p.property_type_display) || p.property_type,
             p.bedrooms ? `${p.bedrooms} bd` : null,
             p.bathrooms ? `${p.bathrooms} ba` : null]
             .filter(Boolean)

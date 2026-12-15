@@ -3,8 +3,8 @@ import { Briefcase, Home } from "lucide-react";
 import { AGENT, MEMBER, rememberAuthRole } from "./authRole";
 
 const OPTIONS = [
-  { key: MEMBER, label: "Buyer / Owner", note: "Search, list, verify", icon: Home },
-  { key: AGENT, label: "Agent / Builder", note: "Professional account", icon: Briefcase },
+  { key: MEMBER, label: "Buyer / owner", note: "Search, list, verify", icon: Home },
+  { key: AGENT, label: "Agent / builder", note: "Professional account", icon: Briefcase },
 ];
 
 /** Segmented choice between a regular account and an agent / builder one. */

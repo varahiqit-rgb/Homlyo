@@ -6,7 +6,10 @@ import { formatPricePerSqft, PER_SQFT_EXPLAINER } from "../../../utils/pricePerS
 import { INDIAN_STATES, UNION_TERRITORIES } from "../../../constants/india";
 import { propertyTypeLabel, TYPE_GROUP_LABELS } from "../../../constants/finder";
 import {
+  AREA_UNIT_SHORT,
   AVAILABILITY_OPTIONS,
+  LISTING_AREA_UNITS,
+  toSqft,
   FACING_OPTIONS,
   FURNISHING_OPTIONS,
   LISTING_CATEGORIES,
@@ -289,6 +292,9 @@ export function DetailsStep({ form, set, errors }) {
   const show = detailFields(form);
   const land = groupOf(form.property_type) === "land";
   const p = { form, set, errors };
+  const unit = AREA_UNIT_SHORT[form.area_unit] || "sq.ft";
+  const sqftForm = { ...form, area: toSqft(form.area, form.area_unit) };
+  const inSqft = form.area_unit !== "sqft" && Number(form.area) > 0 ? Number(sqftForm.area) : null;
   return (
     <div className="lf-step">
       <h3 className="lf-sub">Price</h3>
@@ -317,18 +323,21 @@ export function DetailsStep({ form, set, errors }) {
 
       <h3 className="lf-sub">Size</h3>
       <div className="lf-grid">
-        <TextInput {...p} name="area" label={`${areaLabel(form.property_type)} (sq.ft)`} {...numberProps(1, undefined, "any")}
-          hint={land ? "1 acre = 43,560 sq.ft." : "Total built-up area."} />
+        <SelectInput {...p} name="area_unit" label="Area unit" placeholder="Square feet (sq.ft)"
+          options={LISTING_AREA_UNITS.filter((u) => u.key !== "sqft").map((u) => [u.key, u.label])}
+          hint="All area fields below use this unit. HOMLYO shows areas in sq.ft." />
+        <TextInput {...p} name="area" label={`${areaLabel(form.property_type)} (${unit})`} {...numberProps(0.01, undefined, "any")}
+          hint={inSqft ? `= ${inSqft.toLocaleString("en-IN")} sq.ft` : land ? "1 acre = 43,560 sq.ft." : "Total built-up area."} />
         {show.carpet_area && (
-          <TextInput {...p} name="carpet_area" label="Carpet area (sq.ft)" optional {...numberProps(1, undefined, "any")} />
+          <TextInput {...p} name="carpet_area" label={`Carpet area (${unit})`} optional {...numberProps(0.01, undefined, "any")} />
         )}
         {show.plot_area && (
-          <TextInput {...p} name="plot_area" label="Plot area (sq.ft)" optional {...numberProps(1, undefined, "any")} />
+          <TextInput {...p} name="plot_area" label={`Plot area (${unit})`} optional {...numberProps(0.01, undefined, "any")} />
         )}
       </div>
-      {formatPricePerSqft(form) && (
+      {formatPricePerSqft(sqftForm) && (
         <p className="lf-psf" aria-live="polite">
-          <strong>Price per sq.ft: {formatPricePerSqft(form)}</strong>
+          <strong>Price per sq.ft: {formatPricePerSqft(sqftForm)}</strong>
           <span>
             Shown on your listing card and property page so buyers can compare it with other homes in the same
             locality. {PER_SQFT_EXPLAINER}
@@ -563,6 +572,13 @@ const opt = (list, v) => list.find(([k]) => k === v)?.[1] || null;
 
 export function ReviewStep({ form, photos, goTo }) {
   const show = detailFields(form);
+  const unitKey = form.area_unit || "sqft";
+  const sqftForm = { ...form, area: toSqft(form.area, unitKey) };
+  const fmtArea = (v) => {
+    if (v === "" || v == null) return null;
+    const base = fmtNum(toSqft(v, unitKey), " sq.ft");
+    return unitKey === "sqft" ? base : `${fmtNum(v, ` ${AREA_UNIT_SHORT[unitKey]}`)} (${base})`;
+  };
   const cat = listingCategory(form.category);
   const sections = [
     {
@@ -596,10 +612,10 @@ export function ReviewStep({ form, photos, goTo }) {
         ["Maintenance / month", show.maintenance_monthly ? fmtNum(form.maintenance_monthly, " ₹") : null],
         ["Security deposit", show.security_deposit ? fmtNum(form.security_deposit, " ₹") : null],
         ["Lease term", show.lease_duration_months ? fmtNum(form.lease_duration_months, " months") : null],
-        [areaLabel(form.property_type), fmtNum(form.area, " sq.ft")],
-        ["Price per sq.ft", formatPricePerSqft(form)],
-        ["Carpet area", show.carpet_area ? fmtNum(form.carpet_area, " sq.ft") : null],
-        ["Plot area", show.plot_area ? fmtNum(form.plot_area, " sq.ft") : null],
+        [areaLabel(form.property_type), fmtArea(form.area)],
+        ["Price per sq.ft", formatPricePerSqft(sqftForm)],
+        ["Carpet area", show.carpet_area ? fmtArea(form.carpet_area) : null],
+        ["Plot area", show.plot_area ? fmtArea(form.plot_area) : null],
         ["Bedrooms", show.rooms ? fmtNum(form.bedrooms) : null],
         ["Bathrooms", show.rooms ? fmtNum(form.bathrooms) : null],
         ["Balconies", show.balconies ? fmtNum(form.balconies) : null],
@@ -633,8 +649,18 @@ export function ReviewStep({ form, photos, goTo }) {
     },
   ];
 
+  const noPhotos = !photos.cover && !photos.existingCover && photos.gallery.length + photos.existingGallery.length === 0;
   return (
     <div className="lf-step lf-review">
+      {noPhotos && (
+        <div className="hm-alert hm-alert--warning lf-review__nophotos" role="note">
+          <span>
+            <strong>No photos added.</strong> Your listing will show a “Photos not added yet” placeholder.
+            Listings with photos get more enquiries.
+          </span>
+          <button type="button" className="hm-btn hm-btn--sm hm-btn--ghost" onClick={() => goTo(4)}>Add photos</button>
+        </div>
+      )}
       {sections.map((s) => (
         <section key={s.title} className="lf-review__sec" aria-labelledby={`lf-rv-${s.step}`}>
           <header>

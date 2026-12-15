@@ -1,14 +1,15 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { submitEnquiry } from "../../api/contactApi";
+import CallHomlyo from "../common/CallHomlyo";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import { IconCheckCircle } from "./icons";
 import FaqSection from "./FaqSection";
 
 const PROPERTY_TYPES = [
-  { value: "property_security", label: "Property Protection Plan" },
+  { value: "property_security", label: "Property Protection plan" },
   { value: "legal_verification", label: "Property Verification" },
-  { value: "residential", label: "Residential House / Apartment" },
-  { value: "commercial", label: "Commercial Space" },
+  { value: "residential", label: "Residential house / apartment" },
+  { value: "commercial", label: "Commercial space" },
   { value: "land", label: "Land / Plot" },
 ];
 
@@ -43,8 +44,9 @@ function PhoneFieldPlaceholder() {
 }
 
 /**
- * FAQ + enquiry form. The form, its validation and the API call are
- * unchanged. No phone number or e-mail address is shown: the placeholders
+ * FAQ + enquiry form (plus the official HOMLYO phone line, constants/contact.js).
+ * The form, its validation and the API call are
+ * unchanged. No e-mail address is shown: the placeholders
  * that were here were not real contact details.
  *
  * Enquiry form — converted from the reference (2-column layout, validated
@@ -143,6 +145,9 @@ export default function EnquirySection() {
             <p className="hm-form-card__lead">
               Send a question about verification, protection or a property.
               We reply using the contact details you give.
+            </p>
+            <p className="hm-form-card__call">
+              Prefer to talk? <CallHomlyo label="Call us on" />
             </p>
             <form className="hm-form-grid" onSubmit={onSubmit} noValidate ref={formRef}>
               <div className="hm-field">
@@ -268,7 +273,7 @@ export default function EnquirySection() {
                       <span className="hm-spinner" /> Sending…
                     </>
                   ) : (
-                    "Send Enquiry"
+                    "Send enquiry"
                   )}
                 </button>
               </div>

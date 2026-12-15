@@ -36,13 +36,14 @@ import { Amenities, FloorPlans, PropertyGallery } from "./PropertyFacts";
 import { factRows } from "./factRows";
 import { RESIDENTIAL_TYPES } from "../../../constants/categories";
 import { openChat } from "../../../api/chatApi";
+import { displayLabel } from "../../../utils/displayLabel";
 
 const VERIFY_UI = {
-  approved: { icon: CheckCircle2, label: "Legally Verified", tone: "verified" },
+  approved: { icon: CheckCircle2, label: "Legally verified", tone: "verified" },
   not_requested: { icon: CircleSlash, label: "Verification not requested", tone: "not_requested" },
-  pending: { icon: Clock3, label: "Verification Requested", tone: "pending" },
-  in_review: { icon: Clock3, label: "Under Review by Legal Team", tone: "in_review" },
-  rejected: { icon: XCircle, label: "Verification Declined", tone: "rejected" },
+  pending: { icon: Clock3, label: "Verification requested", tone: "pending" },
+  in_review: { icon: Clock3, label: "Under review by the legal team", tone: "in_review" },
+  rejected: { icon: XCircle, label: "Verification declined", tone: "rejected" },
 };
 
 /**
@@ -219,7 +220,7 @@ function PropertyDetails({ navigateTo }) {
                 <div className="pd-titlerow">
                   <h1>{property.title}</h1>
                   <Badge status={vui.tone}>{vui.label}</Badge>
-                  {property.is_protected && <Badge status="active">Protection Active</Badge>}
+                  {property.is_protected && <Badge status="active">Protection active</Badge>}
                 </div>
                 <p className="hm-disclaimer" style={{ color: "var(--hm-text-muted)", fontSize: "var(--hm-fs-xs)", margin: "4px 0 0" }}>
                   Marketplace listing does not automatically mean legal verification or property protection has been completed.
@@ -249,8 +250,8 @@ function PropertyDetails({ navigateTo }) {
                 </div>
 
                 <dl className="ap-dl" style={{ marginTop: 16 }}>
-                  <div><dt>Type</dt><dd style={{ textTransform: "capitalize" }}>{property.property_type_display || property.property_type}</dd></div>
-                  <div><dt>Purpose</dt><dd>{PURPOSE_LABELS[property.purpose] || property.purpose_display || property.purpose}</dd></div>
+                  <div><dt>Type</dt><dd>{displayLabel(property.property_type_display) || property.property_type}</dd></div>
+                  <div><dt>Purpose</dt><dd>{PURPOSE_LABELS[property.purpose] || displayLabel(property.purpose_display) || property.purpose}</dd></div>
                   <div><dt>Listing status</dt><dd>{{ available: "Available", sold: "Sold", rented: "Rented / leased" }[property.status] || property.status}</dd></div>
                   <div><dt>Listed</dt><dd>{formatDate(property.created_at)}</dd></div>
                   {property.pincode && <div><dt>PIN code</dt><dd>{property.pincode}</dd></div>}

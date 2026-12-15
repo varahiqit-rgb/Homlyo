@@ -30,9 +30,9 @@ export const SERVICE_NAMES_SHORT = Object.freeze({
 // independent, non-alarming badges, never blockers.
 export const LISTING_BADGES = Object.freeze({
   LISTED: "Listed",
-  VERIFICATION_PENDING: "Verification Pending",
-  LEGALLY_VERIFIED: "Legally Verified",
-  PROTECTION_ACTIVE: "Protection Active",
+  VERIFICATION_PENDING: "Verification pending",
+  LEGALLY_VERIFIED: "Legally verified",
+  PROTECTION_ACTIVE: "Protection active",
 });
 
 // Public-facing name for the marketplace on the Home Page, where visitors

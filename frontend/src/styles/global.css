@@ -437,3 +437,24 @@ h4 {
 .hm-logo svg {
   flex: none;
 }
+
+/* ---------------- "Call HOMLYO" link (constants/contact.js) */
+.hm-call {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.hm-call:hover .hm-call__number,
+.hm-call:focus-visible .hm-call__number { text-decoration: underline; }
+.hm-call__number {
+  white-space: nowrap; /* the number wraps as one unit, never mid-number */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.hm-call__label { font-weight: 500; }

@@ -94,7 +94,7 @@ export default function NextSteps({ property, navigateTo, uploadIssues = [] }) {
         <article className="ns-card">
           <span className="ns-card__icon"><BadgeCheck size={20} aria-hidden="true" /></span>
           <h4>Property Verification</h4>
-          <p>Our legal team reviews your ownership and address documents and adds a "Legally Verified" badge.
+          <p>Our legal team reviews your ownership and address documents and adds a “Legally verified” badge.
             You'll upload the documents and confirm the request on the next screen.</p>
           <button className="hm-btn" onClick={() => navigateTo("verification", property.id)}>
             Upload documents <ArrowRight size={15} aria-hidden="true" />
@@ -103,7 +103,7 @@ export default function NextSteps({ property, navigateTo, uploadIssues = [] }) {
 
         <article className="ns-card">
           <span className="ns-card__icon"><ClipboardCheck size={20} aria-hidden="true" /></span>
-          <h4>Security Assessment</h4>
+          <h4>Security assessment</h4>
           <p>A free assessment of the property's security. The team schedules a visit and recommends a protection
             plan. No payment is taken.</p>
           {assess.status === "done" ? (
@@ -166,7 +166,7 @@ export default function NextSteps({ property, navigateTo, uploadIssues = [] }) {
 
       <ConfirmDialog
         open={confirmAssess}
-        title="Request a Security Assessment?"
+        title="Request a security assessment?"
         message={`The security team will contact you to schedule a visit to "${property.title}". It's free; no payment is taken.`}
         confirmLabel="Request assessment"
         busy={assess.status === "busy"}

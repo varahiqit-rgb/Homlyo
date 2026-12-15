@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, ListSkeleton } from "../../ui/States";
 import { getEnquiries, getEnquiryCounts, setEnquiryStatus } from "../../../api/propertyApi";
 import { asList, formatDateTime } from "../../../utils/format";
 import { errorMessageFrom } from "../../../utils/apiErrors";
+import { displayLabel } from "../../../utils/displayLabel";
 
 const PAGE_SIZE = 10;
 
@@ -233,7 +234,7 @@ function Enquiries({ navigateTo }) {
                     <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{e.message}</p>
                   </div>
                   <div className="ls-row__actions">
-                    <Badge status={STATUS_BADGE[e.status] || "neutral"}>{e.status_display || e.status}</Badge>
+                    <Badge status={STATUS_BADGE[e.status] || "neutral"}>{displayLabel(e.status_display) || e.status}</Badge>
                     {e.direction === "received" && e.status === "new" && (
                       <button className="hm-btn hm-btn--ghost" disabled={busy === e.id} onClick={() => update(e, "read")}>
                         <MailOpen size={15} aria-hidden="true" /> Mark read

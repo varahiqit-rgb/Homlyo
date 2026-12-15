@@ -661,3 +661,20 @@ fieldset.lf-field,
 .lf-psf span { font-size: 0.82rem; line-height: 1.5; color: var(--hm-text-muted); }
 @keyframes lf-psf-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .lf-psf { animation: none; } }
+
+.lf-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.lf-review__nophotos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}

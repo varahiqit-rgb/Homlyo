@@ -996,3 +996,10 @@
 @media (max-width: 520px) {
   .hm-footer__grid { grid-template-columns: 1fr; }
 }
+
+.hm-form-card__call {
+  margin: -4px 0 18px;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
+}
+.hm-form-card__call .hm-call { color: var(--hm-primary-darker, inherit); }

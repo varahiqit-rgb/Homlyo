@@ -1,28 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   BadgeCheck,
-  CheckCircle2,
+  Check,
+  ChevronDown,
   Clock3,
-  XCircle,
-  Plus,
-  Pencil,
-  Upload,
-  FileText,
   Download,
-  RefreshCw,
-  ShieldQuestion,
-  ShieldAlert,
+  FileText,
+  History,
+  Info,
   Lock,
+  Pencil,
+  Plus,
+  RefreshCw,
   Send,
-  CircleSlash,
+  ShieldAlert,
+  ShieldQuestion,
+  Upload,
+  X,
 } from "lucide-react";
 
 import "./Verification.css";
 
 import AppShell from "../../ui/AppShell";
-import Card, { PageHeader, StatCard, CardLink } from "../../ui/Card";
-import StatusBadge from "../../ui/StatusBadge";
-import VerificationTimeline from "../../ui/VerificationTimeline";
+import { PageHeader } from "../../ui/Card";
+import VerificationChip from "../../ui/VerificationChip";
+import { STATE_ICON } from "../../ui/verificationIcons";
 import ConfirmDialog from "../../ui/ConfirmDialog";
 import { CardSkeletonGrid, EmptyState, ErrorState } from "../../ui/States";
 
@@ -31,67 +34,61 @@ import { canReviewVerification } from "../../../utils/auth";
 import { apiGetAllPages, fetchAuthedBlobUrl } from "../../../api/api";
 import {
   getPropertyVerification,
-  uploadPropertyDocument,
-  submitPropertyForVerification,
-  reviewPropertyDocument,
-  verifyProperty,
   patchProperty,
   requestVerification,
+  reviewPropertyDocument,
+  submitPropertyForVerification,
+  uploadPropertyDocument,
+  verifyProperty,
 } from "../../../api/propertyApi";
 import { readNavPayload } from "../../../utils/storage";
+import {
+  DOC_STATUS,
+  DOC_UPLOAD_RULES,
+  REQUIRED_DOCS,
+  docStatusLabel,
+  documentChecklist,
+  documentHistory,
+  journeySteps,
+  stateInfo,
+  verificationState,
+} from "../../../utils/verificationStatus";
 
-const stateOf = (p) => p.verification_status || (p.is_verified ? "approved" : "pending");
-const BUCKET_TITLES = {
-  rejected: "Needs attention",
-  in_review: "In review",
-  pending: "Requested - waiting for review",
-  not_requested: "Not requested yet",
-  approved: "Verified",
-};
-
-// The document set the workflow expects. `required` ones gate submission.
-const DOC_TYPES = [
-  { key: "ownership", label: "Property Ownership Document", required: true },
-  { key: "address_proof", label: "Property Address Proof", required: true },
-  { key: "identity", label: "Owner Identity Proof", required: false },
-  { key: "tax_receipt", label: "Property Tax Receipt", required: false },
-  { key: "other", label: "Additional Document", required: false },
-];
-
-const DOC_STATUS_LABEL = {
-  uploaded: "Uploaded",
-  received: "Received",
-  in_review: "Verification in progress",
-  verified: "Verified",
-  needs_correction: "Needs correction",
+const fmtDate = (v) => {
+  if (!v) return "";
+  try {
+    return new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  } catch {
+    return "";
+  }
 };
 
 /* -------------------------------------------------------------------------- */
-/* Privacy Reminder — shown before any identity document upload               */
+/* Privacy reminder - shown before any identity document upload              */
 /* -------------------------------------------------------------------------- */
 
 function PrivacyReminderModal({ open, onCancel, onContinue }) {
   if (!open) return null;
   return (
     <div className="ap-modal-scrim" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
-      <div className="ap-modal" role="dialog" aria-modal="true" aria-label="Privacy Reminder">
-        <h2><ShieldAlert size={18} style={{ verticalAlign: "-3px", marginRight: 6 }} />Privacy Reminder</h2>
+      <div className="ap-modal" role="dialog" aria-modal="true" aria-label="Privacy reminder">
+        <h2><ShieldAlert size={18} style={{ verticalAlign: "-3px", marginRight: 6 }} aria-hidden="true" />Privacy reminder</h2>
         <p style={{ color: "var(--hm-text-muted)", margin: "0.5rem 0 0" }}>
           For your safety, please mask sensitive information that is not required before
           uploading an identity document. Do not upload an unmasked Aadhaar card or expose
           your full Aadhaar number unless legally required and specifically instructed
-          through an authorized process.
+          through an authorised process.
         </p>
-        <ul style={{ margin: "0.75rem 0 0", paddingLeft: "1.1rem", color: "var(--hm-text-muted)", fontSize: "var(--hm-fs-sm)", display: "grid", gap: "0.35rem" }}>
+        <ul className="vf-privacy-list">
           <li>Do not upload your full Aadhaar number unnecessarily.</li>
           <li>Mask the first 8 digits where appropriate.</li>
           <li>Hide unrelated personal information.</li>
           <li>Upload only the required document.</li>
-          <li>Do not upload passwords, bank details, or payment information.</li>
+          <li>Do not upload passwords, bank details or payment information.</li>
         </ul>
         <div className="ap-modal__actions">
-          <button className="hm-btn hm-btn--ghost" onClick={onCancel}>Cancel</button>
-          <button className="hm-btn" onClick={onContinue}>I Understand, Continue</button>
+          <button type="button" className="hm-btn hm-btn--ghost" onClick={onCancel}>Cancel</button>
+          <button type="button" className="hm-btn" onClick={onContinue}>I understand, continue</button>
         </div>
       </div>
     </div>
@@ -99,25 +96,65 @@ function PrivacyReminderModal({ open, onCancel, onContinue }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Document row + uploader                                                    */
+/* Progress                                                                   */
 /* -------------------------------------------------------------------------- */
 
-function DocumentManager({ propertyId, documents, canReview, onChanged, maskedAadhaar }) {
+const STEP_SR = {
+  done: "done",
+  current: "current step",
+  attention: "needs your action",
+  rejected: "not approved",
+  todo: "not started",
+};
+
+/** Five-step journey (utils/verificationStatus journeySteps). */
+function Journey({ steps }) {
+  return (
+    <ol className="vf-journey" aria-label="Verification steps">
+      {steps.map((s, i) => (
+        <li key={s.key} className={`vf-journey__step is-${s.state}`} aria-current={s.state === "current" ? "step" : undefined}>
+          <span className="vf-journey__dot" aria-hidden="true">
+            {s.state === "done" ? <Check size={14} strokeWidth={3} />
+              : s.state === "rejected" ? <X size={14} strokeWidth={3} />
+                : s.state === "attention" ? <AlertTriangle size={13} strokeWidth={2.5} />
+                  : i + 1}
+          </span>
+          <span className="vf-journey__text">
+            <span className="vf-journey__label">
+              {s.label}
+              <span className="hm-visually-hidden"> ({STEP_SR[s.state]})</span>
+            </span>
+            <span className="vf-journey__detail">{s.detail}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Documents: checklist, upload, reviewer controls                            */
+/* -------------------------------------------------------------------------- */
+
+function DocumentChecklist({ propertyId, documents, isReviewer, isOwner, locked, approved, onChanged, maskedAadhaar }) {
   const [busyType, setBusyType] = useState(null);
   const [err, setErr] = useState("");
-  const [privacyOpenFor, setPrivacyOpenFor] = useState(null); // doc type awaiting confirmation
+  const [privacyOpenFor, setPrivacyOpenFor] = useState(null);
   const [aadhaar, setAadhaar] = useState("");
   const [savingAadhaar, setSavingAadhaar] = useState(false);
   const fileInputRefs = useRef({});
-
-  const byType = useMemo(() => {
-    const m = {};
-    documents.forEach((d) => (m[d.doc_type] ||= []).push(d));
-    return m;
-  }, [documents]);
+  // Once approved, an old "needs correction" mark is history, not a to-do.
+  const list = useMemo(
+    () => documentChecklist(documents).map((d) => (approved ? { ...d, needsCorrection: false } : d)),
+    [documents, approved],
+  );
 
   const upload = async (docType, file) => {
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setErr(`"${file.name}" is larger than 10 MB. ${DOC_UPLOAD_RULES}`);
+      return;
+    }
     setBusyType(docType);
     setErr("");
     try {
@@ -127,24 +164,18 @@ function DocumentManager({ propertyId, documents, canReview, onChanged, maskedAa
       await uploadPropertyDocument(propertyId, fd);
       await onChanged();
     } catch (e) {
-      setErr(e?.message || "Upload failed. Use a PDF or image under 10 MB.");
+      const field = e?.data?.errors?.file || e?.data?.file;
+      setErr((Array.isArray(field) ? field[0] : field) || e?.message || `Upload failed. ${DOC_UPLOAD_RULES}`);
     } finally {
       setBusyType(null);
     }
   };
 
-  // Identity documents get a Privacy Reminder BEFORE the file picker opens.
   const requestUpload = (docType) => {
     if (docType === "identity") {
       setPrivacyOpenFor(docType);
       return;
     }
-    fileInputRefs.current[docType]?.click();
-  };
-
-  const confirmPrivacyAndPickFile = () => {
-    const docType = privacyOpenFor;
-    setPrivacyOpenFor(null);
     fileInputRefs.current[docType]?.click();
   };
 
@@ -156,7 +187,7 @@ function DocumentManager({ propertyId, documents, canReview, onChanged, maskedAa
       setAadhaar("");
       await onChanged();
     } catch (e) {
-      setErr(e?.message || "Couldn't save the Aadhaar reference.");
+      setErr(e?.message || "We couldn't save the Aadhaar reference.");
     } finally {
       setSavingAadhaar(false);
     }
@@ -168,7 +199,7 @@ function DocumentManager({ propertyId, documents, canReview, onChanged, maskedAa
       window.open(url, "_blank", "noopener");
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      setErr("Couldn't open that document.");
+      setErr("We couldn't open that document.");
     }
   };
 
@@ -177,50 +208,78 @@ function DocumentManager({ propertyId, documents, canReview, onChanged, maskedAa
       await reviewPropertyDocument(propertyId, doc.id, { status });
       await onChanged();
     } catch (e) {
-      setErr(e?.message || "Couldn't update the document status.");
+      setErr(e?.message || "We couldn't update the document status.");
     }
   };
 
+  const requiredDone = list.filter((d) => d.required && !d.missing).length;
+
   return (
-    <div className="vf-docs">
+    <section className="vf-docs" aria-labelledby={`vf-docs-${propertyId}`}>
+      <div className="vf-docs__head">
+        <h4 id={`vf-docs-${propertyId}`} className="vf-panel__h">Documents</h4>
+        <span className={`vf-docs__count${requiredDone === REQUIRED_DOCS.length ? " is-complete" : ""}`}>
+          {requiredDone} of {REQUIRED_DOCS.length} required uploaded
+        </span>
+      </div>
       {err && <div className="hm-alert hm-alert--error" role="alert">{err}</div>}
-      {DOC_TYPES.map((t) => {
-        const uploaded = byType[t.key] || [];
-        return (
-          <div className="vf-doc" key={t.key}>
-            <div className="vf-doc__head">
-              <span className="vf-doc__name">
-                <FileText size={15} /> {t.label}
-                {t.required && <em className="vf-doc__req">Required</em>}
+
+      <ul className="vf-doclist">
+        {list.map((t) => (
+          <li
+            key={t.key}
+            className={`vf-docitem${t.missing ? " is-missing" : ""}${t.needsCorrection ? " is-correction" : ""}${t.latest && !t.needsCorrection ? " is-uploaded" : ""}`}
+          >
+            <div className="vf-docitem__main">
+              <span className="vf-docitem__icon" aria-hidden="true">
+                {t.needsCorrection ? <AlertTriangle size={16} /> : t.latest ? <Check size={16} strokeWidth={3} /> : <FileText size={16} />}
               </span>
-              <button
-                type="button"
-                className="vf-doc__upload"
-                disabled={busyType === t.key}
-                onClick={() => requestUpload(t.key)}
-              >
-                <Upload size={14} />
-                {busyType === t.key ? "Uploading…" : uploaded.length ? "Replace" : "Upload"}
-              </button>
-              <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png,.webp"
-                hidden
-                ref={(el) => { fileInputRefs.current[t.key] = el; }}
-                onChange={(e) => {
-                  upload(t.key, e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
+              <div className="vf-docitem__text">
+                <span className="vf-docitem__name">
+                  {t.label}
+                  {t.required ? <em className="vf-tag vf-tag--req">Required</em> : <em className="vf-tag">Optional</em>}
+                </span>
+                <span className="vf-docitem__hint">{t.examples}</span>
+                {t.missing && <span className="vf-docitem__flag">Missing: upload this to request verification.</span>}
+                {t.needsCorrection && (
+                  <span className="vf-docitem__flag vf-docitem__flag--warn">
+                    Needs correction{t.latest?.reviewer_note ? `: ${t.latest.reviewer_note}` : "."} Upload a corrected file.
+                  </span>
+                )}
+              </div>
+              {isOwner && !locked && (
+                <>
+                  <button
+                    type="button"
+                    className={`hm-btn hm-btn--sm${t.missing || t.needsCorrection ? "" : " hm-btn--ghost"} vf-docitem__upload`}
+                    disabled={busyType === t.key}
+                    onClick={() => requestUpload(t.key)}
+                  >
+                    <Upload size={14} aria-hidden="true" />
+                    {busyType === t.key ? "Uploading…" : t.needsCorrection ? "Upload corrected file" : t.latest ? "Upload a newer file" : "Upload"}
+                    <span className="hm-visually-hidden"> {t.label}</span>
+                  </button>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    hidden
+                    ref={(el) => { fileInputRefs.current[t.key] = el; }}
+                    onChange={(e) => {
+                      upload(t.key, e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </>
+              )}
             </div>
 
-            {t.key === "identity" && (
+            {t.key === "identity" && (isOwner || maskedAadhaar) && (
               <div className="vf-aadhaar">
-                <Lock size={13} />
+                <Lock size={13} aria-hidden="true" />
                 <span className="vf-aadhaar__label">
-                  Aadhaar last 4 digits{maskedAadhaar ? `: ${maskedAadhaar}` : ""}
+                  Aadhaar last 4 digits{maskedAadhaar ? `: ${maskedAadhaar}` : " (optional)"}
                 </span>
-                {!canReview && (
+                {isOwner && !isReviewer && (
                   <>
                     <input
                       className="hm-input vf-aadhaar__input"
@@ -233,84 +292,105 @@ function DocumentManager({ propertyId, documents, canReview, onChanged, maskedAa
                     />
                     <button
                       type="button"
-                      className="hm-btn hm-btn--ghost vf-aadhaar__save"
+                      className="hm-btn hm-btn--ghost hm-btn--sm"
                       disabled={savingAadhaar || aadhaar.length !== 4}
                       onClick={saveAadhaar}
                     >
                       {savingAadhaar ? "Saving…" : "Save"}
                     </button>
                     <p className="vf-aadhaar__help">
-                      Enter only the last 4 digits of your Aadhaar. Do not enter your full Aadhaar number.
+                      Enter only the last 4 digits of your Aadhaar. Never enter your full Aadhaar number.
                     </p>
                   </>
                 )}
               </div>
             )}
 
-            {uploaded.length === 0 ? (
-              <p className="vf-doc__empty">Not uploaded yet.</p>
-            ) : (
-              uploaded.map((doc) => (
-                <div className="vf-doc__file" key={doc.id}>
-                  <button className="vf-doc__link" onClick={() => openDoc(doc)}>
-                    <Download size={13} /> {doc.original_name || "document"}
-                  </button>
-                  <StatusBadge status={doc.status} label={DOC_STATUS_LABEL[doc.status]} />
-                  {doc.reviewer_note && (
-                    <span className="vf-doc__note">Note: {doc.reviewer_note}</span>
-                  )}
-                  {canReview && (
-                    <select
-                      className="hm-select vf-doc__review"
-                      value={doc.status}
-                      onChange={(e) => review(doc, e.target.value)}
-                      aria-label="Set document status"
-                    >
-                      {Object.entries(DOC_STATUS_LABEL).map(([v, l]) => (
-                        <option key={v} value={v}>{l}</option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-              ))
+            {t.files.length > 0 && (
+              <ul className="vf-files">
+                {t.files.map((doc) => (
+                  <li key={doc.id} className="vf-file">
+                    <button type="button" className="vf-file__link" onClick={() => openDoc(doc)}>
+                      <Download size={13} aria-hidden="true" /> {doc.original_name || "Document"}
+                    </button>
+                    <span className={`vf-chip vf-chip--${DOC_STATUS[doc.status]?.tone || "neutral"}`}>
+                      {docStatusLabel(doc.status)}
+                    </span>
+                    {doc.created_at && <span className="vf-file__date">Uploaded {fmtDate(doc.created_at)}</span>}
+                    {isReviewer && (
+                      <select
+                        className="hm-select vf-file__review"
+                        value={doc.status}
+                        onChange={(e) => review(doc, e.target.value)}
+                        aria-label={`Set status for ${doc.original_name || t.label}`}
+                      >
+                        {Object.entries(DOC_STATUS).map(([v, s]) => (
+                          <option key={v} value={v}>{s.label}</option>
+                        ))}
+                      </select>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
-        );
-      })}
+          </li>
+        ))}
+      </ul>
 
       <PrivacyReminderModal
         open={privacyOpenFor !== null}
         onCancel={() => setPrivacyOpenFor(null)}
-        onContinue={confirmPrivacyAndPickFile}
+        onContinue={() => {
+          const docType = privacyOpenFor;
+          setPrivacyOpenFor(null);
+          fileInputRefs.current[docType]?.click();
+        }}
       />
-    </div>
+    </section>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* Expandable per-property panel                                             */
+/* Per-property panel                                                         */
 /* -------------------------------------------------------------------------- */
 
-function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
+const REVIEW_ACTIONS = [
+  { action: "start_review", label: "Start review", done: "Review started. The owner has been notified.", allowed: ["pending"], title: "Start the review?",
+    message: "Moves this property to “Under review” and tells the owner." },
+  { action: "documents_received", label: "Mark documents received", done: "Documents marked as received.", allowed: ["pending", "in_review"],
+    title: "Mark documents as received?", message: "Marks every newly uploaded document as received." },
+  { action: "request_correction", label: "Request more information", done: "Sent back to the owner with your note.", allowed: ["pending", "in_review"],
+    title: "Ask the owner for more information?", requireReason: true,
+    message: "Sends the property back to the owner. Documents not yet accepted are marked “Needs correction”. The note is shown to the owner." },
+  { action: "reject", label: "Reject", done: "Verification rejected. The owner can see the reason.", allowed: ["pending", "in_review", "approved"], destructive: true,
+    title: "Reject this verification?", requireReason: true,
+    message: "The owner sees the reason. The listing stays in the Property Marketplace either way." },
+  { action: "approve", label: "Approve", done: "Approved. The listing now shows “Legally verified”.", allowed: ["pending", "in_review"], success: true,
+    title: "Approve legal verification?",
+    message: "Marks the property “Legally verified” for every buyer. Only approve after checking every document." },
+];
+
+// `notice`/`onNotice` live on the page: a decision moves the row to another
+// group, which remounts this panel, and the confirmation must survive that.
+function VerificationPanel({ property, isReviewer, navigateTo, onAfterAction, notice = "", onNotice = () => {} }) {
   const [detail, setDetail] = useState(null);
   const [status, setStatus] = useState("loading");
   const [err, setErr] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [dialog, setDialog] = useState(null); // { action, title, message, destructive, requireReason }
+  const [dialog, setDialog] = useState(null);
   const [reason, setReason] = useState("");
   const [acting, setActing] = useState(false);
   const [confirmRequest, setConfirmRequest] = useState(false);
   const [requesting, setRequesting] = useState(false);
-  const [notice, setNotice] = useState("");
+  const setNotice = onNotice;
 
   const load = useCallback(async () => {
-    setStatus("loading");
     setErr("");
     try {
       setDetail(await getPropertyVerification(property.id));
       setStatus("ready");
     } catch (e) {
-      setErr(e?.message || "Unable to load verification details.");
+      setErr(e?.message || "We couldn't load the verification details.");
       setStatus("error");
     }
   }, [property.id]);
@@ -324,20 +404,32 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
     onAfterAction?.();
   };
 
-  const state = detail?.verification_status || stateOf(property);
+  if (status === "loading") return <div className="vf-panel"><CardSkeletonGrid count={1} /></div>;
+  if (status === "error") return <div className="vf-panel"><ErrorState message={err} onRetry={load} /></div>;
+
   const docs = detail?.documents || [];
-  const hasRequired = DOC_TYPES.filter((t) => t.required).every((t) =>
-    docs.some((d) => d.doc_type === t.key)
-  );
+  const raw = detail?.verification_status || property.verification_status;
+  const stateKey = verificationState({ verification_status: raw }, docs);
+  const info = stateInfo(stateKey);
+  const isOwner = property.is_owner !== false && !isReviewer;
+  const hasRequired = REQUIRED_DOCS.every((t) => docs.some((d) => d.doc_type === t.key));
+  // While a reviewer has it (or it's approved) the owner can't swap documents.
+  const locked = stateKey === "in_review" || stateKey === "approved";
+  const openCorrections = documentChecklist(docs).filter((d) => d.required && d.needsCorrection).length;
+  const history = documentHistory(docs);
+  if (detail?.verified_at && raw === "approved") {
+    history.unshift({ at: detail.verified_at, text: "Verification approved", id: "approved" });
+  }
 
   const resubmit = async () => {
     setSubmitting(true);
     setErr("");
     try {
       await submitPropertyForVerification(property.id);
+      setNotice("Resubmitted. The legal team will review your documents again.");
       await refresh();
     } catch (e) {
-      setErr(e?.message || "Couldn't resubmit. Upload the required documents first.");
+      setErr(e?.message || "We couldn't resubmit. Upload the required documents first.");
     } finally {
       setSubmitting(false);
     }
@@ -365,6 +457,7 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
     setActing(true);
     try {
       await verifyProperty(property.id, dialog.action, reason);
+      setNotice(dialog.done);
       setDialog(null);
       setReason("");
       await refresh();
@@ -375,148 +468,137 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
     }
   };
 
-  if (status === "loading") {
-    return <div className="vf-panel"><CardSkeletonGrid count={1} /></div>;
-  }
-  if (status === "error") {
-    return (
-      <div className="vf-panel">
-        <ErrorState message={err} onRetry={load} />
-      </div>
-    );
-  }
+  const StateIcon = STATE_ICON[stateKey] || Clock3;
+  const ownerAction =
+    isOwner && stateKey === "not_requested" ? (
+      <button type="button" className="hm-btn" disabled={!hasRequired || requesting} onClick={() => setConfirmRequest(true)}>
+        <Send size={15} aria-hidden="true" /> Request verification
+      </button>
+    ) : isOwner && (stateKey === "needs_info" || stateKey === "rejected") ? (
+      <button type="button" className="hm-btn" disabled={submitting || !hasRequired} onClick={resubmit}>
+        <RefreshCw size={15} aria-hidden="true" /> {submitting ? "Resubmitting…" : "Resubmit for review"}
+      </button>
+    ) : null;
 
   return (
     <div className="vf-panel">
-      {err && <div className="hm-alert hm-alert--error" role="alert">{err}</div>}
       {notice && <div className="hm-alert hm-alert--success" role="status">{notice}</div>}
+      {err && <div className="hm-alert hm-alert--error" role="alert">{err}</div>}
 
-      {state === "not_requested" && (
-        <div className="vf-optin">
-          <CircleSlash size={18} aria-hidden="true" />
-          <div>
-            <strong>Verification hasn't been requested for this listing.</strong>
+      <section className={`vf-status vf-status--${info.tone}`} aria-label="Verification status">
+        <span className="vf-status__icon" aria-hidden="true"><StateIcon size={22} /></span>
+        <div className="vf-status__body">
+          <div className="vf-status__top">
+            <h3 className="vf-status__title">{info.label}</h3>
+            {raw === "approved" && detail?.verified_at && (
+              <span className="vf-status__date">Verified on {fmtDate(detail.verified_at)}</span>
+            )}
+          </div>
+          <p className="vf-status__summary">{(isReviewer && info.reviewerSummary) || info.summary}</p>
+          {(stateKey === "needs_info" || stateKey === "rejected") && detail?.rejection_reason && (
+            <div className="vf-status__reason">
+              <strong>{stateKey === "needs_info" ? "Note from the legal team" : "Reason from the legal team"}</strong>
+              <p>{detail.rejection_reason}</p>
+            </div>
+          )}
+          <div className="vf-status__next">
+            <span className="vf-status__nextlabel">{isReviewer ? "Reviewer's next step" : "What to do next"}</span>
+            <p>{isReviewer ? info.reviewerNext : info.next}</p>
+          </div>
+          {ownerAction && (
+            <div className="vf-actions">
+              {ownerAction}
+              {isOwner && (stateKey === "needs_info" || stateKey === "rejected") && (
+                <button type="button" className="hm-btn hm-btn--ghost" onClick={() => navigateTo("edit-property", property.id)}>
+                  <Pencil size={15} aria-hidden="true" /> Edit listing details
+                </button>
+              )}
+              {stateKey === "not_requested" && !hasRequired && (
+                <span className="vf-actions__hint">Upload both required documents to request verification.</span>
+              )}
+              {(stateKey === "needs_info" || stateKey === "rejected") && (
+                <span className="vf-actions__hint">Uploading a corrected document also sends it back to the review queue.</span>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <Journey steps={journeySteps(stateKey, docs, detail?.timeline || [])} />
+
+      <div className="vf-layout">
+        <DocumentChecklist
+          propertyId={property.id}
+          documents={docs}
+          isReviewer={isReviewer}
+          isOwner={isOwner}
+          locked={locked && !isReviewer}
+          approved={raw === "approved"}
+          onChanged={refresh}
+          maskedAadhaar={detail?.masked_aadhaar}
+        />
+
+        <aside className="vf-aside" aria-label="About your documents">
+          <div className="vf-aside__card">
+            <h4 className="vf-panel__h"><Lock size={15} aria-hidden="true" /> Private by design</h4>
             <p>
-              It's optional and your listing is already live. To request it, upload the
-              {" "}{DOC_TYPES.filter((t) => t.required).map((t) => t.label).join(" and ")} below, then
-              confirm the request. The legal team only sees the listing after you request.
+              Only {isReviewer ? "the owner" : "you"} and HOMLYO&apos;s legal team can open these documents. They are
+              never shown on the listing, and buyers only ever see the “Legally verified” badge after approval.
             </p>
           </div>
-        </div>
-      )}
-
-      <div className="vf-panel__grid">
-        <div>
-          <h4 className="vf-panel__h">Verification timeline</h4>
-          <VerificationTimeline steps={detail.timeline || []} />
-        </div>
-        <div>
-          <h4 className="vf-panel__h">Documents</h4>
-          <DocumentManager
-            propertyId={property.id}
-            documents={docs}
-            canReview={isAdmin}
-            onChanged={refresh}
-            maskedAadhaar={detail?.masked_aadhaar}
-          />
-        </div>
+          <div className="vf-aside__card">
+            <h4 className="vf-panel__h"><Info size={15} aria-hidden="true" /> Upload tips</h4>
+            <ul className="vf-aside__list">
+              <li>{DOC_UPLOAD_RULES}</li>
+              <li>Make sure every page is readable and the owner&apos;s name is visible.</li>
+              <li>Mask the first 8 digits of an Aadhaar card.</li>
+            </ul>
+          </div>
+          {history.length > 0 && (
+            <details className="vf-aside__card vf-history">
+              <summary>
+                <History size={15} aria-hidden="true" /> Document history ({history.length})
+                <ChevronDown size={15} aria-hidden="true" className="vf-history__chev" />
+              </summary>
+              <ol>
+                {history.map((h) => (
+                  <li key={h.id}><time dateTime={h.at}>{fmtDate(h.at)}</time> {h.text}</li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </aside>
       </div>
 
-      {state === "rejected" && detail.rejection_reason && (
-        <div className="hm-alert hm-alert--error vf-panel__reason">
-          <strong>Verification could not be completed with the submitted information.</strong>
-          <div>Legal team note: {detail.rejection_reason}</div>
-          <span>Correct the documents above and resubmit.</span>
-        </div>
-      )}
-
-      {/* Owner opt-in (only the owner, never on someone's behalf) */}
-      {!isAdmin && property.is_owner !== false && state === "not_requested" && (
-        <div className="vf-panel__actions">
-          <button
-            className="hm-btn"
-            disabled={!hasRequired || requesting}
-            onClick={() => setConfirmRequest(true)}
-            title={hasRequired ? "" : "Upload the required documents first"}
-          >
-            <Send size={15} aria-hidden="true" /> Request verification
-          </button>
-          {!hasRequired && <span className="vf-panel__hint">Upload the required documents first.</span>}
-        </div>
-      )}
-
-      {/* Owner actions */}
-      {!isAdmin && (state === "rejected" || state === "pending") && (
-        <div className="vf-panel__actions">
-          <button
-            className="hm-btn hm-btn--ghost"
-            onClick={() => navigateTo("edit-property", property.id)}
-          >
-            <Pencil size={15} /> Edit property
-          </button>
-          <button
-            className="hm-btn"
-            disabled={submitting || !hasRequired}
-            onClick={resubmit}
-            title={hasRequired ? "" : "Upload the required documents first"}
-          >
-            {submitting ? "Submitting…" : "Submit for verification"}
-          </button>
-        </div>
-      )}
-
-      {/* Admin actions */}
-      {isAdmin && (
-        <div className="vf-panel__actions vf-panel__actions--admin">
-          <button
-            className="hm-btn hm-btn--ghost"
-            disabled={state === "in_review"}
-            onClick={() =>
-              setDialog({ action: "start_review", title: "Start review?",
-                message: "Move this property into active document review." })
-            }
-          >
-            Start review
-          </button>
-          <button
-            className="hm-btn hm-btn--ghost"
-            onClick={() =>
-              setDialog({ action: "documents_received", title: "Mark documents received?",
-                message: "Flag every uploaded document as received." })
-            }
-          >
-            Mark documents received
-          </button>
-          <button
-            className="hm-btn hm-btn--ghost"
-            onClick={() =>
-              setDialog({ action: "request_correction", title: "Request a correction?",
-                message: "Send the property back to the owner with a note.",
-                requireReason: true })
-            }
-          >
-            Request correction
-          </button>
-          <button
-            className="hm-btn hm-btn--danger"
-            onClick={() =>
-              setDialog({ action: "reject", title: "Reject this property?",
-                message: "The property stays private to the owner. A reason is required.",
-                destructive: true, requireReason: true })
-            }
-          >
-            Reject
-          </button>
-          <button
-            className="hm-btn hm-btn--success"
-            onClick={() =>
-              setDialog({ action: "approve", title: "Complete legal verification?",
-                message: "Marks the property \"Legally Verified\". It is already publicly listed in the Marketplace either way." })
-            }
-          >
-            Complete Verification
-          </button>
-        </div>
+      {isReviewer && (
+        <section className="vf-review" aria-label="Reviewer decision">
+          <h4 className="vf-panel__h">Reviewer decision</h4>
+          <p className="vf-review__hint">
+            Only the legal team sees these controls. Every decision is recorded, and the owner is notified.
+          </p>
+          {openCorrections > 0 && raw !== "approved" && (
+            <p className="hm-alert hm-alert--warning vf-review__warn" role="note">
+              <AlertTriangle size={15} aria-hidden="true" />{" "}
+              {openCorrections === 1
+                ? "1 required document is still marked “Needs correction”."
+                : `${openCorrections} required documents are still marked “Needs correction”.`}{" "}
+              Check the latest uploads before you approve.
+            </p>
+          )}
+          <div className="vf-actions vf-actions--review">
+            {REVIEW_ACTIONS.map((a) => (
+              <button
+                key={a.action}
+                type="button"
+                className={`hm-btn hm-btn--sm${a.destructive ? " hm-btn--danger" : a.success ? " hm-btn--success" : " hm-btn--ghost"}`}
+                disabled={!a.allowed.includes(raw)}
+                onClick={() => setDialog(a)}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       <ConfirmDialog
@@ -538,7 +620,7 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
         reason={reason}
         onReasonChange={setReason}
         busy={acting}
-        confirmLabel={dialog?.action === "approve" ? "Approve" : "Confirm"}
+        confirmLabel={dialog?.label || "Confirm"}
         onConfirm={runAction}
         onClose={() => {
           setDialog(null);
@@ -553,153 +635,142 @@ function VerificationPanel({ property, isAdmin, navigateTo, onAfterAction }) {
 /* Page                                                                       */
 /* -------------------------------------------------------------------------- */
 
+const GROUPS = [
+  { key: "attention", title: "Needs your attention", states: ["needs_info", "rejected"] },
+  { key: "progress", title: "In progress", states: ["pending", "in_review"] },
+  { key: "not_requested", title: "Not requested", states: ["not_requested"] },
+  { key: "approved", title: "Approved", states: ["approved"] },
+];
+const QUEUE_GROUPS = [
+  { key: "in_review", title: "Under review", states: ["in_review"] },
+  { key: "pending", title: "Submitted, waiting for a reviewer", states: ["pending"] },
+  { key: "owner", title: "Waiting for the owner", states: ["needs_info", "rejected"] },
+];
+
 function Verification({ navigateTo }) {
   const { user } = useAuth();
-  const isAdmin = canReviewVerification(user);
+  const isReviewer = canReviewVerification(user);
 
-  const [mode, setMode] = useState("mine"); // mine | queue (admin)
+  const [mode, setMode] = useState("mine");
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
-  // Next Steps / My Properties open a specific listing via the nav payload.
+  const [notices, setNotices] = useState({});
   const [openId, setOpenId] = useState(() => {
     const id = Number(readNavPayload());
     return Number.isInteger(id) && id > 0 ? id : null;
   });
 
   const load = useCallback(async () => {
-    setStatus("loading");
+    setStatus((s) => (s === "ready" ? s : "loading"));
     setError("");
     try {
-      let rows;
-      if (isAdmin && mode === "queue") {
-        // Review queue (legal team): every listing awaiting a decision or an
-        // owner correction, across all pages. The server orders it:
-        // Verification-membership holders first, then in review, pending,
-        // rejected, oldest first.
-        rows = await apiGetAllPages("/api/properties/properties/?queue=verification");
-      } else {
-        rows = await apiGetAllPages("/api/properties/properties/?mine=1");
-      }
+      const rows = isReviewer && mode === "queue"
+        ? await apiGetAllPages("/api/properties/properties/?queue=verification")
+        : await apiGetAllPages("/api/properties/properties/?mine=1");
       setItems(rows);
       setStatus("ready");
     } catch (err) {
-      setError(err?.message || "Unable to load verification status.");
+      setError(err?.message || "We couldn't load your verification status.");
       setStatus("error");
     }
-  }, [isAdmin, mode]);
+  }, [isReviewer, mode]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const groups = useMemo(() => {
-    const g = { rejected: [], in_review: [], pending: [], not_requested: [], approved: [] };
-    items.forEach((p) => (g[stateOf(p)] ||= []).push(p));
-    return g;
+  const queue = isReviewer && mode === "queue";
+  const groups = queue ? QUEUE_GROUPS : GROUPS;
+  const byState = useMemo(() => {
+    const m = {};
+    items.forEach((p) => (m[verificationState(p)] ||= []).push(p));
+    return m;
   }, [items]);
-
-  const counts = {
-    total: items.length,
-    verified: groups.approved.length,
-    review: groups.pending.length + groups.in_review.length,
-    notRequested: groups.not_requested.length,
-    rejected: groups.rejected.length,
-  };
+  const count = (states) => states.reduce((n, s) => n + (byState[s]?.length || 0), 0);
 
   const renderRow = (p) => {
     const open = openId === p.id;
+    const key = verificationState(p);
     return (
-      <div className={`vf-row${open ? " is-open" : ""}`} key={p.id}>
-        <button
-          className="vf-row__head"
-          onClick={() => setOpenId(open ? null : p.id)}
-          aria-expanded={open}
-        >
+      <li className={`vf-row${open ? " is-open" : ""}`} key={p.id} data-property-id={p.id}>
+        <button type="button" className="vf-row__head" onClick={() => setOpenId(open ? null : p.id)} aria-expanded={open}>
           <span className="vf-row__title">
             {p.title}
-            {isAdmin && p.owner?.name && (
-              <em className="vf-row__owner">· {p.owner.name}</em>
-            )}
-            {p.priority_review && (
-              <StatusBadge status="approved" label="Priority" />
-            )}
+            {queue && p.owner?.name && <em className="vf-row__owner">Owner: {p.owner.name}</em>}
+            {p.priority_review && <em className="vf-tag vf-tag--req">Priority</em>}
           </span>
-          <span className="vf-row__loc">
-            {p.city ? `${p.city}, ${p.state}` : p.location || "—"}
-          </span>
-          <StatusBadge status={stateOf(p)} />
+          <span className="vf-row__loc">{p.city ? `${p.city}, ${p.state}` : p.location || "—"}</span>
+          <VerificationChip stateKey={key} />
+          <ChevronDown size={18} aria-hidden="true" className="vf-row__chev" />
         </button>
         {open && (
           <VerificationPanel
             property={p}
-            isAdmin={isAdmin}
+            isReviewer={isReviewer}
             navigateTo={navigateTo}
             onAfterAction={load}
+            notice={notices[p.id]}
+            onNotice={(text) => setNotices((n) => ({ ...n, [p.id]: text }))}
           />
         )}
-      </div>
+      </li>
     );
   };
-
-  const buckets =
-    isAdmin && mode === "queue"
-      ? ["rejected", "in_review", "pending"]
-      : ["rejected", "in_review", "pending", "not_requested", "approved"];
 
   return (
     <AppShell active="verification" navigateTo={navigateTo} title="Property Verification">
       <PageHeader
         title="Property Verification"
         subtitle={
-          isAdmin
-            ? "Review submitted properties and their documents as the legal verification team. Only the backend applies a decision."
-            : "Optional legal/document verification. Nothing starts until you request it, and it never affects your Marketplace listing."
+          queue
+            ? "Review owners' documents and record a decision. Only the backend applies a decision; every step is recorded."
+            : "An optional legal check of your property documents. Nothing starts until you request it, and your listing stays live either way."
         }
         actions={
           <>
-            <button className="hm-btn hm-btn--ghost" onClick={load}>
-              <RefreshCw size={15} /> Refresh
+            <button type="button" className="hm-btn hm-btn--ghost" onClick={load}>
+              <RefreshCw size={15} aria-hidden="true" /> Refresh
             </button>
-            <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-              <Plus size={16} /> Add a property
-            </button>
+            {!queue && (
+              <button type="button" className="hm-btn" onClick={() => navigateTo("add-property")}>
+                <Plus size={16} aria-hidden="true" /> List a property
+              </button>
+            )}
           </>
         }
       />
 
-      {!isAdmin && (
-        <div className="vf-audience" role="note">
-          <div>
-            <strong><BadgeCheck size={15} aria-hidden="true" /> Owners</strong>
-            <span>Request verification for a property you own: upload the ownership and address documents and track each step here.</span>
-          </div>
-          <div>
-            <strong><CheckCircle2 size={15} aria-hidden="true" /> Buyers</strong>
-            <span>Approved listings show “Legally verified” to every buyer, so you can see which properties had their papers checked. Bought a home? Add it here and verify it as the new owner.</span>
-          </div>
-        </div>
-      )}
-
-      {isAdmin && (
-        <div className="pr-tabs vf-modetabs" role="tablist">
-          <button className={mode === "mine" ? "is-active" : ""} onClick={() => setMode("mine")}>
+      {isReviewer && (
+        <div className="pr-tabs vf-modetabs" role="tablist" aria-label="Verification view">
+          <button type="button" role="tab" aria-selected={mode === "mine"} className={mode === "mine" ? "is-active" : ""} onClick={() => setMode("mine")}>
             My properties
           </button>
-          <button className={mode === "queue" ? "is-active" : ""} onClick={() => setMode("queue")}>
-            <ShieldQuestion size={14} style={{ verticalAlign: "-2px" }} /> Review queue
+          <button type="button" role="tab" aria-selected={mode === "queue"} className={mode === "queue" ? "is-active" : ""} onClick={() => setMode("queue")}>
+            <ShieldQuestion size={14} style={{ verticalAlign: "-2px" }} aria-hidden="true" /> Review queue
           </button>
         </div>
       )}
 
-      {status === "ready" && (
-        <div className="ap-grid ap-grid--stats" style={{ margin: "16px 0 24px" }}>
-          <StatCard icon={BadgeCheck} tone="blue" value={mode === "queue" ? counts.total : counts.notRequested}
-            label={mode === "queue" ? "Awaiting decision" : "Not requested"} />
-          <StatCard icon={CheckCircle2} tone="green" value={counts.verified} label="Verified" />
-          <StatCard icon={Clock3} tone="amber" value={counts.review} label="In review" />
-          <StatCard icon={XCircle} tone="violet" value={counts.rejected} label="Rejected" />
-        </div>
+      {!queue && (
+        <ol className="vf-howto" aria-label="How verification works">
+          <li><strong><span className="vf-howto__n">1</span> Upload documents</strong><span>Proof of ownership and address proof (both required).</span></li>
+          <li><strong><span className="vf-howto__n">2</span> Request verification</strong><span>Confirm the request. Your listing stays live.</span></li>
+          <li><strong><span className="vf-howto__n">3</span> Documents received</strong><span>HOMLYO&apos;s legal team confirms your uploads.</span></li>
+          <li><strong><span className="vf-howto__n">4</span> Legal review</strong><span>A reviewer checks each document and may ask for more.</span></li>
+          <li><strong><span className="vf-howto__n">5</span> Decision</strong><span>Approved listings show “Legally verified” to every buyer.</span></li>
+        </ol>
+      )}
+
+      {status === "ready" && items.length > 0 && (
+        <ul className="vf-summary" aria-label="Summary">
+          {groups.map((g) => (
+            <li key={g.key} className={`vf-summary__item vf-summary__item--${g.key}`}>
+              <span className="vf-summary__n">{count(g.states)}</span>
+              <span className="vf-summary__l">{g.title}</span>
+            </li>
+          ))}
+        </ul>
       )}
 
       {status === "loading" ? (
@@ -709,32 +780,22 @@ function Verification({ navigateTo }) {
       ) : items.length === 0 ? (
         <EmptyState
           icon={BadgeCheck}
-          title={mode === "queue" ? "The review queue is clear" : "No properties are under verification"}
-          message={
-            mode === "queue"
-              ? "Every submitted property has been decided."
-              : "Add a property first; you can then request verification for it."
-          }
-          action={
-            mode !== "queue" && (
-              <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-                <Plus size={16} /> Add a property
-              </button>
-            )
-          }
+          title={queue ? "The review queue is clear" : "You haven't listed a property yet"}
+          message={queue ? "Every submitted property has a decision." : "List a property first; you can then request verification for it."}
+          action={!queue && (
+            <button type="button" className="hm-btn" onClick={() => navigateTo("add-property")}>
+              <Plus size={16} aria-hidden="true" /> List a property
+            </button>
+          )}
         />
       ) : (
-        buckets
-          .filter((k) => groups[k].length)
-          .map((k) => (
-            <Card
-              key={k}
-              title={`${BUCKET_TITLES[k]} (${groups[k].length})`}
-              action={<CardLink onClick={load}>Refresh</CardLink>}
-              style={{ marginBottom: 20 }}
-            >
-              <div className="vf-rows">{groups[k].map(renderRow)}</div>
-            </Card>
+        groups
+          .filter((g) => count(g.states))
+          .map((g) => (
+            <section key={g.key} className="vf-group" aria-labelledby={`vf-g-${g.key}`}>
+              <h2 id={`vf-g-${g.key}`} className="vf-group__h">{g.title} ({count(g.states)})</h2>
+              <ul className="vf-rows">{g.states.flatMap((s) => byState[s] || []).map(renderRow)}</ul>
+            </section>
           ))
       )}
     </AppShell>

@@ -14,7 +14,7 @@ export default function PaymentModeBanner({ session }) {
       <div className="pay-sandbox-banner" role="note">
         <IconShield width={18} height={18} />
         <div>
-          <strong>Sandbox / Test mode</strong>
+          <strong>Sandbox / test mode</strong>
           <span>
             No real money is charged. Payments are still created, signed and
             verified on the server exactly as in production.

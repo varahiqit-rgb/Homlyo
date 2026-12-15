@@ -22,7 +22,7 @@ export default function FinalCta({ navigateTo }) {
         <span className="hm-final-cta__badge">
           <IconShield width={16} height={16} /> Join HOMLYO Today
         </span>
-        <h2>Secure Today. Peace of Mind Always.</h2>
+        <h2>Secure today. Peace of mind always.</h2>
         <p>
           Create a free account to protect, verify or list a property — or
           sign in to pick up where you left off.

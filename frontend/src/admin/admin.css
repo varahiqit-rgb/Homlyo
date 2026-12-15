@@ -330,6 +330,18 @@
   .adm-toolbar .hm-select {
     flex: 1 1 140px;
   }
+}
+/* Phones: one filter per row, so labels such as "Any verification status"
+   are not cut off inside a half-width dropdown. */
+@media (max-width: 480px) {
+  .adm-toolbar .hm-input,
+  .adm-toolbar .hm-select,
+  .adm-toolbar .adm-search {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 720px) {
   .adm-kv {
     grid-template-columns: 1fr;
     gap: 0.15rem;
@@ -392,3 +404,10 @@
 .adm-sched__table th, .adm-sched__table td { text-align: left; padding: 0.4rem 0.5rem 0.4rem 0; border-bottom: 1px solid var(--hm-border); vertical-align: top; }
 .adm-sched__table th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--hm-text-muted); }
 .adm-sched__err { color: var(--hm-danger, #b42318); }
+
+/* Lists inside admin drawers and cards are plain stacks, not indented bullets. */
+ul.ap-list,
+ol.ap-list { list-style: none; margin: 0; padding: 0; }
+
+/* Short status badges in admin tables stay on one line. */
+.adm-table .ap-badge { white-space: nowrap; }

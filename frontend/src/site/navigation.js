@@ -182,7 +182,7 @@ export const MEGA_MENU = Object.freeze([
   },
   {
     key: "tools",
-    label: "Tools & Guides",
+    label: "Tools & guides",
     tone: "neutral",
     eyebrow: "Plan with numbers",
     lede: "Free calculators and plain-language guides. Estimates only, never financial or legal advice.",
@@ -228,7 +228,7 @@ export const FOOTER_COLUMNS = Object.freeze([
     ],
   },
   {
-    title: "Verify & Secure",
+    title: "Verify & secure",
     links: [
       { label: "Property verification", to: "verify" },
       { label: "Verified professionals", to: "professional" },
@@ -237,7 +237,7 @@ export const FOOTER_COLUMNS = Object.freeze([
     ],
   },
   {
-    title: "Tools & Guides",
+    title: "Tools & guides",
     links: [
       { label: "All calculators", to: "tools" },
       { label: "All guides", to: "guides" },

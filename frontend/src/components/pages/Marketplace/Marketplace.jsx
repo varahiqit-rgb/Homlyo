@@ -155,7 +155,7 @@ function Marketplace({ navigateTo }) {
           emptyMessage="New listings appear here as soon as owners post them."
           emptyAction={
             <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-              <Plus size={16} /> Add a property
+              <Plus size={16} /> List a property
             </button>
           }
         />

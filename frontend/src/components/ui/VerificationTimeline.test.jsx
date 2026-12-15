@@ -4,9 +4,9 @@ import { describe, it, expect } from "vitest";
 import VerificationTimeline from "./VerificationTimeline";
 
 const steps = [
-  { key: "submitted", label: "Verification Requested", state: "completed" },
-  { key: "documents_received", label: "Documents Received", state: "completed" },
-  { key: "in_review", label: "Under Review by Legal Team", state: "current" },
+  { key: "submitted", label: "Verification requested", state: "completed" },
+  { key: "documents_received", label: "Documents received", state: "completed" },
+  { key: "in_review", label: "Under review by the legal team", state: "current" },
   { key: "admin_review", label: "Additional Information Required", state: "pending" },
   { key: "decision", label: "Legal Verification Completed", state: "pending" },
 ];
@@ -14,7 +14,7 @@ const steps = [
 describe("VerificationTimeline", () => {
   it("renders each server step with its state class", () => {
     const { container } = render(<VerificationTimeline steps={steps} />);
-    expect(screen.getByText("Verification Requested")).toBeTruthy();
+    expect(screen.getByText("Verification requested")).toBeTruthy();
     expect(container.querySelectorAll(".vt-step--completed").length).toBe(2);
     expect(container.querySelectorAll(".vt-step--current").length).toBe(1);
     expect(container.querySelectorAll(".vt-step--pending").length).toBe(2);

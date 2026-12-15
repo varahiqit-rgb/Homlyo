@@ -58,9 +58,9 @@ export const getPaymentStatusLabel = (status) => {
     case "paid":
       return "Paid";
     case "pending":
-      return "Payment Pending";
+      return "Payment pending";
     case "failed":
-      return "Payment Failed";
+      return "Payment failed";
     case "refunded":
       return "Refunded";
     default:

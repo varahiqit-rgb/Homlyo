@@ -106,6 +106,23 @@ function heroPreload() {
   };
 }
 
+// SPA fallback for static hosts that only know "serve 404.html for a missing
+// file" (GitHub Pages, S3/CloudFront error pages, many shared hosts): a copy
+// of the final index.html, so /login, /dashboard or /reset-password?token=...
+// still open the app (which then routes them) instead of the host's 404.
+// Hosts with rewrites use public/_redirects, public/.htaccess or vercel.json.
+function spaFallbackPage() {
+  return {
+    name: "homlyo-spa-404-fallback",
+    apply: "build",
+    async writeBundle(options) {
+      const { copyFile } = await import("node:fs/promises");
+      const { join } = await import("node:path");
+      await copyFile(join(options.dir, "index.html"), join(options.dir, "404.html"));
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
@@ -113,7 +130,7 @@ export default defineConfig(({ command, mode }) => {
   // A production bundle must never point at localhost (or plain http).
   if (command === "build" && mode === "production") assertProductionApiBaseUrl(apiBaseUrl);
   return {
-    plugins: [react(), siteSeo(env.VITE_SITE_URL), heroPreload()],
+    plugins: [react(), siteSeo(env.VITE_SITE_URL), heroPreload(), spaFallbackPage()],
     // `vite preview` serves the production build with the same security
     // headers the real static host must send (README -> Security headers).
     // Plain http on localhost: no HSTS / upgrade-insecure-requests. The dev

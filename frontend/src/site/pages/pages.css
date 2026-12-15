@@ -204,3 +204,12 @@
   .vf-who__card:hover { transform: none; }
 }
 .pp-vhint { display: block; margin-top: 0.6rem; }
+
+/* Support: Call HOMLYO card */
+.pg-callus__line { margin: 0.75rem 0 0.25rem; font-size: 1.15rem; }
+.pg-callus__link { color: var(--hm-primary-darker, var(--hm-ink)); }
+
+/* Not found */
+.pg-notfound { text-align: center; max-width: 40rem; margin: 0 auto; }
+.pg-notfound .pg-ctas { justify-content: center; }
+.pg-notfound__path { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 0.9rem; }

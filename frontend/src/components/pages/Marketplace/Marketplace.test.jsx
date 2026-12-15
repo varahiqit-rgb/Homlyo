@@ -39,12 +39,12 @@ describe("Dashboard Marketplace", () => {
     await screen.findByText("Office floor");
     const group = screen.getByRole("group", { name: /listing purpose/i });
     const labels = within(group).getAllByRole("button").map((b) => b.textContent);
-    expect(labels).toEqual(["All", "Buy", "Rent", "Commercial", "Plots & Lands", "New Projects", "Gated Communities"]);
+    expect(labels).toEqual(["All", "Buy", "Rent", "Commercial", "Plots & lands", "New projects", "Gated communities"]);
     expect(screen.queryByText(/in use/i)).toBeNull();
     fireEvent.click(within(group).getByRole("button", { name: "Rent" }));
     await waitFor(() => expect(lastQuery().get("category")).toBe("rent"));
     // Lease listings are labelled as such on the card
-    expect(screen.getByText("For Lease")).toBeTruthy();
+    expect(screen.getByText("For lease")).toBeTruthy();
   });
 
   it("ignores filters it doesn't show (no invisible filtering)", async () => {

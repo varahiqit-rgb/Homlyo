@@ -12,6 +12,30 @@ import { Building2, Home, KeyRound, LandPlot, Layers, ShieldCheck } from "lucide
 
 import { PINCODE_RE } from "./india";
 import { PROPERTY_TYPES } from "./finder";
+import { AREA_UNITS as ALL_AREA_UNITS } from "../site/tools/calc";
+
+// Units a lister may type an area in. HOMLYO always stores and shows areas
+// in sq.ft (price per sq.ft, search filters), so the value is converted
+// before it is sent; the review step shows both.
+const LISTING_UNIT_KEYS = ["sqft", "sqyd", "sqm", "acre", "hectare", "cent", "guntha", "ground"];
+export const LISTING_AREA_UNITS = Object.freeze(
+  LISTING_UNIT_KEYS.map((k) => ALL_AREA_UNITS.find((u) => u.key === k)).filter(Boolean),
+);
+export const areaUnit = (key) => LISTING_AREA_UNITS.find((u) => u.key === key) || LISTING_AREA_UNITS[0];
+export const AREA_UNIT_SHORT = Object.freeze({
+  sqft: "sq.ft", sqyd: "sq.yd", sqm: "sq.m", acre: "acres", hectare: "hectares", cent: "cents",
+  guntha: "guntha", ground: "grounds",
+});
+
+/** An area typed in `unitKey`, in sq.ft rounded to 2 decimals ("" stays ""). */
+export function toSqft(value, unitKey = "sqft") {
+  if (value === "" || value === null || value === undefined) return value;
+  if (!unitKey) unitKey = "sqft";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return value;
+  if (unitKey === "sqft") return value;
+  return String(Math.round(n * areaUnit(unitKey).sqft * 100) / 100);
+}
 
 export const LISTING_CATEGORIES = Object.freeze([
   {
@@ -30,18 +54,18 @@ export const LISTING_CATEGORIES = Object.freeze([
     purposes: ["sale", "rent"], groups: ["commercial"],
   },
   {
-    key: "plots", label: "Plots & Lands", Icon: LandPlot,
+    key: "plots", label: "Plots & lands", Icon: LandPlot,
     blurb: "Residential plots and agricultural land.",
     purposes: ["sale"], groups: ["land"],
   },
   {
-    key: "new_projects", label: "New Projects", Icon: Layers,
+    key: "new_projects", label: "New projects", Icon: Layers,
     blurb: "Units in a newly launched or under-construction project.",
     purposes: ["sale"], groups: ["residential", "commercial"],
     flags: { is_new_project: true }, needsProject: true,
   },
   {
-    key: "gated", label: "Gated Communities", Icon: ShieldCheck,
+    key: "gated", label: "Gated communities", Icon: ShieldCheck,
     blurb: "Homes and plots inside a gated, managed community.",
     purposes: ["sale", "rent"], groups: ["residential", "land"],
     flags: { in_gated_community: true }, needsProject: true,
@@ -183,6 +207,8 @@ export const EMPTY_LISTING = Object.freeze({
   bathrooms: "",
   balconies: "",
   area: "",
+  // Unit the three area fields are typed in (form only; sent as sq.ft).
+  area_unit: "sqft",
   carpet_area: "",
   plot_area: "",
   floor_number: "",
@@ -255,7 +281,9 @@ export function stepErrors(step, form) {
   }
   if (step === "details") {
     if (!(Number(form.price) > 0)) e.price = `Enter the ${priceLabel(form.purpose).toLowerCase()} in rupees.`;
-    if (!(Number(form.area) > 0)) e.area = `Enter the ${areaLabel(form.property_type).toLowerCase()} in sq.ft.`;
+    if (!(Number(form.area) > 0)) e.area = `Enter the ${areaLabel(form.property_type).toLowerCase()} in ${AREA_UNIT_SHORT[form.area_unit] || "sq.ft"}.`;
+    else if (Number(toSqft(form.area, form.area_unit)) > 99999999)
+      e.area = "That area is too large. Check the number and the unit.";
     for (const [name, [lo, hi]] of Object.entries(INT_FIELDS)) {
       const v = form[name];
       if (blank(v)) continue;
@@ -287,6 +315,7 @@ export function stepErrors(step, form) {
 /** The API payload: only fields that apply to this category / type. */
 export function toPayload(form) {
   const show = detailFields(form);
+  const unit = form.area_unit || "sqft";
   const cat = listingCategory(form.category);
   const num = (v) => (blank(v) ? null : Number(v));
   const out = {
@@ -301,7 +330,7 @@ export function toPayload(form) {
     city: form.city.trim(),
     state: form.state,
     pincode: form.pincode.replace(/\s|-/g, ""),
-    area: form.area,
+    area: toSqft(form.area, unit),
     is_new_project: Boolean(cat.flags?.is_new_project),
     in_gated_community: Boolean(cat.flags?.in_gated_community),
     project_name: show.project_name ? form.project_name.trim() : "",
@@ -309,8 +338,8 @@ export function toPayload(form) {
     bedrooms: show.rooms ? num(form.bedrooms) ?? 0 : 0,
     bathrooms: show.rooms ? num(form.bathrooms) ?? 0 : 0,
     balconies: show.balconies ? num(form.balconies) : null,
-    carpet_area: show.carpet_area && !blank(form.carpet_area) ? form.carpet_area : null,
-    plot_area: show.plot_area && !blank(form.plot_area) ? form.plot_area : null,
+    carpet_area: show.carpet_area && !blank(form.carpet_area) ? toSqft(form.carpet_area, unit) : null,
+    plot_area: show.plot_area && !blank(form.plot_area) ? toSqft(form.plot_area, unit) : null,
     floor_number: show.floor_number ? num(form.floor_number) : null,
     total_floors: show.total_floors ? num(form.total_floors) : null,
     furnishing: show.furnishing ? form.furnishing : "",
@@ -342,6 +371,7 @@ export function fromListing(p) {
     if (key === "amenities") form.amenities = Array.isArray(p.amenities) ? p.amenities : [];
     else if (key === "price_negotiable") form.price_negotiable = Boolean(p.price_negotiable);
     else if (key === "listed_by") form.listed_by = p.listed_by || "owner";
+    else if (key === "area_unit") form.area_unit = "sqft"; // stored in sq.ft
     else form[key] = s(p[key]);
   }
   // Legacy "Personal use" listings may keep that purpose when edited.

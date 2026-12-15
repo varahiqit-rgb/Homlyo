@@ -18,6 +18,7 @@ import Visual from "../media/Visual";
 import { inrWords } from "../tools/calc";
 import "../../components/listings/listings.css";
 import "./pages.css";
+import { displayLabel } from "../../utils/displayLabel";
 
 // ---------------------------------------------------------------- Compare
 export function ComparePage({ navigateTo }) {
@@ -49,8 +50,8 @@ export function ComparePage({ navigateTo }) {
     const per = present.map((p) => {
       const m = new Map([
         ["Price", inrWords(p.price) + (p.purpose === "rent" || p.purpose === "lease" ? " / month" : "")],
-        ["Type", propertyTypeLabel(p.property_type) || p.property_type_display],
-        ["Purpose", p.purpose_display],
+        ["Type", propertyTypeLabel(p.property_type) || displayLabel(p.property_type_display)],
+        ["Purpose", displayLabel(p.purpose_display)],
         ["Location", [p.locality, p.city].filter(Boolean).join(", ")],
         ["Bedrooms", p.bedrooms || null],
         ["Bathrooms", p.bathrooms || null],
@@ -293,7 +294,7 @@ export function ProfessionalPublicPage({ navigateTo, id }) {
       {pro && (
         <PageHero
           tone="verify"
-          eyebrow={pro.kind_display}
+          eyebrow={displayLabel(pro.kind_display)}
           title={pro.display_name}
           lede={pro.about || (pro.company_name ? `${pro.company_name}, ${pro.city}` : pro.city)}
           crumbs={[{ label: "Home", to: "home" }, { label: "Verified professionals", to: "verify" }, { label: pro.display_name }]}

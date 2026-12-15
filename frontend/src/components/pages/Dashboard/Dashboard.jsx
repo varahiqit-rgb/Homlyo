@@ -30,6 +30,7 @@ import { getProperties, getPropertyCategories } from "../../../api/propertyApi";
 import { FREE_LISTING_LIMIT, SERVICE_NAMES } from "../../../constants/serviceNames";
 import { LISTING_TABS } from "../../../constants/finder";
 import { asList, formatDateTime } from "../../../utils/format";
+import { displayLabel } from "../../../utils/displayLabel";
 
 const PURPOSE_ROWS = [
   { key: "sale", label: "For sale" },
@@ -95,7 +96,7 @@ function Dashboard({ navigateTo }) {
               <Search size={16} /> Property Finder
             </button>
             <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-              <Plus size={16} /> Add property
+              <Plus size={16} /> List a property
             </button>
           </>
         }
@@ -141,7 +142,7 @@ function Dashboard({ navigateTo }) {
                   message="Post a property and it's live in the marketplace right away."
                   action={
                     <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-                      <Plus size={15} /> Add property
+                      <Plus size={15} /> List a property
                     </button>
                   }
                 />
@@ -223,7 +224,7 @@ function Dashboard({ navigateTo }) {
             message="Verification and protection are optional - add them later if you need them."
             action={
               <button className="hm-btn" onClick={() => navigateTo("add-property")}>
-                <Plus size={15} /> Add property
+                <Plus size={15} /> List a property
               </button>
             }
           />
@@ -321,8 +322,8 @@ function Dashboard({ navigateTo }) {
                     {row.title}
                   </button>
                   <span className="dash-svc__badges">
-                    <Badge status={row.verification_status}>{row.verification_display}</Badge>
-                    {row.assessment && <Badge status={row.assessment.status}>{row.assessment.status_display}</Badge>}
+                    <Badge status={row.verification_status}>{displayLabel(row.verification_display)}</Badge>
+                    {row.assessment && <Badge status={row.assessment.status}>{displayLabel(row.assessment.status_display)}</Badge>}
                     {row.protection.active && <Badge status="active">Protection active</Badge>}
                     {row.protection.awaiting_payment && <Badge status="payment_pending">Payment pending</Badge>}
                   </span>

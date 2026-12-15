@@ -219,7 +219,18 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  padding: 0.4rem 0.6rem;
+  padding: 0 0.6rem;
+  /* A comfortable touch target (44px) on phones, without changing the look. */
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--hm-radius-sm, 8px);
+}
+.au-pw__toggle:focus-visible {
+  outline: 2px solid var(--hm-primary);
+  outline-offset: -2px;
 }
 .au-pw__toggle:hover {
   color: var(--hm-primary);
@@ -573,4 +584,22 @@
   .au-role__thumb { transition: none; }
   .au-card, .au-card__head h1, .au-card__head p, .au-form > *,
   .au-brand__mid > *, .au-brand__photo img, .au-agent-steps { animation: none; }
+}
+
+/* ---------------- Password reset: 3-step progress + field hint */
+.au-steps--3 li {
+  min-width: 0;
+  padding: 8px;
+  gap: 6px;
+  line-height: 1.2;
+}
+@media (max-width: 420px) {
+  .au-steps--3 { gap: 6px; }
+  .au-steps--3 li { flex-direction: column; text-align: center; font-size: var(--hm-fs-xs); }
+}
+.au-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--hm-text-muted);
+  font-size: var(--hm-fs-sm);
 }

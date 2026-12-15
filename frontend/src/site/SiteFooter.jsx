@@ -1,4 +1,5 @@
 import { BrandLogo } from "../components/ui/BrandMark";
+import CallHomlyo from "../components/common/CallHomlyo";
 import { FOOTER_COLUMNS } from "./navigation";
 
 /** Public footer. Only real destinations; no social links or claims we
@@ -13,6 +14,9 @@ export default function SiteFooter({ navigateTo }) {
           <p>
             Discover, verify and secure property in India. Listing on HOMLYO is free; property
             verification and protection are separate, optional services.
+          </p>
+          <p className="st-footer__contact">
+            <CallHomlyo className="st-footer__call" />
           </p>
         </div>
         {FOOTER_COLUMNS.map((col) => (

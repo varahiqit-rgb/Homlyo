@@ -80,6 +80,7 @@ const info = (name) => () => import("./site/pages/InfoPages").then((m) => ({ def
 const VerifyPage = lazyPage(info("VerifyPage"));
 const SecurePage = lazyPage(info("SecurePage"));
 const SupportPage = lazyPage(info("SupportPage"));
+const NotFoundPage = lazyPage(info("NotFoundPage"));
 const WhyPage = lazyPage(() => import("./site/pages/WhyHomlyo"));
 const areas = (name) => () => import("./site/pages/AreaPages").then((m) => ({ default: m[name] }));
 const AreasHub = lazyPage(areas("AreasHub"));
@@ -120,6 +121,8 @@ const PUBLIC_PAGES = new Set([
   "verify-otp",
   "forgot-password",
   "reset-password",
+  // Shown for any URL the app doesn't know (instead of quietly opening Home).
+  "not-found",
 ]);
 
 // Pages a signed-in user should be bounced away from (to the dashboard).
@@ -177,13 +180,16 @@ const pageFromLocation = () => {
     const key = `admin/${path.split("/")[2] || "dashboard"}`;
     return isAdminPage(key) ? key : "admin/dashboard";
   }
-  if (path.endsWith("/reset-password") || window.location.search.includes("token=")) {
+  // The e-mailed reset link: /reset-password?token=... (older e-mails may
+  // have used the site root with ?token=).
+  if (path.endsWith("/reset-password") || (path === "" && window.location.search.includes("token="))) {
     return "reset-password";
   }
   const parts = path.split("/").filter(Boolean);
   if (parts.length === 2 && isParamPage(`${parts[0]}/${parts[1]}`)) return `${parts[0]}/${parts[1]}`;
   const key = parts.pop() || "home";
-  return KNOWN_PAGES.has(key) ? key : "home";
+  if (parts.length === 0 && key === "home") return "home";
+  return KNOWN_PAGES.has(key) && parts.length === 0 ? key : "not-found";
 };
 
 const pathForPage = (page) => (page === "home" ? "/" : `/${page}`);
@@ -289,9 +295,19 @@ function AppShellRouter() {
       }
       window.scrollTo(0, 0);
     }
+    inAppNavigation.current = true;
     setNavSeq((n) => n + 1);
     setCurrentPage(page);
   };
+
+  // True once the visitor has moved around inside the app (not the URL the
+  // tab was opened with), and whether a session existed before - used to
+  // tell "clicked a members-only link" from "opened a link" or "signed out".
+  const inAppNavigation = useRef(false);
+  const hadSession = useRef(false);
+  useEffect(() => {
+    if (isAuthenticated) hadSession.current = true;
+  }, [isAuthenticated]);
 
   // Back / forward buttons.
   useEffect(() => {
@@ -313,7 +329,9 @@ function AppShellRouter() {
   // Keep the address bar in step with redirects (login bounce etc.)
   // without adding extra history entries.
   useEffect(() => {
-    if (typeof window === "undefined" || currentPage === "reset-password") return;
+    // reset-password keeps its own URL; not-found keeps the address the
+    // visitor typed so they can see (and fix) it.
+    if (typeof window === "undefined" || currentPage === "reset-password" || currentPage === "not-found") return;
     const wanted = pathForPage(currentPage);
     if (window.location.pathname !== wanted) {
       try {
@@ -345,12 +363,21 @@ function AppShellRouter() {
     ) {
       // A shared Finder / Marketplace link: keep its filters and open it
       // again right after sign-in (Login honours the post-login redirect).
+      const signedOut = hadSession.current;
+      hadSession.current = false;
       if (QUERY_PAGES.has(currentPage) && openingQuery.current.length > 1) {
         stashPendingQueryString(openingQuery.current);
         setPostLoginRedirect(currentPage);
+      } else if (!signedOut) {
+        // Opened a members-only link (or clicked one) while signed out:
+        // land back on it right after sign-in.
+        setPostLoginRedirect(currentPage);
       }
       openingQuery.current = "";
-      setCurrentPage("home");
+      // A click on a members-only link goes straight to sign in. A link
+      // the tab was opened with, or the page left behind by signing out,
+      // falls back to the homepage as before.
+      setCurrentPage(inAppNavigation.current && !signedOut ? "login" : "home");
     }
   }, [bootstrapped, isAuthenticated, currentPage]);
 
@@ -374,7 +401,8 @@ function AppShellRouter() {
   }, [currentPage]);
 
   const guarded = (node) => (
-    <RequireAuth navigateTo={navigateTo}>{node}</RequireAuth>
+    // The session redirect is decided above (sign in or home), not by the guard.
+    <RequireAuth navigateTo={navigateTo} redirectTo={null}>{node}</RequireAuth>
   );
 
   // Voice calls (and their incoming-call alert) on every page once signed in.
@@ -395,6 +423,7 @@ function AppShellRouter() {
       {currentPage === "secure" && <SecurePage navigateTo={navigateTo} />}
       {currentPage === "support" && <SupportPage navigateTo={navigateTo} />}
       {currentPage === "why-homlyo" && <WhyPage navigateTo={navigateTo} />}
+      {currentPage === "not-found" && <NotFoundPage navigateTo={navigateTo} />}
       {currentPage === "areas" && <AreasHub navigateTo={navigateTo} />}
       {isParamPage(currentPage) && <ParamPage page={currentPage} navigateTo={navigateTo} />}
 

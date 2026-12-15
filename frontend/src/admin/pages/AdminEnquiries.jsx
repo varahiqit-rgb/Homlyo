@@ -9,6 +9,7 @@ import { getEnquiry, listEnquiries, updateEnquiry } from "../adminApi";
 import { AdminTable, Alert, Drawer, KeyValues, ListBody, Pagination, Tabs } from "../components";
 import { dateTime } from "../format";
 import useAdminQuery from "../useAdminQuery";
+import { displayLabel } from "../../utils/displayLabel";
 
 const STATUSES = [
   { key: "new", label: "New" },
@@ -16,7 +17,7 @@ const STATUSES = [
   { key: "closed", label: "Closed" },
 ];
 const INTERESTS = [
-  ["property_security", "Property Protection Plan"],
+  ["property_security", "Property Protection plan"],
   ["legal_verification", "Property Verification"],
   ["residential", "Residential"],
   ["commercial", "Commercial"],
@@ -92,7 +93,7 @@ export default function AdminEnquiries() {
                       </>
                     ),
                   },
-                  { key: "interest", label: "Interest", render: (e) => e.interest_display },
+                  { key: "interest", label: "Interest", render: (e) => displayLabel(e.interest_display) },
                   { key: "message", label: "Message", hideSm: true, render: (e) => e.message || "—" },
                   { key: "status", label: "Status", render: (e) => <Badge status={e.status} /> },
                   { key: "created_at", label: "Received", hideSm: true, render: (e) => dateTime(e.created_at) },
@@ -133,7 +134,7 @@ function EnquiryDrawer({ id, onClose, onChanged }) {
   };
 
   return (
-    <Drawer open title={e?.full_name || "Enquiry"} subtitle={e?.interest_display} onClose={onClose}>
+    <Drawer open title={e?.full_name || "Enquiry"} subtitle={displayLabel(e?.interest_display)} onClose={onClose}>
       {detail.status === "loading" && !e && <ListSkeleton rows={3} />}
       {detail.status === "error" && <ErrorState message={errorMessageFrom(detail.error)} onRetry={detail.reload} />}
       {e && (
@@ -146,7 +147,7 @@ function EnquiryDrawer({ id, onClose, onChanged }) {
                 ["Name", e.full_name],
                 ["Phone", <a key="p" href={`tel:${e.phone}`} className="adm-mono"><Phone size={13} /> {e.phone}</a>],
                 ["E-mail", e.email ? <a key="m" href={`mailto:${e.email}`}><Mail size={13} /> {e.email}</a> : "—"],
-                ["Interest", e.interest_display],
+                ["Interest", displayLabel(e.interest_display)],
                 ["Received", dateTime(e.created_at)],
                 ["Status", <Badge key="s" status={e.status} />],
               ]}

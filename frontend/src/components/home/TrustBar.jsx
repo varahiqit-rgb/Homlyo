@@ -5,10 +5,10 @@ import { IconCheckCircle } from "./icons";
 // `short` is shown on phones, where all four sit side by side in one row;
 // the full label stays in the page for screen readers at every width.
 const ITEMS = [
-  { label: "Verified & Trusted Platform", short: "Verified & Trusted" },
-  { label: "Legal & Secure Transactions", short: "Legal & Secure" },
-  { label: "Expert Professionals & Support", short: "Expert Support" },
-  { label: "Transparent Process & Reporting", short: "Transparent Process" },
+  { label: "Verified & trusted platform", short: "Verified & trusted" },
+  { label: "Legal & secure transactions", short: "Legal & secure" },
+  { label: "Expert professionals & support", short: "Expert support" },
+  { label: "Transparent process & reporting", short: "Transparent process" },
 ];
 
 export default function TrustBar() {

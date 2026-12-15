@@ -290,3 +290,8 @@ body.st-noscroll { overflow: hidden; }
 /* the hero slides up under the transparent header */
 .st-page--overlay .hp-hero--full { margin-top: -68px; padding-top: calc(68px + clamp(2.2rem, 1rem + 3.5vw, 4.2rem)); min-height: 100vh; }
 .st-page--overlay .hp-slides__bar { top: calc(68px + 0.8rem); }
+
+/* Footer phone line */
+.st-footer__contact { margin-top: 1rem; }
+.st-footer__call { color: #fff; font-size: 0.95rem; }
+.st-footer__call .hm-call__label { color: #b8c7c0; }
