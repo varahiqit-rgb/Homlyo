@@ -34,6 +34,16 @@ def secure_exception_handler(exc, context):
 
     response = drf_exception_handler(exc, context)
 
+    # DRF's default throttle text ("Request was throttled. Expected available
+    # in 55 seconds.") is jargon; say it plainly. Custom throttle messages
+    # are kept. The Retry-After header DRF sets is unchanged.
+    if response is not None and isinstance(exc, exceptions.Throttled):
+        if str(exc.detail).startswith("Request was throttled"):
+            response.data = {"detail": _throttle_message(exc.wait), "code": "throttled"}
+        if exc.wait is not None:
+            response.data["retry_after"] = max(1, int(round(exc.wait)))
+        return response
+
     if response is not None:
         # Known/handled API error - keep DRF's structured detail but make
         # sure a top-level "detail" string is always present, whatever
@@ -84,3 +94,14 @@ def _first_message(data):
     elif isinstance(data, str):
         return data
     return "Request could not be processed."
+
+
+def _throttle_message(wait):
+    if wait is None:
+        return "Too many attempts. Please wait a moment and try again."
+    seconds = max(1, int(round(wait)))
+    if seconds < 60:
+        return f"Too many attempts. Please wait {seconds} seconds and try again."
+    minutes = -(-seconds // 60)
+    unit = "minute" if minutes == 1 else "minutes"
+    return f"Too many attempts. Please wait about {minutes} {unit} and try again."

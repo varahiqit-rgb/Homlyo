@@ -244,11 +244,11 @@ class Property(models.Model):
     # *derived* from them here so the frontend never has to reinterpret the
     # workflow. The frontend can only display this - it can never advance it.
     VERIFICATION_STEPS = (
-        ("submitted", "Verification Requested"),
-        ("documents_received", "Documents Received"),
-        ("in_review", "Under Review by Legal Team"),
-        ("admin_review", "Additional Information Required"),
-        ("decision", "Legal Verification Completed"),
+        ("submitted", "Verification requested"),
+        ("documents_received", "Documents received"),
+        ("in_review", "Under review by the legal team"),
+        ("admin_review", "Additional information required"),
+        ("decision", "Legal verification completed"),
     )
 
     def verification_timeline(self):
@@ -281,14 +281,14 @@ class Property(models.Model):
         steps = []
         for idx, (key, label) in enumerate(self.VERIFICATION_STEPS):
             if key == "decision" and vs == "approved":
-                label = "Legal Verification Completed"
+                label = "Legal verification completed"
             elif key == "decision" and vs == "rejected":
-                label = "Verification Declined"
+                label = "Verification declined"
             elif key == "admin_review" and not needs_correction:
                 # No correction has actually been requested - the generic
-                # "Additional Information Required" wording only applies
+                # "Additional information required" wording only applies
                 # once the legal team has asked for something.
-                label = "Finalizing Legal Review"
+                label = "Finalising legal review"
 
             if key == "decision" and vs == "rejected":
                 state = "rejected"

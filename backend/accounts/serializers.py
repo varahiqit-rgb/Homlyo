@@ -214,6 +214,16 @@ class PasswordResetRequestSerializer(serializers.Serializer):
         return value.strip().lower()
 
 
+class PasswordResetVerifyOTPSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    otp = serializers.RegexField(r"^[0-9]{4,8}$", error_messages={
+        "invalid": "Enter the 6-digit code from the email.",
+    })
+
+    def validate_email(self, value):
+        return value.strip().lower()
+
+
 class PasswordResetConfirmSerializer(serializers.Serializer):
     token = serializers.CharField()
     new_password = serializers.CharField(write_only=True, style={"input_type": "password"})

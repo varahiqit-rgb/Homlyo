@@ -146,26 +146,34 @@ def send_account_locked(user, *, unlock_minutes=15, reason="too many failed sign
     )
 
 
-def send_password_reset(user, *, reset_url, expiry_minutes=15):
-    return _send(
-        "password_reset",
-        user.email,
-        "Reset your HOMLYO password",
-        {
-            "title": "Password reset requested",
-            "greeting": f"Hi {_display_name(user)},",
-            "intro": "We received a request to reset your HOMLYO password.",
-            "cta_label": "Choose a new password",
-            "cta_url": reset_url,
-            "body_lines": [
-                f"This link expires in {expiry_minutes} minutes and can be used only once.",
-            ],
-            "security_note": (
-                "If you did not request a password reset, ignore this email - your password "
-                "will not change."
+def send_password_reset(user, *, reset_url, expiry_minutes=15, code="", code_expiry_minutes=5):
+    """Forgot password. ``code`` (a one-time code typed on the reset screen)
+    is the main way in; the link is a fallback that opens the same screen."""
+    context = {
+        "title": "Password reset requested",
+        "greeting": f"Hi {_display_name(user)},",
+        "intro": "We received a request to reset your HOMLYO password.",
+        "cta_label": "Or open this link to choose a new password",
+        "cta_url": reset_url,
+        "body_lines": [
+            f"The link expires in {expiry_minutes} minutes and can be used only once.",
+        ],
+        "security_note": (
+            "If you did not request a password reset, ignore this email - your password "
+            "will not change. HOMLYO will never ask you for this code."
+        ),
+    }
+    if code:
+        context.update({
+            "intro": (
+                "We received a request to reset your HOMLYO password. Enter this code on "
+                "the reset screen to continue."
             ),
-        },
-    )
+            "code": str(code),
+            "code_label": "Password reset code",
+            "code_expiry": f"{code_expiry_minutes} minutes",
+        })
+    return _send("password_reset", user.email, "Reset your HOMLYO password", context)
 
 
 def send_password_changed(user, *, ip="unknown"):
@@ -330,7 +338,7 @@ def send_property_approved(property_obj):
         {
             "title": "Legal Verification Completed",
             "intro": f'"{property_obj.title}" has completed the legal verification process.',
-            "facts": [("Property", property_obj.title), ("Status", "Legally Verified")],
+            "facts": [("Property", property_obj.title), ("Status", "Legally verified")],
             "cta_label": "View your listing",
             "cta_url": _frontend("properties"),
         },

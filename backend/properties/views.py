@@ -269,13 +269,26 @@ class PropertyViewSet(viewsets.ModelViewSet):
         # no-op alias since the base queryset is already everything.
         if user.is_authenticated and params.get("mine") == "1":
             base = qs.filter(owner=user)
+            if self.action == "list":
+                base = self._with_correction_flag(base)
         else:
             base = visible_to(qs, user)
 
         if self.action == "list" and params.get("queue") == "verification":
-            return self._verification_queue(base, params)
+            return self._with_correction_flag(self._verification_queue(base, params))
 
         return self._apply_discovery_filters(base, params)
+
+    @staticmethod
+    def _with_correction_flag(qs):
+        """Owner's own list / reviewers' queue only: whether the legal team
+        marked any document "needs correction", so a list can tell "more
+        information required" from a plain rejection without a per-row query."""
+        from django.db.models import Exists, OuterRef
+
+        return qs.annotate(docs_need_correction=Exists(
+            PropertyDocument.objects.filter(property=OuterRef("pk"), status="needs_correction")
+        ))
 
     def _verification_queue(self, qs, params):
         """Legal team review queue: everything awaiting a decision (or an
@@ -722,7 +735,15 @@ class PropertyViewSet(viewsets.ModelViewSet):
                     limit=result.free_limit,
                 )
                 raise PermissionDenied(result.reason)
-        return super().create(request, *args, **kwargs)
+        # One create at a time per account: a double-clicked "Publish" (two
+        # requests in flight) must not slip past the duplicate check in
+        # PropertySerializer.validate and create the same listing twice.
+        from django.contrib.auth import get_user_model
+        from django.db import transaction
+
+        with transaction.atomic():
+            get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()
+            return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         # Verification is opt-in (Homlyo-2 Phase 4): a new listing starts at

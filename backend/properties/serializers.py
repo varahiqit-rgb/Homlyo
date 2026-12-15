@@ -264,6 +264,11 @@ class PropertyListSerializer(ImageSourcesMixin, serializers.ModelSerializer):
         # Only present in the reviewers' ?queue=verification listing.
         if hasattr(instance, "priority_review"):
             data["priority_review"] = bool(instance.priority_review)
+        # Only annotated for the owner's ?mine=1 list and the reviewers' queue.
+        if hasattr(instance, "docs_need_correction"):
+            data["verification_needs_info"] = bool(
+                instance.docs_need_correction and instance.verification_status == "rejected"
+            )
         return data
 
 

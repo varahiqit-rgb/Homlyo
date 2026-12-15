@@ -350,6 +350,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "media")))
+# Listing photos are served by the web server in production (nginx
+# `location /media/ { alias ...; }`). Hosts that can't do that can let Django
+# serve the *public* media folders instead; private folders stay blocked.
+# Off by default. See README "Production deployment".
+SERVE_PUBLIC_MEDIA = env_bool("SERVE_PUBLIC_MEDIA", False)
 
 # Hard cap on in-memory upload parsing (2.5 MB default is fine; keep explicit).
 DATA_UPLOAD_MAX_MEMORY_SIZE = env_int("DATA_UPLOAD_MAX_MEMORY_SIZE", 5 * 1024 * 1024)

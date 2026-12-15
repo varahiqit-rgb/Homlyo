@@ -13,6 +13,7 @@ from .views import (
     OTPChannelsView,
     PasswordResetConfirmView,
     PasswordResetRequestView,
+    PasswordResetVerifyOTPView,
     PhoneChangeConfirmView,
     PhoneChangeRequestView,
     RegisterView,
@@ -51,6 +52,11 @@ urlpatterns = [
     path("phone/confirm/", PhoneChangeConfirmView.as_view(), name="phone-change-confirm"),
 
     path("password-reset/", PasswordResetRequestView.as_view(), name="password-reset"),
+    path(
+        "password-reset/verify-otp/",
+        PasswordResetVerifyOTPView.as_view(),
+        name="password-reset-verify-otp",
+    ),
     path(
         "password-reset/confirm/",
         PasswordResetConfirmView.as_view(),

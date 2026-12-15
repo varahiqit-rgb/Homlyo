@@ -184,12 +184,16 @@ class OTPVerification(models.Model):
     # Sign-in with a verified mobile number. A separate purpose, so a
     # verification code can never sign anyone in (and vice versa).
     PURPOSE_PHONE_LOGIN = "phone_login"
+    # Forgot password: a code e-mailed to the account. A separate purpose, so
+    # a registration or sign-in code can never reset a password.
+    PURPOSE_PASSWORD_RESET = "password_reset"
 
     PURPOSE_CHOICES = (
         (PURPOSE_REGISTER, "Registration"),
         (PURPOSE_EMAIL_CHANGE, "Email change"),
         (PURPOSE_PHONE, "Phone verification"),
         (PURPOSE_PHONE_LOGIN, "Mobile sign-in"),
+        (PURPOSE_PASSWORD_RESET, "Password reset"),
     )
     # Purposes whose codes go to a phone (shared daily caps per number/user).
     PHONE_PURPOSES = (PURPOSE_PHONE, PURPOSE_PHONE_LOGIN)

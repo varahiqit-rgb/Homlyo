@@ -28,7 +28,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from emails import events as email_events
 
-from .models import LoginAttempt, OTPVerification, User
+from .models import LoginAttempt, OTPVerification, PasswordResetToken, User
 from .otp import (
     OTPCooldownError,
     consume_password_reset_token,
@@ -55,6 +55,7 @@ from .serializers import (
     MobileLoginVerifySerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
+    PasswordResetVerifyOTPSerializer,
     PhoneChangeRequestSerializer,
     PhoneConfirmSerializer,
     RegisterSerializer,
@@ -87,11 +88,15 @@ from .verification import (
 logger = logging.getLogger("homlyo")
 
 GENERIC_OTP_ERROR = "The code is invalid or has expired. Please request a new one."
+RESET_OTP_ERROR = (
+    "That code is incorrect or has expired. Check the latest email from HOMLYO, "
+    "or request a new code."
+)
 NEUTRAL_REGISTER_MSG = (
     "If the details are valid, a verification code has been sent to the email address."
 )
 NEUTRAL_RESET_MSG = (
-    "If an account exists for that email address, a password reset link has been sent."
+    "If an account exists for that email address, we have sent a password reset code to it."
 )
 
 
@@ -941,6 +946,13 @@ class PhoneChangeConfirmView(APIView):
 # ============================================================
 
 class PasswordResetRequestView(APIView):
+    """Forgot password, step 1: e-mail a one-time code (and a fallback link).
+
+    Always answers neutrally, so it never reveals whether an account exists.
+    A repeat request inside the OTP resend cooldown sends nothing new (the
+    previous code and link stay valid) and still answers neutrally.
+    """
+
     permission_classes = [AllowAny]
     throttle_classes = [PasswordResetRateThrottle]
     throttle_scope = "password_reset"
@@ -953,20 +965,95 @@ class PasswordResetRequestView(APIView):
         user = User.objects.filter(email__iexact=email, is_active=True).first()
         if user is not None:
             ip = getattr(request, "client_ip", "") or request.META.get("REMOTE_ADDR", "")
-            raw_token = issue_password_reset_token(user, ip=ip)
-            reset_url = f"{_frontend_url()}/reset-password?token={raw_token}"
-            email_events.send_password_reset(
-                user, reset_url=reset_url,
-                expiry_minutes=max(1, _reset_ttl_minutes()),
-            )
-            log_security_event("password_reset_request", request=request, user=user)
+            try:
+                code = issue_otp(user, purpose=OTPVerification.PURPOSE_PASSWORD_RESET)
+            except OTPCooldownError:
+                code = None
+                log_security_event(
+                    "password_reset_request", request=request, user=user,
+                    outcome="fail", reason="cooldown",
+                )
+            if code is not None:
+                raw_token = issue_password_reset_token(user, ip=ip)
+                reset_url = f"{_frontend_url()}/reset-password?token={raw_token}"
+                email_events.send_password_reset(
+                    user, reset_url=reset_url,
+                    expiry_minutes=max(1, _reset_ttl_minutes()),
+                    code=code, code_expiry_minutes=_otp_expiry_minutes(),
+                )
+                log_security_event("password_reset_request", request=request, user=user)
         else:
             log_security_event(
                 "password_reset_request", request=request, email=mask_email(email),
                 outcome="fail", reason="no_user",
             )
 
-        return Response({"detail": NEUTRAL_RESET_MSG}, status=status.HTTP_200_OK)
+        return Response(
+            {
+                "detail": NEUTRAL_RESET_MSG,
+                "code_expiry_minutes": _otp_expiry_minutes(),
+                "resend_after": getattr(settings, "OTP_RESEND_COOLDOWN_SECONDS", 60),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+# ============================================================
+# PASSWORD RESET - VERIFY CODE
+# ============================================================
+
+class PasswordResetVerifyOTPView(APIView):
+    """Forgot password, step 2: check the e-mailed code.
+
+    On success the code is used up and a fresh single-use reset token (the
+    same kind the e-mailed link carries) is returned for step 3. The code
+    itself is never returned or logged. Unknown e-mail, wrong, expired or
+    already-used code all get the same answer, so nothing reveals whether an
+    account exists; only "too many attempts" (which needs a real code) differs.
+    """
+
+    permission_classes = [AllowAny]
+    # Same per-IP limit as every other code check; wrong guesses on one code
+    # are also capped by OTP_MAX_ATTEMPTS.
+    throttle_classes = [OTPVerifyRateThrottle]
+    throttle_scope = "auth_otp"
+
+    def post(self, request):
+        serializer = PasswordResetVerifyOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is None:
+            log_security_event(
+                "password_reset_otp", request=request, email=mask_email(email),
+                outcome="fail", reason="no_user",
+            )
+            return Response({"detail": RESET_OTP_ERROR}, status=status.HTTP_400_BAD_REQUEST)
+
+        ok, reason = verify_otp(
+            user, serializer.validated_data["otp"],
+            purpose=OTPVerification.PURPOSE_PASSWORD_RESET,
+        )
+        if not ok:
+            log_security_event(
+                "password_reset_otp", request=request, user=user, outcome="fail", reason=reason,
+            )
+            if reason == "too_many_attempts":
+                return Response(
+                    {"detail": "Too many incorrect attempts. Please request a new code.",
+                     "code": "too_many_attempts"},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+            return Response({"detail": RESET_OTP_ERROR}, status=status.HTTP_400_BAD_REQUEST)
+
+        ip = getattr(request, "client_ip", "") or request.META.get("REMOTE_ADDR", "")
+        raw_token = issue_password_reset_token(user, ip=ip)
+        log_security_event("password_reset_otp", request=request, user=user, outcome="ok")
+        return Response(
+            {"detail": "Code verified. Choose a new password.", "reset_token": raw_token},
+            status=status.HTTP_200_OK,
+        )
 
 
 # ============================================================
@@ -998,6 +1085,13 @@ class PasswordResetConfirmView(APIView):
             user.set_password(serializer.validated_data["new_password"])
             user.save(update_fields=["password"])
             revoke_all_refresh_tokens(user)
+            # Any reset code or link still outstanding is now void.
+            OTPVerification.objects.filter(
+                user=user, purpose=OTPVerification.PURPOSE_PASSWORD_RESET, is_verified=False,
+            ).update(is_verified=True, consumed_at=timezone.now())
+            PasswordResetToken.objects.filter(user=user, used_at__isnull=True).update(
+                used_at=timezone.now(),
+            )
 
         ip = getattr(request, "client_ip", "") or request.META.get("REMOTE_ADDR", "")
         email_events.send_password_changed(user, ip=ip or "unknown")

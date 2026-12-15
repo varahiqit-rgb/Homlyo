@@ -2,6 +2,7 @@
 and media cleanup."""
 
 import io
+import os
 import shutil
 import tempfile
 
@@ -188,4 +189,29 @@ class PrivateMediaServingTests(TempMediaMixin, TestCase):
                                document_root=self._media)
         response = serve_public_media(request, "properties/2026/10/photo.jpg",
                                       document_root=self._media)
+        self.assertEqual(response.status_code, 200)
+
+    def test_dev_media_view_refuses_disguised_private_paths(self):
+        from django.http import Http404
+
+        from config.urls import serve_public_media
+
+        default_storage.save("property_documents/2026/10/secret.pdf", io.BytesIO(b"%PDF-1.4"))
+        default_storage.save("visit_photos/2026/10/inside.jpg", io.BytesIO(b"jpg"))
+        default_storage.save("properties/2026/10/photo.jpg", io.BytesIO(b"jpg"))
+        request = RequestFactory().get("/media/x")
+        disguised = [
+            "./property_documents/2026/10/secret.pdf",
+            "properties/../property_documents/2026/10/secret.pdf",
+            "properties/2026/../../property_documents/2026/10/secret.pdf",
+            "//property_documents/2026/10/secret.pdf",
+            "property_documents/./2026/10/secret.pdf",
+            "properties\\..\\visit_photos/2026/10/inside.jpg",
+        ]
+        if os.path.normcase("A") == os.path.normcase("a"):  # case-insensitive file system
+            disguised += ["PROPERTY_DOCUMENTS/2026/10/secret.pdf", "Visit_Photos/2026/10/inside.jpg"]
+        for path in disguised:
+            with self.subTest(path=path), self.assertRaises(Http404):
+                serve_public_media(request, path, document_root=self._media)
+        response = serve_public_media(request, "./properties/2026/10/photo.jpg", document_root=self._media)
         self.assertEqual(response.status_code, 200)
