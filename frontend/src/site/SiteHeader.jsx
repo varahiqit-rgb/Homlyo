@@ -1,10 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, Menu, X, GitCompareArrows, LayoutDashboard, LogIn } from "lucide-react";
+import { ChevronDown, Menu, GitCompareArrows, LayoutDashboard, LogIn } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
 import { BrandLogo } from "../components/ui/BrandMark";
 import { COMPARE_KEY, useLocalList } from "../utils/localLists";
 import { MEGA_MENU } from "./navigation";
+import SiteDrawer, { SITE_DRAWER_ID } from "./SiteDrawer";
+
+// Drawer close animation length (matches .st-drawer-layer.is-closing in site.css).
+const DRAWER_CLOSE_MS = 220;
+const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Public site header with mega menus (Buy · Rent & Lease · Sell · Projects ·
@@ -13,12 +18,32 @@ import { MEGA_MENU } from "./navigation";
  *
  * Keyboard: each menu is a disclosure button (aria-expanded); Esc closes
  * and returns focus to the button. On small screens the menus become an
- * accordion inside a drawer.
+ * accordion inside a drawer (SiteDrawer, portalled into <body>).
  */
 export default function SiteHeader({ navigateTo, active = "", overlay = false }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const [open, setOpen] = useState(null);
-  const [drawer, setDrawer] = useState(false);
+  // "closed" | "open" | "closing" (closing = exit animation still running)
+  const [drawer, setDrawer] = useState("closed");
+  const drawerOpen = drawer !== "closed";
+  const menuBtnRef = useRef(null);
+  const closeTimer = useRef(0);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  const closeDrawer = () => {
+    clearTimeout(closeTimer.current);
+    if (reducedMotion()) {
+      setDrawer("closed");
+      return;
+    }
+    setDrawer((d) => (d === "closed" ? d : "closing"));
+    closeTimer.current = setTimeout(() => setDrawer("closed"), DRAWER_CLOSE_MS);
+  };
+  // Never leave the drawer open across a page change or a sign-in/out.
+  const [seen, setSeen] = useState({ active, isAuthenticated });
+  if (seen.active !== active || seen.isAuthenticated !== isAuthenticated) {
+    setSeen({ active, isAuthenticated });
+    if (drawer !== "closed") setDrawer("closed");
+  }
   const compare = useLocalList(COMPARE_KEY);
   const barRef = useRef(null);
   // Over a photo hero the bar is transparent until the page scrolls (runs
@@ -31,7 +56,7 @@ export default function SiteHeader({ navigateTo, active = "", overlay = false })
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [overlay]);
-  const clear = overlay && atTop && !open && !drawer;
+  const clear = overlay && atTop && !open && !drawerOpen;
 
   // Mouse users: open a menu on hover (short intent delay), close shortly
   // after the pointer leaves the header. Touch and keyboard keep click/Enter.
@@ -61,25 +86,29 @@ export default function SiteHeader({ navigateTo, active = "", overlay = false })
   };
 
   useEffect(() => {
-    if (!open && !drawer) return undefined;
+    if (!open && !drawerOpen) return undefined;
     const onKey = (e) => {
       if (e.key !== "Escape") return;
       if (open) {
         barRef.current?.querySelector(`[data-menu="${open}"]`)?.focus();
         setOpen(null);
       }
-      setDrawer(false);
+      if (drawerOpen) closeDrawer();
     };
     const onClick = (e) => {
       if (open && barRef.current && !barRef.current.contains(e.target)) setOpen(null);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onClick);
+    // Browser back/forward while the drawer is open: close it.
+    const onPop = () => setDrawer("closed");
+    window.addEventListener("popstate", onPop);
     return () => {
+      window.removeEventListener("popstate", onPop);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onClick);
     };
-  }, [open, drawer]);
+  }, [open, drawerOpen]);
 
   // Place the open panel under its own button, kept inside the page edges.
   // Wide (3-column) panels end up spanning the container; compact ones sit
@@ -108,15 +137,18 @@ export default function SiteHeader({ navigateTo, active = "", overlay = false })
     return () => window.removeEventListener("resize", place);
   }, [open]);
 
-  useEffect(() => {
-    document.body.classList.toggle("st-noscroll", drawer);
-    return () => document.body.classList.remove("st-noscroll");
-  }, [drawer]);
-
   const go = (target) => {
+    clearTimeout(closeTimer.current);
     setOpen(null);
-    setDrawer(false);
+    setDrawer("closed");
     navigateTo(target);
+  };
+
+  // Same sign-out as the app sidebar: revoke the session, then go home.
+  const signOut = async () => {
+    setDrawer("closed");
+    await logout();
+    navigateTo("home");
   };
 
   const firstName = (user?.name || "").trim().split(/\s+/)[0];
@@ -195,55 +227,23 @@ export default function SiteHeader({ navigateTo, active = "", overlay = false })
               </button>
             </>
           )}
-          <button type="button" className="st-iconbtn st-show-md" aria-label="Open menu"
-            aria-expanded={drawer} onClick={() => setDrawer(true)}>
-            <Menu size={20} />
+          <button type="button" ref={menuBtnRef} className="st-iconbtn st-show-md" aria-label="Open menu"
+            aria-expanded={drawer === "open"} aria-controls={SITE_DRAWER_ID} aria-haspopup="dialog"
+            onClick={() => { clearTimeout(closeTimer.current); setDrawer("open"); }}>
+            <Menu size={20} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {drawer && (
-        <div className="st-drawer" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="st-drawer__head">
-            <BrandLogo size={28} />
-            <button type="button" className="st-iconbtn" aria-label="Close menu" onClick={() => setDrawer(false)}>
-              <X size={20} />
-            </button>
-          </div>
-          <div className="st-drawer__body">
-            {MEGA_MENU.map((menu) => (
-              <details key={menu.key} className="st-acc">
-                <summary>{menu.label}</summary>
-                {menu.columns.map((col) => (
-                  <div key={col.title} className="st-acc__col">
-                    <p className="st-mega__title">{col.title}</p>
-                    {col.links.map((l) => (
-                      <button type="button" key={l.label} onClick={() => go(l.to)}>{l.label}</button>
-                    ))}
-                  </div>
-                ))}
-              </details>
-            ))}
-            <button type="button" className="st-acc__link" onClick={() => go("why-homlyo")}>Why HOMLYO</button>
-          </div>
-          <div className="st-drawer__foot">
-            {isAuthenticated ? (
-              <button type="button" className="st-btn st-btn--ink st-btn--block" onClick={() => go("dashboard")}>
-                Go to my dashboard
-              </button>
-            ) : (
-              <>
-                <button type="button" className="st-btn st-btn--violet st-btn--block" onClick={() => go("register")}>
-                  Create a free account
-                </button>
-                <button type="button" className="st-btn st-btn--ghost st-btn--block" onClick={() => go("login")}>
-                  Sign in
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <SiteDrawer
+        state={drawer}
+        onClose={closeDrawer}
+        go={go}
+        user={user}
+        isAuthenticated={isAuthenticated}
+        onSignOut={signOut}
+        returnFocusRef={menuBtnRef}
+      />
     </header>
   );
 }

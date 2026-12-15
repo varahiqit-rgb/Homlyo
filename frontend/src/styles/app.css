@@ -146,9 +146,10 @@
   display: none;
 }
 @media (max-width: 1000px) {
+  /* Above the chat launcher (90) and tab bar (45), below modals (100). */
   .ap-side {
     position: fixed;
-    z-index: 60;
+    z-index: 92;
     width: 284px;
     max-width: 86vw;
     transform: translateX(-100%);
@@ -158,6 +159,8 @@
   .ap-side.is-open {
     transform: none;
     visibility: visible;
+    /* visible at once (focus can move in); hidden only after sliding out */
+    transition: transform var(--hm-dur) var(--hm-ease), visibility 0s;
     box-shadow: var(--hm-shadow-lg);
   }
   .ap-side__close {
@@ -167,8 +170,15 @@
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 55;
+    z-index: 91;
     background: rgba(10, 15, 36, 0.5);
+  }
+  html.ap-noscroll,
+  html.ap-noscroll body {
+    overflow: hidden;
+  }
+  .ap-side {
+    overscroll-behavior: contain;
   }
 }
 

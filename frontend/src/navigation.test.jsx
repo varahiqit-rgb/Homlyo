@@ -148,6 +148,30 @@ describe("AppShell sidebar", () => {
     const labels = within(nav).getAllByRole("button").map((b) => b.textContent.trim());
     expect(labels.indexOf("Home")).toBeLessThan(labels.findIndex((l) => l.startsWith("Overview")));
   });
+
+  it("small-screen drawer: aria state, scroll lock, focus and Esc", async () => {
+    signedIn();
+    render(
+      <AuthProvider>
+        <AppShell active="dashboard" navigateTo={vi.fn()} title="Dashboard">
+          <p>content</p>
+        </AppShell>
+      </AuthProvider>,
+    );
+    const menu = await screen.findByRole("button", { name: "Open menu" });
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(menu.getAttribute("aria-controls")).toBe("app-sidebar");
+    expect(document.getElementById("app-sidebar")).not.toBeNull();
+
+    fireEvent.click(menu);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    expect(document.documentElement.classList.contains("ap-noscroll")).toBe(true);
+    expect(document.activeElement.getAttribute("aria-label")).toBe("Close menu");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(document.documentElement.classList.contains("ap-noscroll")).toBe(false);
+  });
 });
 
 describe("Signed-out visitors and unknown links", () => {

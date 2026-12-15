@@ -136,12 +136,22 @@ export default function AppShell({ active, navigateTo, title, children }) {
     };
   }, [active]);
 
-  // Drawer: Esc closes it.
+  // Drawer (small screens): Esc closes it, the page behind is locked,
+  // focus moves to the close button and returns to the menu button.
+  const menuBtnRef = useRef(null);
+  const closeBtnRef = useRef(null);
   useEffect(() => {
     if (!drawer) return undefined;
     const onKey = (e) => e.key === "Escape" && setDrawer(false);
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.documentElement.classList.add("ap-noscroll");
+    closeBtnRef.current?.focus();
+    const back = menuBtnRef.current;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.documentElement.classList.remove("ap-noscroll");
+      if (back && back.isConnected) back.focus();
+    };
   }, [drawer]);
 
   const go = (key) => {
@@ -165,11 +175,11 @@ export default function AppShell({ active, navigateTo, title, children }) {
   return (
     <div className="ap-shell">
       {drawer && (
-        <div className="ap-side__scrim" onClick={() => setDrawer(false)} />
+        <div className="ap-side__scrim" aria-hidden="true" onClick={() => setDrawer(false)} />
       )}
 
       {/* ---------------- Sidebar ---------------- */}
-      <aside className={`ap-side${drawer ? " is-open" : ""}`}>
+      <aside id="app-sidebar" className={`ap-side${drawer ? " is-open" : ""}`}>
         <div className="ap-side__top">
           <button
             type="button"
@@ -181,6 +191,7 @@ export default function AppShell({ active, navigateTo, title, children }) {
           </button>
           <button
             type="button"
+            ref={closeBtnRef}
             className="ap-side__close"
             aria-label="Close menu"
             onClick={() => setDrawer(false)}
@@ -229,8 +240,11 @@ export default function AppShell({ active, navigateTo, title, children }) {
         <header className="ap-topbar">
           <button
             type="button"
+            ref={menuBtnRef}
             className="ap-topbar__menu"
             aria-label="Open menu"
+            aria-expanded={drawer}
+            aria-controls="app-sidebar"
             onClick={() => setDrawer(true)}
           >
             <Menu size={20} />
