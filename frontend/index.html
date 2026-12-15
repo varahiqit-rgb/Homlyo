@@ -16,7 +16,10 @@
     />
 
     <meta name="theme-color" content="#071b16" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- HOMLYO is a website, not an installable app: no web app manifest and
+         no service worker, so browsers don't offer "Install app"
+         (see src/noInstall.test.js). The touch icon is only the picture for
+         a bookmark / home-screen shortcut. -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- Link previews (WhatsApp, LinkedIn, X...). Absolute og:url, canonical
