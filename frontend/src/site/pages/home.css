@@ -63,12 +63,6 @@
 .hp-svc--secure { border-top: 5px solid var(--hm-secure); }
 .hp-svc .st-btn { align-self: flex-start; }
 
-.hp-steps { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 3rem; align-items: start; }
-.hp-steps__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
-.hp-steps__list li { display: flex; gap: 1rem; padding: 1rem 1.1rem; border-radius: 18px; background: #151b33; border: 1px solid #252c4a; }
-.hp-steps__list strong { color: #fff; }
-.hp-steps__list p { margin: 0.2rem 0 0; color: #b8c7c0; font-size: 0.92rem; }
-.hp-steps__n { flex: none; width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; background: var(--hm-verify); color: #fff; font-weight: 700; }
 
 .hp-tools { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 3rem; align-items: center; }
 .hp-tools__links { margin-top: 1.2rem; gap: 0.7rem; }
@@ -101,7 +95,7 @@
   .hp-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .hp-hero__grid, .hp-steps, .hp-tools, .hp-pros { grid-template-columns: minmax(0, 1fr); }
+  .hp-hero__grid, .hp-tools, .hp-pros { grid-template-columns: minmax(0, 1fr); }
   .hp-hero__art { max-width: 560px; }
   .hp-hero__badge { left: 0.8rem; }
   .hp-services { grid-template-columns: minmax(0, 1fr); }
@@ -270,16 +264,6 @@
 .hp-hero--full::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: linear-gradient(180deg, rgba(247, 243, 236, 0), var(--hm-bg)); pointer-events: none; z-index: 1; }
 .hp-svc .st-checks { align-content: start; }
 
-/* ---------------------------------------------------------------- verification band: light and calm */
-.hp-verifyband { background: linear-gradient(180deg, #eef4fb 0%, var(--hm-bg) 100%); border-top: 1px solid #dde7f3; }
-.hp-verifyband .st-lede { color: var(--hm-text-muted); }
-.hp-verifyband .hp-steps__list { position: relative; gap: 0.75rem; }
-.hp-verifyband .hp-steps__list::before { content: ""; position: absolute; left: calc(1.1rem + 16px); top: 1.6rem; bottom: 1.6rem; width: 2px; background: #cddcef; }
-.hp-verifyband .hp-steps__list li { position: relative; background: #fff; border: 1px solid #dde7f3; box-shadow: 0 1px 2px rgba(8, 32, 26, 0.04); }
-.hp-verifyband .hp-steps__list strong { color: var(--hm-text); }
-.hp-verifyband .hp-steps__list p { color: var(--hm-text-muted); }
-.hp-verifyband .hp-steps__n { background: var(--hm-verify-soft); color: var(--hm-verify-text); border: 2px solid #fff; box-shadow: 0 0 0 1px #cddcef; }
-.hp-verifyband .hp-steps__list li:last-child .hp-steps__n { background: var(--hm-verify); color: #fff; }
 /* phones: the three small search links sit on one tidy wrapped line */
 @media (max-width: 560px) {
   .hp-search__more { flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.5rem; font-size: 0.85rem; }

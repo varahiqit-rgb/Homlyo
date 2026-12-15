@@ -13,6 +13,7 @@ import { COMPARE_KEY, RECENT_KEY, toggleCompare, useLocalList } from "../../util
 import PropertyCard from "../../components/ui/PropertyCard";
 import { CardSkeletonGrid } from "../../components/ui/States";
 import EnquirySection from "../../components/home/EnquirySection";
+import VerificationShowcase from "../home/VerificationShowcase";
 import SiteLayout from "../SiteLayout";
 import { WhySection } from "./WhyHomlyo";
 import Visual from "../media/Visual";
@@ -412,31 +413,8 @@ export default function HomePage({ navigateTo }) {
 
       <WhySection navigateTo={navigateTo} compact />
 
-      {/* ------------------------------------------------ verification steps */}
-      <section className="st-section hp-verifyband" aria-labelledby="hp-steps">
-        <div className="st-wrap hp-steps">
-          <div>
-            <p className="st-eyebrow" style={{ color: "var(--hm-verify-text)" }}>Property Verification</p>
-            <h2 className="st-h2" id="hp-steps">Five steps, tracked in your dashboard</h2>
-            <p className="st-lede">The legal team works from the documents the owner uploads. If something is missing you’ll see exactly what, and can upload a correction.</p>
-            <button type="button" className="st-btn st-btn--neem" onClick={() => navigateTo("verify")}>Read the full process</button>
-          </div>
-          <ol className="hp-steps__list">
-            {[
-              ["Verification requested", "The owner opts in and uploads ownership and address documents."],
-              ["Documents received", "HOMLYO confirms every required document is present."],
-              ["Under review by the legal team", "Documents are checked for consistency and completeness."],
-              ["Finalizing legal review", "Any correction requested is shown with the reason."],
-              ["Legal verification completed", "Approved listings get the “Legally verified” badge."],
-            ].map(([t, d], i) => (
-              <li key={t}>
-                <span className="hp-steps__n">{i + 1}</span>
-                <div><strong>{t}</strong><p>{d}</p></div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      {/* ------------------------------------------------ Property Verification */}
+      <VerificationShowcase navigateTo={navigateTo} />
 
       {/* ------------------------------------------------ tools */}
       <section className="st-section st-section--sand" aria-labelledby="hp-tools">

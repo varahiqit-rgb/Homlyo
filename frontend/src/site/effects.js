@@ -14,7 +14,7 @@ import { useEffect } from "react";
 
 const REVEAL = [
   ".st-sechead", ".hp-cat", ".hp-area", ".wy-card", ".st-card-link", ".hp-guide", ".pg-guide",
-  ".ar-stat", ".ar-state", ".in-tile", ".pc", ".pp-section", ".hp-steps li", ".wy-promise", ".wy-cta",
+  ".ar-stat", ".ar-state", ".in-tile", ".pc", ".pp-section", ".hvs-panel", ".hvs-card", ".wy-promise", ".wy-cta",
   ".hp-svc", ".st-grid > .st-card", ".pg-steps li", ".pp-similar li", ".pg-stack > *", ".psf-explain",
 ].join(",");
 
