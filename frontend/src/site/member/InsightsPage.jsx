@@ -9,6 +9,7 @@ import { inrWords } from "../tools/calc";
 import "./member.css";
 import "./insights.css";
 import { CountUp } from "../Motion";
+import { priceSuffix } from "../../utils/priceUnit";
 
 const fmtDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
@@ -151,7 +152,7 @@ function ListingRow({ l, navigateTo }) {
     <Card className="in-row">
       <div className="in-row__main">
         <button type="button" className="mb-link" onClick={() => navigateTo(`property/${l.id}`)}>{l.title}</button>
-        <span className="mb-muted">{[l.locality, l.city].filter(Boolean).join(", ")} · {inrWords(l.price)}{l.purpose === "rent" || l.purpose === "lease" ? " / month" : ""}</span>
+        <span className="mb-muted">{[l.locality, l.city].filter(Boolean).join(", ")} · {inrWords(l.price)}{priceSuffix(l)}</span>
         <dl className="in-row__stats">
           <div><dt>Views (30 days)</dt><dd>{l.views_30d}</dd></div>
           <div><dt>All-time views</dt><dd>{l.views_total}</dd></div>

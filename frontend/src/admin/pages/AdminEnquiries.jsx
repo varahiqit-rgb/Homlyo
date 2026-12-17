@@ -10,6 +10,7 @@ import { AdminTable, Alert, Drawer, KeyValues, ListBody, Pagination, Tabs } from
 import { dateTime } from "../format";
 import useAdminQuery from "../useAdminQuery";
 import { displayLabel } from "../../utils/displayLabel";
+import { formatPhone, telHref } from "../../utils/telLink";
 
 const STATUSES = [
   { key: "new", label: "New" },
@@ -89,7 +90,7 @@ export default function AdminEnquiries() {
                     render: (e) => (
                       <>
                         <span className="adm-cell-main">{e.full_name}</span>
-                        <span className="adm-cell-sub adm-mono">{e.phone}</span>
+                        <span className="adm-cell-sub adm-mono">{formatPhone(e.phone)}</span>
                       </>
                     ),
                   },
@@ -145,7 +146,9 @@ function EnquiryDrawer({ id, onClose, onChanged }) {
             <KeyValues
               items={[
                 ["Name", e.full_name],
-                ["Phone", <a key="p" href={`tel:${e.phone}`} className="adm-mono"><Phone size={13} /> {e.phone}</a>],
+                ["Phone", telHref(e.phone)
+                  ? <a key="p" href={telHref(e.phone)} className="adm-mono"><Phone size={13} /> {formatPhone(e.phone)}</a>
+                  : e.phone || "—"],
                 ["E-mail", e.email ? <a key="m" href={`mailto:${e.email}`}><Mail size={13} /> {e.email}</a> : "—"],
                 ["Interest", displayLabel(e.interest_display)],
                 ["Received", dateTime(e.created_at)],

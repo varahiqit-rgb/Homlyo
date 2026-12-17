@@ -77,7 +77,7 @@ export default function NewConversation({ property, withLister = false, onCreate
       <p className="nc__hint">
         {withLister
           ? "Your phone number and e-mail stay private: the lister sees only your name. You can also voice-call each other from this chat. Never pay a token amount before visiting and checking documents."
-          : "The HOMLYO support team usually replies within working hours (Mon–Sat, 9:00–19:00 IST). Please don't share passwords or OTP codes."}
+          : `${property ? "This goes to the HOMLYO support team, not the owner, agent or builder. To reach them, use “Live chat & voice call” on the listing. " : ""}The HOMLYO support team usually replies within working hours (Mon–Sat, 9:00–19:00 IST). Please don't share passwords or OTP codes.`}
       </p>
       {error && <p className="ct__error" role="alert">{error}</p>}
       <div className="nc__actions">

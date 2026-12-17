@@ -12,6 +12,7 @@ import { Building2, Home, KeyRound, LandPlot, Layers, ShieldCheck } from "lucide
 
 import { PINCODE_RE } from "./india";
 import { PROPERTY_TYPES } from "./finder";
+import { RENT_LEASE_LABEL } from "./categories";
 import { AREA_UNITS as ALL_AREA_UNITS } from "../site/tools/calc";
 
 // Units a lister may type an area in. HOMLYO always stores and shows areas
@@ -44,18 +45,18 @@ export const LISTING_CATEGORIES = Object.freeze([
     purposes: ["sale"], groups: ["residential"],
   },
   {
-    key: "rent", label: "Rent", Icon: KeyRound,
-    blurb: "Let a home on monthly rent.",
-    purposes: ["rent"], groups: ["residential"],
+    key: "rent", label: RENT_LEASE_LABEL, Icon: KeyRound,
+    blurb: "Let a home on monthly rent or a longer lease.",
+    purposes: ["rent", "lease"], groups: ["residential"],
   },
   {
     key: "commercial", label: "Commercial", Icon: Building2,
     blurb: "Offices, shops, showrooms and warehouses.",
-    purposes: ["sale", "rent"], groups: ["commercial"],
+    purposes: ["sale", "rent", "lease"], groups: ["commercial"],
   },
   {
     key: "plots", label: "Plots & lands", Icon: LandPlot,
-    blurb: "Residential plots and agricultural land.",
+    blurb: "Open plots, open land and agricultural land.",
     purposes: ["sale"], groups: ["land"],
   },
   {
@@ -85,8 +86,9 @@ export const typesFor = (categoryKey) => {
 export const groupOf = (type) => PROPERTY_TYPES.find((t) => t.key === type)?.group || "residential";
 
 /**
- * Purposes offered for a category. New listings can sell or rent; legacy
- * "use" and "lease" listings keep their purpose while being edited.
+ * Purposes offered for a category: sell, rent out or lease out. Legacy
+ * "use" listings (and a lease listing in a category without lease) keep
+ * their purpose while being edited.
  */
 export const purposesFor = (form) => {
   const base = listingCategory(form.category).purposes;
@@ -103,7 +105,7 @@ export function categoryOfListing(p) {
   const g = groupOf(p.property_type);
   if (g === "land") return "plots";
   if (g === "commercial") return "commercial";
-  if (p.purpose === "rent") return "rent";
+  if (p.purpose === "rent" || p.purpose === "lease") return "rent";
   return "buy";
 }
 

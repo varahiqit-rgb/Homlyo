@@ -124,7 +124,13 @@ export default function ChatWidget({ navigateTo }) {
             )}
             <div className="cw__title">
               <strong>{active?.kind === "listing" ? active.peer?.name || "Live chat" : withLister ? "Message the lister" : "HOMLYO live chat"}</strong>
-              <span>{active?.kind === "listing" || withLister ? "Chat and voice call, numbers stay private" : "Chat or call our team"}</span>
+              <span>
+                {active?.kind === "listing" || withLister
+                  ? "Chat and voice call, numbers stay private"
+                  : active?.property || property
+                    ? "HOMLYO support team, not the lister"
+                    : "Chat or call our team"}
+              </span>
             </div>
             <button type="button" className="cw__icon" onClick={() => setOpen(false)} aria-label="Close chat">
               <X size={18} />

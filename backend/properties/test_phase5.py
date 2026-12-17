@@ -41,6 +41,23 @@ class MapPinTests(TestCase):
         r = APIClient().get(PINS_URL, {"category": "rent"})
         self.assertEqual([p["title"] for p in r.data["results"]], ["Pinned Mumbai"])
 
+    def test_verified_badge_follows_the_listing(self):
+        self.a.is_verified = True
+        self.a.verification_status = "approved"
+        self.a.save()
+        verified = {p["title"]: p["verified"] for p in APIClient().get(PINS_URL).data["results"]}
+        self.assertEqual(verified, {"Pinned Pune": True, "Pinned Mumbai": False})
+
+    def test_text_search_covers_address_pin_state_and_combined_places(self):
+        self.a.locality, self.a.location = "Baner", "Survey 12, Balewadi High Street"
+        self.a.pincode, self.a.state = "411045", "Maharashtra"
+        self.a.save()
+        for url in (PINS_URL, LIST_URL):
+            for q in ("Baner, Pune", "pune baner", "Balewadi High Street", "411045", "Baner Maharashtra"):
+                r = APIClient().get(url, {"q": q})
+                self.assertEqual([p["title"] for p in r.data["results"]], ["Pinned Pune"], (url, q))
+            self.assertEqual(APIClient().get(url, {"q": "Baner Mumbai"}).data["count"], 0)
+
     def test_pins_are_capped(self):
         with mock.patch("properties.views.MAP_PIN_LIMIT", 1):
             r = APIClient().get(PINS_URL)
@@ -149,7 +166,7 @@ class RequestIdTests(TestCase):
         self.assertEqual(r["X-Request-ID"], "trace-1234abcd")
 
 
-class LeaseIsLegacyTests(TestCase):
-    def test_lease_is_not_offered(self):
-        self.assertEqual(Property.OFFERED_PURPOSES, ("sale", "rent"))
-        self.assertIn("lease", Property.LEGACY_PURPOSES)
+class PurposeOfferTests(TestCase):
+    def test_rent_and_lease_are_offered_personal_use_is_legacy(self):
+        self.assertEqual(Property.OFFERED_PURPOSES, ("sale", "rent", "lease"))
+        self.assertEqual(Property.LEGACY_PURPOSES, ("use",))

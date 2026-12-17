@@ -61,9 +61,10 @@ export default function AdminProperties({ navigateTo }) {
             {LISTING.map((v) => <option key={v} value={v}>{humanize(v)}</option>)}
           </select>
           <select className="hm-select" aria-label="Purpose" value={filters.purpose} onChange={(e) => setFilter("purpose", e.target.value)}>
-            <option value="">Sale or rent</option>
+            <option value="">Any purpose</option>
             <option value="sale">Sale</option>
             <option value="rent">Rent</option>
+            <option value="lease">Lease</option>
           </select>
           <select className="hm-select" aria-label="Sort" value={filters.ordering} onChange={(e) => setFilter("ordering", e.target.value)}>
             <option value="newest">Newest</option>

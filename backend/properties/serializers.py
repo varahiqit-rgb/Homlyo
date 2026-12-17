@@ -593,7 +593,7 @@ class PropertySerializer(ImageSourcesMixin, serializers.ModelSerializer):
         ):
             return value
         raise serializers.ValidationError(
-            "Choose Sale or Rent. Lease and personal-use listings are no longer offered."
+            "Choose Sale, Rent or Lease. Personal-use listings are no longer offered."
         )
 
     def validate_project_name(self, value):

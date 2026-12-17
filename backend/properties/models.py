@@ -34,24 +34,27 @@ class Property(models.Model):
 
     # The first five values are the originals; existing rows keep them.
     # The groups below drive the marketplace categories
-    # (properties/categories.py).
+    # (properties/categories.py). Labels can change freely (display only);
+    # stored keys never change: "plot" is shown as "Open Plot".
     PROPERTY_TYPES = [
         ("apartment", "Apartment"),
         ("villa", "Villa"),
         ("house", "Independent House"),
-        ("plot", "Plot"),
+        ("plot", "Open Plot"),
         ("commercial", "Commercial"),
         ("builder_floor", "Builder Floor"),
         ("agricultural_land", "Agricultural Land"),
         ("office", "Office Space"),
         ("shop", "Shop / Showroom"),
         ("warehouse", "Warehouse / Godown"),
+        ("open_land", "Open Land"),
     ]
     RESIDENTIAL_TYPES = ("apartment", "villa", "house", "builder_floor")
     COMMERCIAL_TYPES = ("commercial", "office", "shop", "warehouse")
-    LAND_TYPES = ("plot", "agricultural_land")
+    LAND_TYPES = ("plot", "open_land", "agricultural_land")
 
-    # A listing's purpose: offered for Sale (shown as "Buy"), Rent or Lease.
+    # A listing's purpose: offered for Sale (shown as "Buy"), Rent or Lease
+    # (Rent and Lease share the "Rent / Lease" category).
     # "use" (owner-occupied / personal use, not offered) is LEGACY: existing
     # rows keep it unchanged, but it can no longer be chosen for a new
     # listing or switched to (PropertySerializer.validate_purpose).
@@ -63,10 +66,10 @@ class Property(models.Model):
         # compatibility; the frontend shows it as "Personal use".
         ("use", "Use"),
     ]
-    # Lease is no longer offered for new listings (the site offers Sell and
-    # Rent); existing lease listings keep it and are shown under Rent.
-    OFFERED_PURPOSES = ("sale", "rent")
-    LEGACY_PURPOSES = ("use", "lease")
+    # Lease is offered again under "Rent / Lease" (it was briefly legacy-only;
+    # listings stored as lease in that time were never changed).
+    OFFERED_PURPOSES = ("sale", "rent", "lease")
+    LEGACY_PURPOSES = ("use",)
 
     STATUS_CHOICES = [
         ("available", "Available"),

@@ -15,6 +15,7 @@ import { propertyTypeLabel } from "../../constants/finder";
 import useSavedProperties from "../../hooks/useSavedProperties";
 import { formatDate } from "../../utils/format";
 import { formatPricePerSqft } from "../../utils/pricePerSqft";
+import { priceSuffix, priceUnit } from "../../utils/priceUnit";
 import { COMPARE_KEY, pushRecent, toggleCompare, useLocalList } from "../../utils/localLists";
 import SiteLayout from "../SiteLayout";
 import OsmMap from "../map/OsmMap";
@@ -168,7 +169,7 @@ export default function PropertyPage({ navigateTo, id }) {
             </div>
             <div className="pp-price">
               <strong>{inrWords(p.price)}</strong>
-              <span>{p.purpose === "rent" || p.purpose === "lease" ? "per month" : inr(p.price)}</span>
+              <span>{priceUnit(p) || inr(p.price)}</span>
               <PerSqft property={p} variant="large" />
               {p.price_negotiable && <small>Negotiable</small>}
             </div>
@@ -343,7 +344,7 @@ export default function PropertyPage({ navigateTo, id }) {
 
       {!p.is_owner && available && (
         <div className="pp-mbar" role="region" aria-label="Contact">
-          <span className="pp-mbar__price">{inrWords(p.price)}{p.purpose !== "sale" ? " / month" : ""}</span>
+          <span className="pp-mbar__price">{inrWords(p.price)}{priceSuffix(p)}</span>
           <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={() => gated(() => setDialog("visit"))}>
             <CalendarDays size={15} aria-hidden="true" /> Visit
           </button>
@@ -516,7 +517,7 @@ function SimilarProperties({ p, navigateTo }) {
             <button type="button" onClick={() => navigateTo(`property/${x.id}`)}>
               <strong>{x.title}</strong>
               <span>{[x.locality, x.city].filter(Boolean).join(", ")}{x.bedrooms ? ` · ${x.bedrooms} bed` : ""}{Number(x.area) > 0 ? ` · ${Number(x.area).toLocaleString("en-IN")} sq.ft` : ""}</span>
-              <em>{inrWords(x.price)}{x.purpose === "rent" || x.purpose === "lease" ? " / month" : ""}</em>
+              <em>{inrWords(x.price)}{priceSuffix(x)}</em>
               {formatPricePerSqft(x) && <small className="pp-similar__psf">{formatPricePerSqft(x)}</small>}
             </button>
           </li>

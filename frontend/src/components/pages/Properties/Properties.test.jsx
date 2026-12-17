@@ -55,13 +55,13 @@ const tab = (name) => within(screen.getByRole("group", { name: /property categor
   .getByRole("button", { name: new RegExp(`^${name}`) });
 
 describe("Property Finder - category tabs", () => {
-  it("offers every search category (no Lease, no In Use)", async () => {
+  it("offers every search category (one Rent / Lease tab, no In Use)", async () => {
     render(<Properties navigateTo={vi.fn()} />);
     await screen.findByText("Lake View Flat");
     const labels = within(screen.getByRole("group", { name: /property category/i }))
       .getAllByRole("button").map((b) => b.textContent.replace(/\d+$/, ""));
     expect(labels).toEqual([
-      "All", "Buy", "Rent", "Commercial", "Plots & lands", "New projects", "Gated communities",
+      "All", "Buy", "Rent / Lease", "Commercial", "Plots & lands", "New projects", "Gated communities",
     ]);
     openFilters();
     expect(screen.queryByText(/in use/i)).toBeNull();
@@ -104,7 +104,9 @@ describe("Property Finder - category tabs", () => {
     fireEvent.click(tab("Plots"));
     openFilters();
     const types = [...screen.getByLabelText("Property type").options].map((o) => o.value);
-    expect(types).toEqual(["", "plot", "agricultural_land"]);
+    expect(types).toEqual(["", "plot", "open_land", "agricultural_land"]);
+    const labels = [...screen.getByLabelText("Property type").options].map((o) => o.textContent);
+    expect(labels.slice(1)).toEqual(["Open plot", "Open land", "Agricultural land"]);
     expect(screen.getByText("Land area (sq.ft)")).toBeTruthy();
     expect(screen.queryByLabelText(/project name/i)).toBeNull();
     fireEvent.change(screen.getByLabelText(/minimum area/i), { target: { value: "1000" } });
@@ -236,7 +238,8 @@ describe("Property Finder - URL and homepage hand-off", () => {
     await waitFor(() => expect(props.getProperties).toHaveBeenCalled());
     const q = lastQuery();
     expect(q.get("category")).toBe("commercial");
-    expect(q.get("purpose")).toBe("rent");
+    // "Rent / Lease" asks the API for both purposes.
+    expect(q.get("purpose")).toBe("rent,lease");
     expect(q.get("max_price")).toBe("500000");
     // irrelevant (bedrooms on Commercial) and invalid values never reach the API
     expect(q.get("property_type")).toBeNull();

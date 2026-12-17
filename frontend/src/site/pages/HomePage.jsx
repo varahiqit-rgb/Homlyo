@@ -7,7 +7,7 @@ import {
 
 import { getProperties, getPropertyCategories } from "../../api/propertyApi";
 import { getLocations } from "../../api/platformApi";
-import { HOME_CATEGORIES } from "../../constants/categories";
+import { HOME_CATEGORIES, RENT_LEASE_LABEL } from "../../constants/categories";
 import { asList } from "../../utils/format";
 import { COMPARE_KEY, RECENT_KEY, toggleCompare, useLocalList } from "../../utils/localLists";
 import PropertyCard from "../../components/ui/PropertyCard";
@@ -34,13 +34,15 @@ const PILLARS = [
   { key: "secure", Icon: ShieldCheck, title: "Secure", text: "Protection for what you own", to: "secure" },
 ];
 
+// Sell first, Rent / Lease second (requested order); Buy stays the
+// preselected search.
 const MODES = [
+  { key: "sell", label: "Sell" },
+  { key: "rent", label: RENT_LEASE_LABEL },
   { key: "buy", label: "Buy" },
-  { key: "rent", label: "Rent" },
   { key: "new_projects", label: "Projects" },
   { key: "plots", label: "Plots" },
   { key: "commercial", label: "Commercial" },
-  { key: "sell", label: "Sell" },
 ];
 
 const TYPE_OPTIONS = [
@@ -49,7 +51,8 @@ const TYPE_OPTIONS = [
   { key: "house", label: "Independent house" },
   { key: "villa", label: "Villa" },
   { key: "builder_floor", label: "Builder floor" },
-  { key: "plot", label: "Plot" },
+  { key: "plot", label: "Open plot" },
+  { key: "open_land", label: "Open land" },
   { key: "office", label: "Office" },
   { key: "shop", label: "Shop / showroom" },
 ];

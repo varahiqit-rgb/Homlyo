@@ -3,6 +3,7 @@ import { BadgeCheck, Briefcase, Building2, GitCompareArrows, Layers, MapPin, Tra
 
 import { getProperties, getPropertyDetails } from "../../api/propertyApi";
 import { formatPricePerSqft } from "../../utils/pricePerSqft";
+import { priceSuffix } from "../../utils/priceUnit";
 import { getPublicProfessional } from "../../api/platformApi";
 import { factRows } from "../../components/pages/PropertyDetails/factRows";
 import PropertyCard from "../../components/ui/PropertyCard";
@@ -49,7 +50,7 @@ export function ComparePage({ navigateTo }) {
     const keys = [];
     const per = present.map((p) => {
       const m = new Map([
-        ["Price", inrWords(p.price) + (p.purpose === "rent" || p.purpose === "lease" ? " / month" : "")],
+        ["Price", inrWords(p.price) + priceSuffix(p)],
         ["Type", propertyTypeLabel(p.property_type) || displayLabel(p.property_type_display)],
         ["Purpose", displayLabel(p.purpose_display)],
         ["Location", [p.locality, p.city].filter(Boolean).join(", ")],

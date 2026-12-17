@@ -34,14 +34,14 @@ beforeEach(() => {
 const lastQuery = () => new URLSearchParams(api.getProperties.mock.calls.at(-1)[0]);
 
 describe("Dashboard Marketplace", () => {
-  it("has Buy and Rent (no Lease, no In Use); existing lease listings stay labelled", async () => {
+  it("has Buy and one Rent / Lease tab (no In Use); lease listings stay labelled", async () => {
     render(<Marketplace navigateTo={vi.fn()} />);
     await screen.findByText("Office floor");
     const group = screen.getByRole("group", { name: /listing purpose/i });
     const labels = within(group).getAllByRole("button").map((b) => b.textContent);
-    expect(labels).toEqual(["All", "Buy", "Rent", "Commercial", "Plots & lands", "New projects", "Gated communities"]);
+    expect(labels).toEqual(["All", "Buy", "Rent / Lease", "Commercial", "Plots & lands", "New projects", "Gated communities"]);
     expect(screen.queryByText(/in use/i)).toBeNull();
-    fireEvent.click(within(group).getByRole("button", { name: "Rent" }));
+    fireEvent.click(within(group).getByRole("button", { name: "Rent / Lease" }));
     await waitFor(() => expect(lastQuery().get("category")).toBe("rent"));
     // Lease listings are labelled as such on the card
     expect(screen.getByText("For lease")).toBeTruthy();

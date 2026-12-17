@@ -8,6 +8,12 @@ vi.mock("../api/authApi", async (importOriginal) => ({
   fetchMe: vi.fn().mockResolvedValue(null),
 }));
 
+// Support chat waiting count (admin-only field of the chat unread endpoint).
+vi.mock("../api/chatApi", async (importOriginal) => ({
+  ...(await importOriginal()),
+  getChatUnread: vi.fn().mockResolvedValue({ conversations: 0, messages: 0, open: 0, support_waiting: 2 }),
+}));
+
 import AdminApp from "./AdminApp";
 import { AuthProvider } from "../auth/AuthContext";
 import { getAdminMe } from "./adminApi";
@@ -30,6 +36,13 @@ describe("AdminApp server-side access confirmation", () => {
     expect(await screen.findByText("USERS PAGE")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Admin" })).toBeTruthy();
     expect(document.querySelector(".adm-topbar__role")?.textContent).toBe("Administrator");
+  });
+
+  it("shows how many support chats are waiting for a reply in the menu", async () => {
+    getAdminMe.mockResolvedValueOnce({ id: 1, is_superuser: false, permissions: {} });
+    renderAdmin(vi.fn());
+    const badge = await screen.findByLabelText("2 waiting for a reply");
+    expect(badge.closest("button").textContent).toContain("Support chat");
   });
 
   it("redirects to the user dashboard when the server answers 403 (e.g. demoted)", async () => {

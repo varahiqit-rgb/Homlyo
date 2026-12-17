@@ -14,6 +14,7 @@ import {
   CircleSlash,
   Send,
   Headset,
+  MessagesSquare,
 } from "lucide-react";
 
 import "./PropertyDetails.css";
@@ -147,6 +148,7 @@ function PropertyDetails({ navigateTo }) {
 
   const vStatus = property?.verification_status || (property?.is_verified ? "approved" : "pending");
   const vui = VERIFY_UI[vStatus] || VERIFY_UI.pending;
+  const listerWord = property?.listed_by === "builder" ? "builder" : property?.listed_by === "agent" ? "agent" : "owner";
 
   return (
     <AppShell active="properties" navigateTo={navigateTo} title="Property details">
@@ -284,14 +286,28 @@ function PropertyDetails({ navigateTo }) {
                   </button>
                 )}
 
-                {/* HOMLYO-3 Live Chat: questions to the HOMLYO team (not the
-                    owner) about this listing - verification, protection, process. */}
+                {/* Live chat + in-app voice call with the lister (their number
+                    stays private). This page used to offer only the support
+                    chat below, so members wrote to HOMLYO support believing
+                    they were messaging the owner, and the owner never saw it. */}
+                {!property.is_owner && (
+                  <button
+                    className="hm-btn hm-btn--ghost hm-btn--block"
+                    style={{ marginTop: 10 }}
+                    onClick={() => openChat({ property: { id: property.id, title: property.title }, withLister: true })}
+                  >
+                    <MessagesSquare size={16} /> Live chat &amp; voice call with the {listerWord}
+                  </button>
+                )}
+
+                {/* Questions to the HOMLYO team (not the lister) about this
+                    listing - verification, protection, process. */}
                 <button
                   className="hm-btn hm-btn--ghost hm-btn--block"
                   style={{ marginTop: 10 }}
                   onClick={() => openChat({ property: { id: property.id, title: property.title } })}
                 >
-                  <Headset size={16} /> Ask HOMLYO about this property
+                  <Headset size={16} /> Ask the HOMLYO team about this property
                 </button>
 
                 {/* Owner-only: edit. The server also enforces IsOwnerOrAdmin

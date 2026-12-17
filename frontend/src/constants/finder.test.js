@@ -50,3 +50,13 @@ describe("finder filter rules", () => {
     expect(pageWindow(5, 10)).toEqual([1, "gap-4", 4, 5, 6, "gap-10", 10]);
   });
 });
+
+describe("Rent / Lease search", () => {
+  it("asks the API for rent and lease together; other purposes are unchanged", async () => {
+    const { apiFilters, filtersToQuery, EMPTY_FILTERS } = await import("./finder");
+    const q = (patch) => new URLSearchParams(filtersToQuery(apiFilters({ ...EMPTY_FILTERS, category: "commercial", ...patch })));
+    expect(q({ purpose: "rent" }).get("purpose")).toBe("rent,lease");
+    expect(q({ purpose: "sale" }).get("purpose")).toBe("sale");
+    expect(q({}).get("purpose")).toBeNull();
+  });
+});

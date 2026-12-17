@@ -4,7 +4,7 @@ import { getProperties } from "../api/propertyApi";
 import {
   EMPTY_FILTERS,
   PAGE_SIZE,
-  appliedFilters,
+  apiFilters,
   filtersToQuery,
   parseFilters,
   sanitizeFilters,
@@ -77,7 +77,7 @@ export default function useListingSearch({
   }, []);
 
   const query = useMemo(
-    () => filtersToQuery(appliedFilters(filters), { ...(baseParams || {}), page_size: pageSize }),
+    () => filtersToQuery(apiFilters(filters), { ...(baseParams || {}), page_size: pageSize }),
     [filters, baseParams, pageSize]
   );
 

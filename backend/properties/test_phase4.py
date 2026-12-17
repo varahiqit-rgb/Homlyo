@@ -108,11 +108,13 @@ class ListingDetailsTests(TestCase):
         self.assertEqual(d["gallery"], [])
 
     def test_lease_terms_and_new_project_dates_are_stored(self):
-        # New lease listings are refused; an existing one keeps its terms
-        # when edited and is shown under Rent.
+        # Lease listings can be created (under "Rent / Lease") with their
+        # terms; an existing one keeps its terms when edited and is shown
+        # under the Rent / Lease category.
         r = self.client.post(LIST_URL, CATEGORY_PAYLOADS["lease"], format="json")
-        self.assertEqual(r.status_code, 400)
-        self.assertIn("purpose", r.data["errors"])
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(r.data["purpose"], "lease")
+        self.assertEqual(r.data["lease_duration_months"], CATEGORY_PAYLOADS["lease"]["lease_duration_months"])
         existing = Property.objects.create(owner=self.owner, **{
             k: v for k, v in CATEGORY_PAYLOADS["lease"].items() if k not in ("amenities",)
         })

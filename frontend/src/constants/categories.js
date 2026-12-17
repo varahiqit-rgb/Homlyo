@@ -9,10 +9,15 @@
 import { Building2, Handshake, Home, KeyRound, LandPlot, Layers, ShieldCheck } from "lucide-react";
 
 /**
+ * The one label for the rent category (rent and lease listings together).
+ * Sentence case per COPY_STANDARD.md; change it here to change it everywhere.
+ */
+export const RENT_LEASE_LABEL = "Rent / Lease";
+
+/**
  * The homepage category tiles, in display order. The six search categories
  * come first; "Sell" is last and opens the listing wizard instead of a
- * search (it replaced the old "Lease" tile). Lease listings that already
- * exist appear under Rent.
+ * search. Rent and lease listings share the "Rent / Lease" tile.
  */
 export const HOME_CATEGORIES = Object.freeze([
   {
@@ -23,9 +28,9 @@ export const HOME_CATEGORIES = Object.freeze([
   },
   {
     key: "rent",
-    label: "Rent",
+    label: RENT_LEASE_LABEL,
     Icon: KeyRound,
-    description: "Homes and spaces available on monthly rent.",
+    description: "Homes and spaces available on rent or lease.",
   },
   {
     key: "commercial",
@@ -37,7 +42,7 @@ export const HOME_CATEGORIES = Object.freeze([
     key: "plots",
     label: "Plots & lands",
     Icon: LandPlot,
-    description: "Residential plots and agricultural land.",
+    description: "Open plots, open land and agricultural land.",
   },
   {
     key: "new_projects",

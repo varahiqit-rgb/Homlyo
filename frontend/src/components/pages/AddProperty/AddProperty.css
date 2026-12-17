@@ -136,6 +136,54 @@
   margin: 0;
   min-width: 0;
 }
+/* Fields on one line of a grid line up: label, control and hint each share
+   a row track (subgrid), so a label that wraps to two lines ("Total floors
+   OPTIONAL" in a narrow column) no longer pushes its own control below its
+   neighbours'. Every item spans the three tracks. */
+.lf-grid > * {
+  grid-row: span 3;
+}
+.lf-grid > div.lf-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  row-gap: 0.4rem;
+}
+.lf-grid > div.lf-field > .hm-label {
+  align-self: end;
+}
+/* The "Optional" badge wraps under a long label, flush with it. */
+.lf-grid .hm-label:has(> .lf-opt) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+}
+.lf-grid .hm-label > .lf-opt {
+  margin-left: 0;
+}
+/* Beside the sidebar and tips panel, four columns are too narrow for
+   "Not specified" until about 1300px. */
+@media (max-width: 1300px) {
+  .lf-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Text inputs, date inputs and selects share one height. */
+.lf-field .hm-input,
+.lf-field .hm-select {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+}
+@supports not (grid-template-rows: subgrid) {
+  .lf-grid > * {
+    grid-row: auto;
+  }
+  .lf-grid > div.lf-field {
+    display: flex;
+  }
+}
 .lf-opt {
   margin-left: 8px;
   padding: 0 6px;
@@ -653,7 +701,10 @@ fieldset.lf-field,
 .lf-pin__bar { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: space-between; align-items: center; font-size: 0.88rem; color: var(--hm-text-muted); }
 .lf-pin__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .lf-pin__loading { height: 320px; display: grid; place-items: center; border-radius: 16px; background: var(--hm-sand); color: var(--hm-text-muted); }
+.lf-pin__failed { height: auto; min-height: 120px; padding: 16px; text-align: center; }
+.lf-pin__failed p { margin: 0; }
 .lf-pin .om__viewport { cursor: crosshair; }
+.lf-pin .om__pin { cursor: grab; }
 
 /* Live price per sq.ft preview under the Size fields. */
 .lf-psf { display: grid; gap: 4px; margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--hm-discover-soft); border: 1px solid rgba(14, 107, 80, 0.18); animation: lf-psf-in 320ms ease backwards; }

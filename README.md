@@ -566,16 +566,20 @@ npm run security-headers            # HTTPS production values
 For `VITE_API_BASE_URL=https://api.homlyo.com` this prints:
 
 ```text
-Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-rddH/8V5i9NCd3TRQN8IogYrbBejj8H/oCwx0jgnSGA=' https://checkout.razorpay.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: https://api.homlyo.com; connect-src 'self' https://api.homlyo.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-rddH/8V5i9NCd3TRQN8IogYrbBejj8H/oCwx0jgnSGA=' https://checkout.razorpay.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: https://api.homlyo.com https://tile.openstreetmap.org; connect-src 'self' https://api.homlyo.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
-Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), usb=(), browsing-topics=(), payment=(self "https://api.razorpay.com")
+Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(self), gyroscope=(), magnetometer=(), microphone=(self), midi=(), usb=(), browsing-topics=(), payment=(self "https://api.razorpay.com")
 X-Frame-Options: DENY
 Cross-Origin-Opener-Policy: same-origin-allow-popups
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
-With the app and API on **one domain** (empty `VITE_API_BASE_URL=`) the API origin is simply `'self'`. Re-run the command whenever `VITE_API_BASE_URL` changes.
+With the app and API on **one domain** (empty `VITE_API_BASE_URL=`) the API origin is simply `'self'`. Re-run the command whenever `VITE_API_BASE_URL` or `VITE_MAP_TILE_URL` changes.
+
+**Maps:** HOMLYO uses no paid map provider and needs no map API key. It draws OpenStreetMap raster tiles from `https://tile.openstreetmap.org` with its own small viewer (`src/site/map/`) and always shows the required "© OpenStreetMap contributors" credit. Listers type the address themselves and place the pin by tapping or dragging it on the map, with "Use my location" (needs HTTPS), or by typing latitude and longitude; if the map or its images can't load, a message with "Try again" appears and the form keeps working. The public tile server is a donated, best-effort service governed by the [OSMF tile usage policy](https://operations.osmfoundation.org/policies/tiles/): it has no guaranteed capacity, may block heavy use without notice, and is not an unlimited commercial service. The viewer keeps within it: only the tiles on screen are requested, tile URLs carry no cache-busting so browsers reuse their cached copies (the server allows about a day plus a week of stale use), there is no prefetching or automatic refresh, a retry happens only when the user taps "Try again" or the browser comes back online, and the referrer policy sends the site origin. As traffic grows, plan for production-compatible tile hosting (your own tile server or a hosted service) and point `VITE_MAP_TILE_URL` at its `{z}/{x}/{y}` template before building; re-apply the headers above afterwards, and keep the attribution the tile source requires.
+
+**Address search / reverse geocoding (not built):** there is no address autocomplete and the address is not filled in from the pin. These need a geocoding service; the public OpenStreetMap Nominatim server must not be used for them (its policy allows at most 1 request per second for the whole site and forbids autocomplete), and no paid provider is integrated.
 
 Where to apply them:
 - On **every response of the static app** (`index.html`, the SPA fallback and `assets/*`) - in nginx, `add_header ... always;` inside the `location /` block that serves `dist/`, **not** in `/api/`, `/django-admin/`, `/static/` or `/media/` (Django already sends its own `nosniff`, `Referrer-Policy`, frame denial, COOP and HSTS on API responses; adding the app's CSP there would duplicate or conflict). Other hosts: their headers file / response-headers rule for the site's static files.

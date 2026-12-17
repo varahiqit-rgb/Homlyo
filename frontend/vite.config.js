@@ -136,7 +136,7 @@ export default defineConfig(({ command, mode }) => {
     // Plain http on localhost: no HSTS / upgrade-insecure-requests. The dev
     // server is left without a CSP - Vite's hot reload needs inline scripts.
     preview: {
-      headers: buildSecurityHeaders({ apiBaseUrl, https: false }),
+      headers: buildSecurityHeaders({ apiBaseUrl, https: false, mapTileUrl: env.VITE_MAP_TILE_URL }),
     },
     build: {
       // Don't ship source maps to production browsers.

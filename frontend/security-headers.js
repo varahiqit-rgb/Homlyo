@@ -27,7 +27,7 @@
 //   map      - OpenStreetMap raster tiles (tile.openstreetmap.org) for the
 //              property map; images only, no scripts. Production traffic
 //              should move to a tile provider that permits it (OSM tile
-//              usage policy) - change MAP_TILES below.
+//              usage policy) - set VITE_MAP_TILE_URL.
 //   frames   - Razorpay Checkout's payment window (api.razorpay.com)
 //   Razorpay - its checkout script also posts telemetry to
 //              lumberjack.razorpay.com; allowed (that script already runs
@@ -112,19 +112,20 @@ export function buildCsp({ apiBaseUrl = "", https = true, mapTileUrl = process.e
  * Every header the static host should send for the app's files.
  * `hsts` only on the HTTPS production host (never on http:// or localhost).
  */
-export function buildSecurityHeaders({ apiBaseUrl = "", https = true, hsts = https } = {}) {
+export function buildSecurityHeaders({ apiBaseUrl = "", https = true, hsts = https, mapTileUrl } = {}) {
   const headers = {
-    "Content-Security-Policy": buildCsp({ apiBaseUrl, https }),
+    "Content-Security-Policy": buildCsp({ apiBaseUrl, https, mapTileUrl }),
     "X-Content-Type-Options": "nosniff",
     // Full URL for same-origin requests, only the origin cross-origin: the
     // /reset-password?token=... query never leaves the site.
     "Referrer-Policy": "strict-origin-when-cross-origin",
     // Nothing in the app uses these. "payment" stays available to the page
     // and Razorpay's checkout frame; "microphone" only to HOMLYO's own pages
-    // (voice calls in Live Chat), never to embedded frames.
+    // (voice calls in Live Chat) and "geolocation" likewise ("Use my
+    // location" on the listing map), never to embedded frames.
     "Permissions-Policy": [
       "accelerometer=()", "autoplay=()", "camera=()", "display-capture=()",
-      "geolocation=()", "gyroscope=()", "magnetometer=()", "microphone=(self)",
+      "geolocation=(self)", "gyroscope=()", "magnetometer=()", "microphone=(self)",
       "midi=()", "usb=()", "browsing-topics=()",
       `payment=(self "${RAZORPAY_FRAME}")`,
     ].join(", "),
@@ -157,7 +158,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const apiBaseUrl = resolveApiBaseUrl(env);
   const https = !args.includes("--http");
   console.log(`# HOMLYO frontend security headers (mode=${mode}, API=${apiOrigin(apiBaseUrl) || "same origin"}, ${https ? "HTTPS" : "HTTP"})`);
-  for (const [name, value] of Object.entries(buildSecurityHeaders({ apiBaseUrl, https }))) {
+  for (const [name, value] of Object.entries(buildSecurityHeaders({ apiBaseUrl, https, mapTileUrl: env.VITE_MAP_TILE_URL }))) {
     console.log(`${name}: ${value}`);
   }
 }

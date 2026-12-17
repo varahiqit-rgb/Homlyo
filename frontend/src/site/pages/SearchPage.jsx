@@ -8,12 +8,14 @@ import CategoryTabs from "../../components/listings/CategoryTabs";
 import FinderFilters from "../../components/listings/FinderFilters";
 import ListingResults from "../../components/listings/ListingResults";
 import {
-  SORT_OPTIONS, activeFilterCount, appliedFilters, filtersToQuery, propertyTypeLabel, tabLabel,
+  SORT_OPTIONS, activeFilterCount, apiFilters, appliedFilters, filtersToQuery, propertyTypeLabel, tabLabel,
 } from "../../constants/finder";
 import useListingSearch from "../../hooks/useListingSearch";
 import useSavedProperties from "../../hooks/useSavedProperties";
 import { COMPARE_KEY, toggleCompare, useLocalList } from "../../utils/localLists";
+import { priceSuffix } from "../../utils/priceUnit";
 import SiteLayout from "../SiteLayout";
+import { RENT_LEASE_LABEL } from "../../constants/categories";
 import OsmMap from "../map/OsmMap";
 import useGate from "../useGate";
 import { inr, inrWords } from "../tools/calc";
@@ -33,7 +35,7 @@ const SCROLL_KEY = "homlyo:search-scroll";
 
 // Readable chips for the active filters; removing one clears its key(s).
 const CHIP_RULES = [
-  [["purpose"], (f) => ({ sale: "For sale", rent: "For rent", lease: "For lease" })[f.purpose] || f.purpose],
+  [["purpose"], (f) => ({ sale: "For sale", rent: RENT_LEASE_LABEL, lease: "For lease" })[f.purpose] || f.purpose],
   [["property_type"], (f) => propertyTypeLabel(f.property_type) || f.property_type],
   [["min_price", "max_price"], (f) => (f.min_price && f.max_price ? `${inrWords(f.min_price)} - ${inrWords(f.max_price)}`
     : f.min_price ? `From ${inrWords(f.min_price)}` : `Up to ${inrWords(f.max_price)}`)],
@@ -98,6 +100,16 @@ export default function SearchPage({ navigateTo }) {
   const [counts, setCounts] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
   const [view, setView] = useState(initialView);
+  // Keep the view in the URL too, so refresh, Back and shared links reopen the
+  // map. (useListingSearch rewrites the query from the filters alone.)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if ((params.get("view") === "map") === (view === "map")) return;
+    if (view === "map") params.set("view", "map");
+    else params.delete("view");
+    const qs = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+  }, [view, filters]);
   const [selected, setSelected] = useState(null);
   const [toast, setToast] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
@@ -143,7 +155,7 @@ export default function SearchPage({ navigateTo }) {
 
   // Map view: every match with a map position, not just this page.
   const pinQuery = useMemo(() => {
-    const f = { ...appliedFilters(filters), page: "", ordering: "" };
+    const f = { ...apiFilters(filters), page: "", ordering: "" };
     return filtersToQuery(f);
   }, [filters]);
   const [pins, setPins] = useState({ status: "idle", results: [], count: 0, truncated: false });
@@ -205,7 +217,7 @@ export default function SearchPage({ navigateTo }) {
           <div className="sr-bar">
             <label className="sr-bar__q">
               <Search size={18} aria-hidden="true" />
-              <span className="sr-only">Search by title, city, locality or project</span>
+              <span className="sr-only">Search by title, address, locality, city, PIN code or project</span>
               <input
                 type="search"
                 value={filters.q}
@@ -265,7 +277,7 @@ export default function SearchPage({ navigateTo }) {
                     {selectedPin.verified && <span className="sr-pin__badge">Legally verified</span>}
                     <strong>{selectedPin.title}</strong>
                     <span>{[selectedPin.locality, selectedPin.city].filter(Boolean).join(", ")} · {propertyTypeLabel(selectedPin.property_type)}</span>
-                    <em>{selectedPin.price ? inr(selectedPin.price) : ""}{selectedPin.purpose !== "sale" ? " / month" : ""}</em>
+                    <em>{selectedPin.price ? inr(selectedPin.price) + priceSuffix(selectedPin) : ""}</em>
                     <button type="button" className="st-btn st-btn--violet st-btn--sm" onClick={() => open(selectedPin.id)}>View property</button>
                   </div>
                 ) : (

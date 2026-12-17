@@ -1,8 +1,9 @@
 // Web-Mercator tile maths for OsmMap (pure functions).
 
-// Tile source. Production should set VITE_MAP_TILE_URL to a commercial
-// provider's template, e.g. https://tiles.example.com/streets/{z}/{x}/{y}.png?key=...
-// (a plain base URL gets "/{z}/{x}/{y}.png" appended).
+// Tile source: OpenStreetMap by default (no key). VITE_MAP_TILE_URL can point
+// at another tile server's template, e.g. https://tiles.example.com/{z}/{x}/{y}.png
+// (a plain base URL gets "/{z}/{x}/{y}.png" appended). No cache-busting is
+// added, so browsers reuse cached tiles (OSM tile usage policy).
 export const TILE_URL = import.meta.env?.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org";
 export const tileSrc = (z, x, y, base = TILE_URL) =>
   base.includes("{z}")
@@ -39,6 +40,29 @@ export function fitView(points, w, h) {
     }
   }
   return INDIA;
+}
+
+/** Pins closer than this on screen (px) cover each other. */
+const OVERLAP = { x: 44, y: 30 };
+
+/**
+ * Groups points whose pins would overlap at zoom `z`, so none is hidden
+ * behind another. Each group sits at its members' centre.
+ */
+export function groupPins(points, z) {
+  const groups = [];
+  for (const p of points) {
+    if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) continue;
+    const x = lngToX(p.lng, z);
+    const y = latToY(p.lat, z);
+    const g = groups.find((c) => Math.abs(c.x0 - x) < OVERLAP.x && Math.abs(c.y0 - y) < OVERLAP.y);
+    if (g) {
+      g.items.push(p);
+      g.x += (x - g.x) / g.items.length;
+      g.y += (y - g.y) / g.items.length;
+    } else groups.push({ x0: x, y0: y, x, y, items: [p] });
+  }
+  return groups;
 }
 
 /** A link to the area around a point on openstreetmap.org (new tab). */

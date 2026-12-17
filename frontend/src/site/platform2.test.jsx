@@ -63,6 +63,22 @@ describe("Listing insights", () => {
     expect(navigateTo).toHaveBeenCalledWith("edit-property", 7);
   });
 
+  it("labels rent per month and a lease as its lease amount", async () => {
+    const row = { city: "Pune", locality: "Baner", views_total: 0, views_30d: 0, saves: 0, enquiries: 0, new_enquiries: 0,
+      visits_requested: 0, visits_upcoming: 0, visits_completed: 0, completeness: { score: 90, tips: [] } };
+    platform.getListingInsights.mockResolvedValue({
+      window_days: 30, totals: { listings: 2 }, daily,
+      listings: [{ ...row, id: 1, title: "Rented flat", purpose: "rent", price: "25000" },
+        { ...row, id: 2, title: "Leased shop", purpose: "lease", price: "1500000" }],
+    });
+    render(<InsightsPage navigateTo={vi.fn()} />);
+    const rentRow = (await screen.findByText("Rented flat")).closest(".in-row");
+    const leaseRow = screen.getByText("Leased shop").closest(".in-row");
+    expect(rentRow.textContent).toMatch(/\/ month/);
+    expect(leaseRow.textContent).toMatch(/lease amount/);
+    expect(leaseRow.textContent).not.toMatch(/month/);
+  });
+
   it("explains the empty state", async () => {
     platform.getListingInsights.mockResolvedValue({ window_days: 30, totals: {}, daily: [], listings: [] });
     render(<InsightsPage navigateTo={vi.fn()} />);

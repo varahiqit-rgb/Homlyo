@@ -234,12 +234,17 @@ class PurposeAndCategoryWriteTests(TestCase):
 
     def test_legacy_use_listing_can_move_to_an_offered_purpose(self):
         legacy = make_property(self.owner, "Legacy to rent", purpose="use")
-        r = self.client.patch(f"{LIST_URL}{legacy.id}/", {"purpose": "lease"}, format="json")
-        self.assertEqual(r.status_code, 400)  # lease is legacy too now
         r = self.client.patch(f"{LIST_URL}{legacy.id}/", {"purpose": "rent"}, format="json")
         self.assertEqual(r.status_code, 200, r.data)
         legacy.refresh_from_db()
         self.assertEqual(legacy.purpose, "rent")
+        # Lease is offered (under "Rent / Lease"), so it can be chosen too.
+        other = make_property(self.owner, "Legacy to lease", purpose="use")
+        r = self.client.patch(f"{LIST_URL}{other.id}/", {"purpose": "lease"}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        # ...but nothing can move back to personal use.
+        r = self.client.patch(f"{LIST_URL}{other.id}/", {"purpose": "use"}, format="json")
+        self.assertEqual(r.status_code, 400)
 
     def test_cannot_switch_an_offered_listing_to_personal_use(self):
         listing = make_property(self.owner, "Sale flat", purpose="sale")

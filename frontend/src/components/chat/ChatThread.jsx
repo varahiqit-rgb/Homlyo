@@ -213,7 +213,12 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
               className="ct__call"
               onClick={() => calls.call({ ...conversation, peer: peer || conversation.peer })}
               disabled={!canCall || calls.busy || Boolean(calls.problem)}
-              title={calls.problem || (blocked.on ? "This chat is blocked" : status === "closed" ? "Reopen to call" : "Voice call")}
+              title={calls.problem || (blocked.on ? "This chat is blocked" : status === "closed" ? "Reopen to call"
+                : listing
+                  ? "Voice call in HOMLYO: rings the other person while they have HOMLYO open"
+                  : staff
+                    ? "Voice call in HOMLYO: rings the member while they have HOMLYO open"
+                    : "Voice call in HOMLYO: rings the support team members who are online")}
             >
               <Phone size={14} aria-hidden="true" /> Call
             </button>

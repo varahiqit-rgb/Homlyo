@@ -234,7 +234,8 @@ export default function CallProvider({ children, enabled = true }) {
   const elapsed = call?.phase === "active" && call.startedAt ? (now - call.startedAt) / 1000 : 0;
   const phaseText = {
     starting: "Starting microphone…",
-    ringing: "Ringing…",
+    // An in-app (WebRTC) call: it rings only where HOMLYO is open.
+    ringing: "Ringing in HOMLYO…",
     connecting: "Connecting…",
     active: clock(elapsed),
   }[call?.phase];

@@ -86,14 +86,22 @@ export function WhySection({ navigateTo, compact = false }) {
             <p className="st-eyebrow">In plain words</p>
             <h3 className="wy-promise__title">What we do, and what we never do</h3>
           </div>
-          <ul>
-            {PROMISES.map(([yes, text]) => (
-              <li key={text} className={yes ? "is-yes" : "is-no"}>
-                <span aria-hidden="true">{yes ? <Check size={15} /> : <X size={15} />}</span>
-                <span className="sr-only">{yes ? "We do: " : "We don’t: "}</span>{text}
-              </li>
+          {/* Do's and don'ts as two separate groups, each with its heading. */}
+          <div className="wy-promise__cols">
+            {[[true, "What we do", "wy-do"], [false, "What we never do", "wy-dont"]].map(([yes, heading, id]) => (
+              <div key={id} className={`wy-promise__col ${yes ? "is-yes" : "is-no"}`}>
+                <h4 className="wy-promise__head" id={id}>{heading}</h4>
+                <ul aria-labelledby={id}>
+                  {PROMISES.filter(([y]) => y === yes).map(([, text]) => (
+                    <li key={text} className={yes ? "is-yes" : "is-no"}>
+                      <span aria-hidden="true">{yes ? <Check size={15} /> : <X size={15} />}</span>
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       </div>
     </section>

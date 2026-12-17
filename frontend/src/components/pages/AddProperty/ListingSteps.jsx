@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Check, Crosshair, FileImage, ImagePlus, MapPin, Pencil, Star, Trash2, UploadCloud, X } from "lucide-react";
 
 import Price from "../../ui/Price";
@@ -172,7 +172,31 @@ export function CategoryStep({ form, set, update, errors }) {
 /* -------------------------------------------------------------------------- */
 
 // The map is only downloaded when the lister opens the picker.
-const OsmMap = lazy(() => import("../../../site/map/OsmMap"));
+const loadMap = () => import("../../../site/map/OsmMap");
+const OsmMap = lazy(loadMap);
+
+/**
+ * If the map's code can't be downloaded (offline, flaky network), show a
+ * note with a retry instead of letting the error take down the whole form:
+ * everything typed so far, and the latitude / longitude fields, stay usable.
+ */
+class MapBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="lf-pin__loading lf-pin__failed" role="alert">
+        <p>
+          The map couldn’t load. Your details are kept; you can type the latitude and longitude below.{" "}
+          <button type="button" className="hm-btn hm-btn--ghost" onClick={this.props.onRetry}>Try again</button>
+        </p>
+      </div>
+    );
+  }
+}
 const IN_INDIA = (lat, lng) => lat >= 6 && lat <= 37.6 && lng >= 68 && lng <= 97.5;
 const round6 = (v) => String(Math.round(v * 1e6) / 1e6);
 
@@ -180,14 +204,18 @@ const round6 = (v) => String(Math.round(v * 1e6) / 1e6);
 function PinPicker({ form, update }) {
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState("");
+  // A failed download is remembered by lazy(); a retry needs a fresh one.
+  const [attempt, setAttempt] = useState(0);
+  const PickerMap = useMemo(() => (attempt ? lazy(loadMap) : OsmMap), [attempt]);
   const lat = Number(form.latitude), lng = Number(form.longitude);
   const has = form.latitude !== "" && form.longitude !== "" && IN_INDIA(lat, lng);
-  const place = (la, ln) => {
+  const place = (la, ln, zoom) => {
     if (!IN_INDIA(la, ln)) {
       setMsg("That spot is outside India. Move the map and try again.");
       return;
     }
-    setMsg("");
+    // Far out, one pixel is hundreds of metres.
+    setMsg(zoom < 14 ? "Pin placed roughly. Zoom in, then drag the pin to the exact spot." : "");
     update({ latitude: round6(la), longitude: round6(ln) });
   };
   const locate = () => {
@@ -212,17 +240,19 @@ function PinPicker({ form, update }) {
   return (
     <div className="lf-pin">
       <div className="lf-pin__bar">
-        <span>Tap the property’s location. Drag to move the map; use + / − to zoom.</span>
+        <span>Tap the property’s location, or drag the pin. Drag the map to move it; use + / − to zoom.</span>
         <span className="lf-pin__actions">
           <button type="button" className="hm-btn hm-btn--ghost" onClick={locate}><Crosshair size={15} aria-hidden="true" /> Use my location</button>
           {has && <button type="button" className="hm-btn hm-btn--ghost" onClick={() => update({ latitude: "", longitude: "" })}><X size={15} aria-hidden="true" /> Clear</button>}
           <button type="button" className="hm-btn" onClick={() => setOpen(false)}>Done</button>
         </span>
       </div>
-      <Suspense fallback={<div className="lf-pin__loading">Loading map…</div>}>
-        <OsmMap height={320} label="Pick the property location" onPick={place}
-          points={has ? [{ id: "pin", lat, lng, short: "", label: "Property location" }] : []} />
-      </Suspense>
+      <MapBoundary key={attempt} onRetry={() => setAttempt((n) => n + 1)}>
+        <Suspense fallback={<div className="lf-pin__loading">Loading map…</div>}>
+          <PickerMap height={320} label="Pick the property location" onPick={place}
+            points={has ? [{ id: "pin", lat, lng, short: "", label: "Property location" }] : []} />
+        </Suspense>
+      </MapBoundary>
       {msg && <p className="lf-hint" role="status">{msg}</p>}
     </div>
   );

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowLeftRight, LogOut, Menu } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
+import useChatUnread from "../hooks/useChatUnread";
 import { ADMIN_NAV } from "./nav";
 import { BrandLogo } from "../components/ui/BrandMark";
 import { APP_REVEAL, useReveal } from "../site/effects";
@@ -13,6 +14,10 @@ import { APP_REVEAL, useReveal } from "../site/effects";
 export default function AdminShell({ active, navigateTo, title, me, children }) {
   const { user, logout } = useAuth();
   const [drawer, setDrawer] = useState(false);
+  // Support conversations with unread member messages (GET chat unread,
+  // admin-only "support_waiting"), refreshed every 30 s.
+  const { counts: chatCounts } = useChatUnread();
+  const waiting = Number(chatCounts?.support_waiting) || 0;
   const contentRef = useRef(null);
   useReveal(contentRef, APP_REVEAL);
 
@@ -43,7 +48,7 @@ export default function AdminShell({ active, navigateTo, title, me, children }) 
         </button>
 
         <nav className="ap-side__nav" aria-label="Admin">
-          {ADMIN_NAV.map(({ key, label, icon: Icon, group }) => (
+          {ADMIN_NAV.map(({ key, label, icon: Icon, group, badge }) => (
             <div key={key} style={{ display: "contents" }}>
               {group && <p className="ap-side__group">{group}</p>}
               <button
@@ -53,6 +58,11 @@ export default function AdminShell({ active, navigateTo, title, me, children }) 
               >
                 <Icon size={18} />
                 {label}
+                {badge === "chat" && waiting > 0 && (
+                  <span className="ap-navitem__badge" aria-label={`${waiting} waiting for a reply`}>
+                    {waiting > 9 ? "9+" : waiting}
+                  </span>
+                )}
               </button>
             </div>
           ))}

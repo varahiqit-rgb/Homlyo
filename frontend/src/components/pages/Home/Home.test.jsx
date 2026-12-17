@@ -99,7 +99,12 @@ describe("Home Page", { timeout: 20000 }, () => {
     const navigateTo = vi.fn();
     render(<Home navigateTo={navigateTo} />);
     const form = screen.getByRole("search", { name: /search properties/i });
-    fireEvent.click(within(form).getByRole("tab", { name: "Rent" }));
+    // Requested order: Sell first, Rent / Lease second; Buy stays preselected.
+    const tabs = within(form).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent.trim())).toEqual(
+      ["Sell", "Rent / Lease", "Buy", "Projects", "Plots", "Commercial"]);
+    expect(within(form).getByRole("tab", { name: "Buy" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(within(form).getByRole("tab", { name: "Rent / Lease" }));
     fireEvent.change(within(form).getByPlaceholderText(/city, locality/i), { target: { value: "  Baner  " } });
     fireEvent.change(within(form).getByLabelText(/property type/i), { target: { value: "apartment" } });
     fireEvent.submit(form);

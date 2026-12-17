@@ -9,9 +9,13 @@
 // a shared URL.
 // ============================================================
 
-import { SEARCH_CATEGORIES, RESIDENTIAL_TYPES, categoryLabel } from "./categories";
+import { SEARCH_CATEGORIES, RESIDENTIAL_TYPES, RENT_LEASE_LABEL, categoryLabel } from "./categories";
 
-/** Every property type the API accepts, grouped for the type selector. */
+/**
+ * Every property type the API accepts, grouped for the type selector.
+ * Keys are the stored values and never change; labels are sentence case.
+ * "plot" is shown as "Open plot" (same stored value, no duplicate option).
+ */
 export const PROPERTY_TYPES = Object.freeze([
   { key: "apartment", label: "Apartment", group: "residential" },
   { key: "villa", label: "Villa", group: "residential" },
@@ -21,7 +25,8 @@ export const PROPERTY_TYPES = Object.freeze([
   { key: "shop", label: "Shop / showroom", group: "commercial" },
   { key: "warehouse", label: "Warehouse / godown", group: "commercial" },
   { key: "commercial", label: "Other commercial", group: "commercial" },
-  { key: "plot", label: "Plot", group: "land" },
+  { key: "plot", label: "Open plot", group: "land" },
+  { key: "open_land", label: "Open land", group: "land" },
   { key: "agricultural_land", label: "Agricultural land", group: "land" },
 ]);
 
@@ -36,17 +41,23 @@ const ALL_TYPES = PROPERTY_TYPES.map((t) => t.key);
 
 export const propertyTypeLabel = (key) => PROPERTY_TYPES.find((t) => t.key === key)?.label || "";
 
-/** Purposes a search can ask for. Legacy "use" is not offered. */
+/**
+ * Purposes a search can ask for. Legacy "use" is not offered. "rent" means
+ * Rent / Lease: the API is asked for both (see apiPurpose).
+ */
 export const PURPOSE_OPTIONS = Object.freeze([
   { key: "sale", label: "Buy" },
-  { key: "rent", label: "Rent" },
+  { key: "rent", label: RENT_LEASE_LABEL },
 ]);
+
+/** The ?purpose= value sent to the API for a finder purpose. */
+export const apiPurpose = (purpose) => (purpose === "rent" ? "rent,lease" : purpose);
 
 /** Tabs shown by the Property Finder and the dashboard Marketplace. */
 export const LISTING_TABS = Object.freeze([
   { key: "", label: "All" },
   { key: "buy", label: "Buy" },
-  { key: "rent", label: "Rent" },
+  { key: "rent", label: RENT_LEASE_LABEL },
   ...SEARCH_CATEGORIES.filter((c) => !["buy", "rent"].includes(c.key)).map((c) => ({
     key: c.key,
     label: c.label,
@@ -301,6 +312,12 @@ export const appliedFilters = (filters) => {
   }
   if (errors.pincode) f.pincode = "";
   return f;
+};
+
+/** Applied filters in the form the API takes (Rent / Lease asks for both). */
+export const apiFilters = (filters) => {
+  const f = appliedFilters(filters);
+  return f.purpose ? { ...f, purpose: apiPurpose(f.purpose) } : f;
 };
 
 /** Number of active filters other than category, search, sort and page. */

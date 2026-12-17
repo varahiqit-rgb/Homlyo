@@ -30,6 +30,7 @@ answered from the member side like anyone else's.
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, F, Max, Q
 from django.shortcuts import get_object_or_404
@@ -95,6 +96,33 @@ def _is_second_side(conversation, user):
 
 def _notify(user, title, message):
     Notification.objects.create(user=user, title=title, message=message, notification_type="system")
+
+
+def _support_team(conversation):
+    """Who answers a support conversation: the admin it is assigned to, or
+    else every active platform administrator. Never the member themself."""
+    assigned = conversation.assigned_to
+    if assigned is not None and is_platform_admin(assigned) and assigned.pk != conversation.user_id:
+        return [assigned]
+    User = get_user_model()
+    admins = User.objects.filter(is_active=True, is_verified=True).filter(
+        Q(is_superuser=True) | Q(role=User.ROLE_ADMIN))
+    return list(admins.exclude(pk=conversation.user_id))
+
+
+def _notify_support_team(conversation, message):
+    """Tell the support team a member is waiting: one notification per
+    unread batch (none while earlier member messages are still unread)."""
+    earlier_unread = conversation.messages.filter(
+        from_staff=False, kind=Message.KIND_TEXT, id__gt=conversation.staff_last_read_id,
+    ).exclude(id=message.id).exists()
+    if earlier_unread:
+        return
+    member = (getattr(conversation.user, "name", "") or "").strip() or "A HOMLYO member"
+    about = f' about "{conversation.property_title}"' if conversation.property_title else ""
+    for admin in _support_team(conversation):
+        _notify(admin, f"New support chat message from {member}",
+                f"{member} is waiting for a reply{about}. Open Admin → Support chat to answer.")
 
 
 def _unread_for_staff():
@@ -285,6 +313,7 @@ class ConversationViewSet(
             conversation.save(update_fields=["last_message_at", "user_last_read_id", "updated_at"])
         log_security_event("chat_conversation_created", request=request, user=user,
                            conversation_id=conversation.id)
+        _notify_support_team(conversation, message)
         return Response(self._serialize_one(conversation, False), status=status.HTTP_201_CREATED)
 
     def _create_listing_chat(self, request, data):
@@ -386,6 +415,8 @@ class ConversationViewSet(
             self._notify_listing_message(conversation, message, from_lister=staff)
         elif staff:
             self._notify_member(conversation, message)
+        else:
+            _notify_support_team(conversation, message)
         return Response(
             MessageSerializer(message, context=self.get_serializer_context()).data,
             status=status.HTTP_201_CREATED,
@@ -557,7 +588,12 @@ def _finish(call, new_status):
     )
     Conversation.objects.filter(pk=conversation.pk).update(last_message_at=message.created_at)
     if call.status in (Call.STATUS_MISSED, Call.STATUS_CANCELLED):
-        for recipient in _callees(call):
+        recipients = _callees(call)
+        if (not recipients and conversation.kind == Conversation.KIND_SUPPORT
+                and not call.caller_second_side):
+            # A member's call to support rang the whole team; tell them.
+            recipients = _support_team(conversation)
+        for recipient in recipients:
             _notify(recipient, "Missed voice call",
                     f"You missed a voice call from {_caller_name(call)}. Open Messages to call back.")
     return call

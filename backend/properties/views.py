@@ -154,6 +154,7 @@ VALID_AVAILABILITY = frozenset(key for key, _ in Property.AVAILABILITY_CHOICES)
 VALID_LISTED_BY = frozenset(key for key, _ in Property.LISTED_BY_CHOICES)
 VALID_AMENITIES = frozenset(Property.AMENITY_KEYS)
 MAX_AMENITY_FILTERS = 10
+MAX_SEARCH_WORDS = 8
 
 
 def _set_param(params, name, valid):
@@ -322,9 +323,12 @@ class PropertyViewSet(viewsets.ModelViewSet):
         """
         # "use" stays filterable so legacy personal-use listings remain
         # reachable (admin, owners); it is no longer offered for new ones.
-        purpose = params.get("purpose")
-        if purpose in {"sale", "rent", "lease", "use"}:
-            qs = qs.filter(purpose=purpose)
+        # One purpose, or a comma-separated set ("rent,lease" is the
+        # Rent / Lease search). Unknown values are dropped; if none remain
+        # the filter is ignored, as before.
+        purposes = {p.strip() for p in (params.get("purpose") or "").split(",")} & {"sale", "rent", "lease", "use"}
+        if purposes:
+            qs = qs.filter(purpose__in=purposes)
 
         # Marketplace category (properties/categories.py). Unknown keys are
         # ignored, like every other discovery filter.
@@ -382,13 +386,18 @@ class PropertyViewSet(viewsets.ModelViewSet):
             )
 
         search = (params.get("q") or params.get("search") or "").strip()
-        if search:
+        # Every word must appear somewhere, so "Baner, Pune" finds listings
+        # whose locality is Baner and city is Pune.
+        for word in search.replace(",", " ").split()[:MAX_SEARCH_WORDS]:
             qs = qs.filter(
-                Q(title__icontains=search)
-                | Q(description__icontains=search)
-                | Q(city__icontains=search)
-                | Q(locality__icontains=search)
-                | Q(project_name__icontains=search)
+                Q(title__icontains=word)
+                | Q(description__icontains=word)
+                | Q(location__icontains=word)
+                | Q(locality__icontains=word)
+                | Q(city__icontains=word)
+                | Q(state__icontains=word)
+                | Q(project_name__icontains=word)
+                | Q(pincode=word)
             )
 
         # New Projects / Gated Communities: project or community name.
@@ -643,13 +652,13 @@ class PropertyViewSet(viewsets.ModelViewSet):
         total = qs.count()
         rows = list(qs.values(
             "id", "title", "latitude", "longitude", "price", "purpose",
-            "property_type", "city", "locality", "verification_status",
+            "property_type", "city", "locality", "is_verified",
         )[:MAP_PIN_LIMIT])
         for r in rows:
             r["latitude"] = float(r["latitude"])
             r["longitude"] = float(r["longitude"])
             r["price"] = str(r["price"]) if r["price"] is not None else None
-            r["verified"] = r.pop("verification_status") == "verified"
+            r["verified"] = r.pop("is_verified")
         return Response({"count": total, "limit": MAP_PIN_LIMIT, "truncated": total > MAP_PIN_LIMIT, "results": rows})
 
     @action(detail=False, methods=["get"], url_path="area-stats", permission_classes=[AllowAny])

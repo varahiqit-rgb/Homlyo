@@ -20,12 +20,19 @@ const base = {
 };
 
 describe("listing form rules", () => {
-  it("covers six categories (Sell, no Lease) with valid types and purposes", () => {
+  it("covers six categories (Sell, Rent / Lease) with valid types and purposes", () => {
     expect(LISTING_CATEGORIES.map((c) => c.key)).toEqual(
       ["buy", "rent", "commercial", "plots", "new_projects", "gated"]);
     expect(LISTING_CATEGORIES[0].label).toBe("Sell");
-    expect(LISTING_CATEGORIES.some((c) => c.purposes.includes("lease"))).toBe(false);
-    expect(typesFor("plots").map((t) => t.key)).toEqual(["plot", "agricultural_land"]);
+    // Rent and lease share one category; its owner picks "Rent out" or "Lease out".
+    const rent = LISTING_CATEGORIES.find((c) => c.key === "rent");
+    expect(rent.label).toBe("Rent / Lease");
+    expect(rent.purposes).toEqual(["rent", "lease"]);
+    expect(LISTING_CATEGORIES.find((c) => c.key === "commercial").purposes).toEqual(["sale", "rent", "lease"]);
+    expect(LISTING_CATEGORIES.filter((c) => c.purposes.includes("lease")).map((c) => c.key)).toEqual(["rent", "commercial"]);
+    // Open plot keeps the stored value "plot"; open land is its own type.
+    expect(typesFor("plots").map((t) => [t.key, t.label])).toEqual([
+      ["plot", "Open plot"], ["open_land", "Open land"], ["agricultural_land", "Agricultural land"]]);
     expect(typesFor("commercial").every((t) => t.group === "commercial")).toBe(true);
   });
 
@@ -90,13 +97,22 @@ describe("listing form rules", () => {
 });
 
 describe("lease listings", () => {
-  it("are no longer offered for new listings but stay editable", () => {
-    expect(purposesFor({ ...EMPTY_LISTING, category: "commercial" })).toEqual(["sale", "rent"]);
+  it("can be created under Rent / Lease and commercial, and edited", () => {
+    expect(purposesFor({ ...EMPTY_LISTING, category: "commercial" })).toEqual(["sale", "rent", "lease"]);
+    expect(purposesFor({ ...EMPTY_LISTING, category: "rent" })).toEqual(["rent", "lease"]);
+    expect(stepErrors("category", { ...EMPTY_LISTING, category: "rent", property_type: "apartment", purpose: "lease" }).purpose)
+      .toBeUndefined();
+    // A leased home opens in the Rent / Lease category when edited, not Sell.
+    expect(fromListing({ id: 4, title: "Leased flat", description: "A flat on lease.", purpose: "lease",
+      property_type: "apartment", city: "Pune", state: "Maharashtra", location: "FC Road", price: "300000" }).category)
+      .toBe("rent");
     const old = fromListing({ id: 3, title: "Office on lease", description: "Ground floor office.", purpose: "lease",
       property_type: "office", city: "Pune", state: "Maharashtra", location: "FC Road", price: "900000" });
     expect(old.category).toBe("commercial");
     expect(purposesFor(old)).toEqual(["sale", "rent", "lease"]);
     expect(stepErrors("category", old).purpose).toBeUndefined();
-    expect(stepErrors("category", { ...old, legacyLease: false }).purpose).toBeTruthy();
+    // Lease isn't offered for land; only a listing already stored that way keeps it.
+    expect(stepErrors("category", { ...old, category: "plots", property_type: "plot" }).purpose).toBeUndefined();
+    expect(stepErrors("category", { ...old, category: "plots", property_type: "plot", legacyLease: false }).purpose).toBeTruthy();
   });
 });

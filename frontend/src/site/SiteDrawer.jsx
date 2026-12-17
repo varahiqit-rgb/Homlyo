@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, LayoutDashboard, LogIn, LogOut, Plus, X } from "lucide-react";
 
@@ -42,8 +42,9 @@ export default function SiteDrawer({ state, onClose, go, user, isAuthenticated, 
     };
   }, [open]);
 
-  // Focus: into the panel on open, back to the menu button on close.
-  useEffect(() => {
+  // Focus: into the panel on open, back to the menu button on close (layout
+  // effect: focus has moved by the time the drawer is gone).
+  useLayoutEffect(() => {
     if (!open) return undefined;
     const back = returnFocusRef?.current;
     panelRef.current?.querySelector("[data-drawer-close]")?.focus();

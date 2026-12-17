@@ -6,11 +6,11 @@ stores a "category" of its own and one listing can appear in several
 categories (a gated-community villa for sale is in "buy" and "gated").
 
     buy          purpose = sale            (any property type)
-    rent         purpose = rent or lease (lease is no longer offered for new
-                 listings; existing lease listings stay visible under Rent)
+    rent         purpose = rent or lease (shown as "Rent / Lease")
     lease        purpose = lease (kept so old links keep working)
     commercial   property_type in Property.COMMERCIAL_TYPES
-    plots        property_type in Property.LAND_TYPES
+    plots        property_type in Property.LAND_TYPES (open plot, open land,
+                 agricultural land)
     new_projects is_new_project = True
     gated        in_gated_community = True
 
@@ -25,7 +25,7 @@ from .models import Property
 
 CATEGORIES = (
     {"key": "buy", "label": "Buy"},
-    {"key": "rent", "label": "Rent"},
+    {"key": "rent", "label": "Rent / Lease"},
     {"key": "lease", "label": "Lease"},
     {"key": "commercial", "label": "Commercial"},
     {"key": "plots", "label": "Plots & Lands"},

@@ -5,6 +5,8 @@
 // this folder, the rest are existing member pages (sign-in when needed).
 // ============================================================
 
+import { RENT_LEASE_LABEL } from "../constants/categories";
+
 export const MEGA_MENU = Object.freeze([
   {
     key: "buy",
@@ -44,14 +46,14 @@ export const MEGA_MENU = Object.freeze([
   },
   {
     key: "rent",
-    label: "Rent",
+    label: RENT_LEASE_LABEL,
     tone: "discover",
     eyebrow: "Discover",
-    lede: "Monthly rentals for homes, offices, shops and warehouses.",
-    cta: { label: "Search all rentals", to: "search?category=rent" },
+    lede: "Homes, offices, shops and warehouses on monthly rent or a longer lease.",
+    cta: { label: "Search all rentals and leases", to: "search?category=rent" },
     columns: [
       {
-        title: "Rent",
+        title: "Homes",
         links: [
           { label: "Apartments for rent", to: "search?category=rent&property_type=apartment" },
           { label: "Independent houses for rent", to: "search?category=rent&property_type=house" },
@@ -217,7 +219,7 @@ export const FOOTER_COLUMNS = Object.freeze([
     title: "Discover",
     links: [
       { label: "Buy", to: "search?category=buy" },
-      { label: "Rent", to: "search?category=rent" },
+      { label: RENT_LEASE_LABEL, to: "search?category=rent" },
       { label: "Sell your property", to: "add-property" },
       { label: "Plots & lands", to: "search?category=plots" },
       { label: "Commercial", to: "search?category=commercial" },

@@ -25,6 +25,7 @@ vi.mock("../auth/AuthContext", () => ({
 }));
 
 import { ComparePage } from "./pages/ListPages";
+import PropertyPage from "./pages/PropertyPage";
 import { ToolPage } from "./pages/ToolsPage";
 import { ProfessionalPage, SiteVisitsPage } from "./member/MemberPages";
 import { COMPARE_KEY, toggleCompare } from "../utils/localLists";
@@ -84,6 +85,55 @@ describe("Compare", () => {
     expect(verified.textContent).toMatch(/YesNo/);
     fireEvent.click(within(table).getByRole("button", { name: "Remove Flat B" }));
     await waitFor(() => expect(JSON.parse(window.localStorage.getItem(COMPARE_KEY)).map((x) => x.id)).toEqual([1]));
+  });
+});
+
+describe("Rent and lease price wording", () => {
+  const base = { city: "Pune", locality: "Baner", property_type: "apartment", status: "available", area: "1000", images: [] };
+  const rent = { ...base, id: 11, title: "Rent flat", purpose: "rent", purpose_display: "Rent", price: "25000" };
+  const lease = { ...base, id: 12, title: "Lease flat", purpose: "lease", purpose_display: "Lease", price: "1500000", lease_duration_months: 36 };
+
+  it("property page: rent is per month, a lease is its lease amount with the term", async () => {
+    props.getProperties.mockResolvedValue({ results: [] });
+    props.getPropertyDetails.mockResolvedValue(rent);
+    const r1 = render(<PropertyPage navigateTo={vi.fn()} id={11} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Rent flat" })).toBeTruthy();
+    expect(screen.getByText("per month")).toBeTruthy();
+    expect(screen.getByText(/\/ month$/, { selector: ".pp-mbar__price" })).toBeTruthy();
+    r1.unmount();
+
+    props.getPropertyDetails.mockResolvedValue(lease);
+    render(<PropertyPage navigateTo={vi.fn()} id={12} />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Lease flat" })).toBeTruthy();
+    expect(screen.getByText("lease amount for 36 months")).toBeTruthy();
+    expect(document.querySelector(".pp-mbar__price").textContent).toMatch(/lease amount for 36 months$/);
+    expect(document.querySelector(".pp-price").textContent).not.toMatch(/per month|\/ month/);
+  });
+
+  it("similar listings: lease without a term says lease amount, rent says / month", async () => {
+    props.getPropertyDetails.mockResolvedValue(lease);
+    props.getProperties.mockResolvedValue({ results: [
+      { ...lease, id: 21, title: "Other lease", lease_duration_months: undefined },
+      { ...rent, id: 22, title: "Other rent" },
+    ] });
+    render(<PropertyPage navigateTo={vi.fn()} id={12} />);
+    const other = await screen.findByRole("button", { name: /Other lease/ });
+    expect(other.textContent).toMatch(/lease amount/);
+    expect(other.textContent).not.toMatch(/month/);
+    expect(screen.getByRole("button", { name: /Other rent/ }).textContent).toMatch(/\/ month/);
+  });
+
+  it("compare: rent shows / month and a lease shows its lease amount", async () => {
+    toggleCompare({ id: 11, title: "Rent flat", price: "25000" });
+    toggleCompare({ id: 12, title: "Lease flat", price: "1500000" });
+    props.getPropertyDetails.mockImplementation(async (id) => (Number(id) === 11 ? rent : lease));
+    render(<ComparePage navigateTo={vi.fn()} />);
+    const table = await screen.findByRole("table");
+    const price = within(table).getAllByRole("row").find((r) => r.querySelector("th")?.textContent === "Price");
+    const cells = within(price).getAllByRole("cell").map((c) => c.textContent);
+    expect(cells.some((t) => /\/ month$/.test(t))).toBe(true);
+    expect(cells.some((t) => /lease amount for 36 months$/.test(t))).toBe(true);
+    expect(cells.filter((t) => /month$/.test(t) && !/lease/.test(t))).toHaveLength(1);
   });
 });
 

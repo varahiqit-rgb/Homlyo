@@ -28,13 +28,14 @@ import { canManageAssessments } from "../../../utils/auth";
 import { getDashboardSummary, getPropertyServices } from "../../../api/dashboardApi";
 import { getProperties, getPropertyCategories } from "../../../api/propertyApi";
 import { FREE_LISTING_LIMIT, SERVICE_NAMES } from "../../../constants/serviceNames";
+import { RENT_LEASE_LABEL } from "../../../constants/categories";
 import { LISTING_TABS } from "../../../constants/finder";
 import { asList, formatDateTime } from "../../../utils/format";
 import { displayLabel } from "../../../utils/displayLabel";
 
 const PURPOSE_ROWS = [
   { key: "sale", label: "For sale" },
-  { key: "rent", label: "For rent" },
+  { key: "rent", label: RENT_LEASE_LABEL },
   { key: "use", label: "Personal use" },
 ];
 

@@ -77,6 +77,8 @@ describe("security headers", () => {
     expect(h["Permissions-Policy"]).toMatch(/camera=\(\)/);
     // Voice calls: the page itself may use the microphone, embedded frames may not.
     expect(h["Permissions-Policy"]).toMatch(/microphone=\(self\)/);
+    // "Use my location" on the listing map.
+    expect(h["Permissions-Policy"]).toMatch(/geolocation=\(self\)/);
     expect(h["Permissions-Policy"]).toMatch(/payment=\(self "https:\/\/api\.razorpay\.com"\)/);
     // Payment 3-D Secure popups must keep their opener.
     expect(h["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");
@@ -96,5 +98,8 @@ describe("map tile source", () => {
     expect(() => tileOrigin("not a url")).toThrow(/VITE_MAP_TILE_URL/);
     const csp = buildCsp({ apiBaseUrl: "", mapTileUrl: "https://tiles.example.com/{z}/{x}/{y}.png" });
     expect(csp).toMatch(/img-src [^;]*https:\/\/tiles\.example\.com/);
+    // The header set (vite preview, npm run security-headers) uses it as well.
+    const h = buildSecurityHeaders({ apiBaseUrl: "", mapTileUrl: "https://tiles.example.com/{z}/{x}/{y}.png" });
+    expect(h["Content-Security-Policy"]).toMatch(/img-src [^;]*https:\/\/tiles\.example\.com/);
   });
 });
