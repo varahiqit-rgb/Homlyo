@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Check, Crosshair, FileImage, ImagePlus, MapPin, Pencil, Star, Trash2, UploadCloud, X } from "lucide-react";
 
 import Price from "../../ui/Price";
+import { mediaUrl } from "../../../utils/format";
 import { formatPricePerSqft, PER_SQFT_EXPLAINER } from "../../../utils/pricePerSqft";
 import { INDIAN_STATES, UNION_TERRITORIES } from "../../../constants/india";
 import { propertyTypeLabel, TYPE_GROUP_LABELS } from "../../../constants/finder";
@@ -485,13 +486,22 @@ export function AmenitiesStep({ form, update, set, errors }) {
 /* -------------------------------------------------------------------------- */
 
 function Thumb({ file, url, label, onRemove, badge }) {
-  const src = useMemo(() => (file ? URL.createObjectURL(file) : url), [file, url]);
+  // Saved photos come from the API (absolute URL, or /media/... with the API
+  // base); a picked file is previewed from memory.
+  const src = useMemo(() => (file ? URL.createObjectURL(file) : mediaUrl(url)), [file, url]);
+  const [broken, setBroken] = useState("");
   useEffect(() => () => {
     if (file && src) URL.revokeObjectURL(src);
   }, [file, src]);
   return (
     <li className="lf-thumb">
-      {src ? <img src={src} alt={label} /> : <span className="lf-thumb__ph"><FileImage size={22} /></span>}
+      {src && broken !== src ? (
+        <img src={src} alt={label} onError={() => setBroken(src)} />
+      ) : (
+        <span className="lf-thumb__ph" role="img" aria-label={src ? `${label} (photo unavailable)` : label}>
+          <FileImage size={22} aria-hidden="true" />
+        </span>
+      )}
       {badge && <span className="lf-thumb__badge"><Star size={12} aria-hidden="true" /> {badge}</span>}
       <button type="button" className="lf-thumb__rm" onClick={onRemove} aria-label={`Remove ${label}`}>
         <Trash2 size={14} aria-hidden="true" />

@@ -202,8 +202,11 @@ class Property(models.Model):
 
     # Server / staff controlled - never writable through the public serializer.
     is_verified = models.BooleanField(default=False)
+    # Default "not_requested": a listing created any other way than the API
+    # (Django admin, management commands, imports) must not land in the
+    # legal queue on its own. Only request-verification moves it on.
     verification_status = models.CharField(
-        max_length=20, choices=VERIFICATION_CHOICES, default="pending"
+        max_length=20, choices=VERIFICATION_CHOICES, default="not_requested"
     )
     rejection_reason = models.CharField(max_length=500, blank=True)
     verified_at = models.DateTimeField(null=True, blank=True)

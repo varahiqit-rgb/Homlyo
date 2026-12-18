@@ -58,7 +58,7 @@ const TITLES = {
   "admin/callbacks": "Admin · Callback requests",
   // Public site
   search: "Search properties",
-  projects: "New projects",
+  projects: "New Projects",
   compare: "Compare properties",
   recent: "Recently viewed properties",
   tools: "Property calculators",

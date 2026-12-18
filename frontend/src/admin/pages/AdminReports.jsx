@@ -7,6 +7,7 @@ import { errorMessageFrom } from "../../utils/apiErrors";
 import { getReport, reportExportUrl } from "../adminApi";
 import { AdminTable, Alert, Bars, Tabs } from "../components";
 import { date, humanize, money, moneyMap } from "../format";
+import { propertyTypeLabel } from "../../constants/finder";
 import useAdminQuery from "../useAdminQuery";
 
 const isoDaysAgo = (days) => {
@@ -156,7 +157,7 @@ export default function AdminReports() {
               <Bars rows={r.breakdowns.listings_by_city.map((x) => ({ label: x.city, count: x.count }))} />
             </Card>
             <Card title="Listings by property type">
-              <Bars rows={r.breakdowns.listings_by_type.map((x) => ({ label: humanize(x.property_type), count: x.count }))} />
+              <Bars rows={r.breakdowns.listings_by_type.map((x) => ({ label: propertyTypeLabel(x.property_type) || humanize(x.property_type), count: x.count }))} />
             </Card>
             <Card title="Enquiries by interest">
               <Bars rows={r.breakdowns.enquiries_by_interest.map((x) => ({ label: x.interest, count: x.count }))} />

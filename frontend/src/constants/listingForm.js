@@ -12,7 +12,7 @@ import { Building2, Home, KeyRound, LandPlot, Layers, ShieldCheck } from "lucide
 
 import { PINCODE_RE } from "./india";
 import { PROPERTY_TYPES } from "./finder";
-import { RENT_LEASE_LABEL } from "./categories";
+import { RENT_LEASE_LABEL, categoryLabel } from "./categories";
 import { AREA_UNITS as ALL_AREA_UNITS } from "../site/tools/calc";
 
 // Units a lister may type an area in. HOMLYO always stores and shows areas
@@ -41,13 +41,13 @@ export function toSqft(value, unitKey = "sqft") {
 export const LISTING_CATEGORIES = Object.freeze([
   {
     key: "buy", label: "Sell", Icon: Home,
-    blurb: "Sell a home: apartment, villa, house or builder floor.",
-    purposes: ["sale"], groups: ["residential"],
+    blurb: "Sell a home (apartment, villa, house or builder floor), an open plot or open land.",
+    purposes: ["sale"], groups: ["residential"], extraTypes: ["plot", "open_land"],
   },
   {
     key: "rent", label: RENT_LEASE_LABEL, Icon: KeyRound,
-    blurb: "Let a home on monthly rent or a longer lease.",
-    purposes: ["rent", "lease"], groups: ["residential"],
+    blurb: "Let a home, an open plot or open land on monthly rent or a longer lease.",
+    purposes: ["rent", "lease"], groups: ["residential"], extraTypes: ["plot", "open_land"],
   },
   {
     key: "commercial", label: "Commercial", Icon: Building2,
@@ -55,18 +55,18 @@ export const LISTING_CATEGORIES = Object.freeze([
     purposes: ["sale", "rent", "lease"], groups: ["commercial"],
   },
   {
-    key: "plots", label: "Plots & lands", Icon: LandPlot,
+    key: "plots", label: categoryLabel("plots"), Icon: LandPlot,
     blurb: "Open plots, open land and agricultural land.",
     purposes: ["sale"], groups: ["land"],
   },
   {
-    key: "new_projects", label: "New projects", Icon: Layers,
+    key: "new_projects", label: categoryLabel("new_projects"), Icon: Layers,
     blurb: "Units in a newly launched or under-construction project.",
     purposes: ["sale"], groups: ["residential", "commercial"],
     flags: { is_new_project: true }, needsProject: true,
   },
   {
-    key: "gated", label: "Gated communities", Icon: ShieldCheck,
+    key: "gated", label: categoryLabel("gated"), Icon: ShieldCheck,
     blurb: "Homes and plots inside a gated, managed community.",
     purposes: ["sale", "rent"], groups: ["residential", "land"],
     flags: { in_gated_community: true }, needsProject: true,
@@ -78,9 +78,10 @@ export const listingCategory = (key) =>
 
 export const PURPOSE_NAMES = Object.freeze({ sale: "Sell", rent: "Rent out", lease: "Lease out" });
 
+/** Types offered for a category: its whole groups plus any single extra types (in PROPERTY_TYPES order). */
 export const typesFor = (categoryKey) => {
-  const groups = listingCategory(categoryKey).groups;
-  return PROPERTY_TYPES.filter((t) => groups.includes(t.group));
+  const { groups, extraTypes = [] } = listingCategory(categoryKey);
+  return PROPERTY_TYPES.filter((t) => groups.includes(t.group) || extraTypes.includes(t.key));
 };
 
 export const groupOf = (type) => PROPERTY_TYPES.find((t) => t.key === type)?.group || "residential";
@@ -103,6 +104,9 @@ export function categoryOfListing(p) {
   if (p.is_new_project) return "new_projects";
   if (p.in_gated_community) return "gated";
   const g = groupOf(p.property_type);
+  const renting = p.purpose === "rent" || p.purpose === "lease";
+  // Open Plot / Open Land on rent or lease belong to Rent / Lease.
+  if (g === "land" && renting && typesFor("rent").some((t) => t.key === p.property_type)) return "rent";
   if (g === "land") return "plots";
   if (g === "commercial") return "commercial";
   if (p.purpose === "rent" || p.purpose === "lease") return "rent";
@@ -400,14 +404,24 @@ export function changedFields(payload, original) {
 
 // -- Browser-side photo checks (the server re-validates the real content) --
 export const PHOTO_LIMITS = Object.freeze({ gallery: 12, floorPlans: 3, maxBytes: 5 * 1024 * 1024 });
-const PHOTO_EXT = /\.(jpe?g|png|webp)$/i;
-const PHOTO_MIME = ["image/jpeg", "image/png", "image/webp"];
+// Same names and types the server accepts (".jfif" / "image/pjpeg" are JPEGs
+// from Windows and older browsers); the server checks the real content.
+const PHOTO_EXT = /\.(jpe?g|jfif|jpe|png|webp)$/i;
+const PHOTO_MIME = ["image/jpeg", "image/png", "image/webp", "image/jpg", "image/pjpeg", "image/x-png"];
 
-export function photoError(file) {
+/** "" when the file looks like a JPG, PNG or WEBP photo (size not checked). */
+export function photoTypeError(file) {
   if (!file) return "";
   if (!PHOTO_EXT.test(file.name || "") || (file.type && !PHOTO_MIME.includes(file.type)))
     return `"${file.name}" isn't a JPG, PNG or WEBP image.`;
-  if (file.size > PHOTO_LIMITS.maxBytes) return `"${file.name}" is larger than 5 MB.`;
   if (file.size === 0) return `"${file.name}" is empty.`;
+  return "";
+}
+
+export function photoError(file) {
+  if (!file) return "";
+  const typeErr = photoTypeError(file);
+  if (typeErr) return typeErr;
+  if (file.size > PHOTO_LIMITS.maxBytes) return `"${file.name}" is larger than 5 MB.`;
   return "";
 }

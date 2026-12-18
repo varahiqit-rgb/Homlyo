@@ -15,7 +15,6 @@ Capitalise only the first word and any proper noun.
 | Request a security assessment | Request a Security Assessment |
 | Under review                 | Under Review by Legal Team    |
 | For sale · For rent          | For Sale · For Rent           |
-| Plots & lands                | Plots & Lands                 |
 
 ### Always capitalised
 
@@ -28,6 +27,17 @@ Capitalise only the first word and any proper noun.
 
 The service name keeps its capitals, but the words around it don't:
 "Property Protection plans", "Explore protection plans".
+
+### Category names (Title Case)
+
+Property type and listing category names are names, so every word is capitalised,
+on both sides of a slash: Office Space, Shop / Showroom, Warehouse / Godown, Open Plot,
+Open Land, Agricultural Land, Independent House, Builder Floor, Plots & Lands, Rent / Lease,
+New Projects, Gated Communities. Take them from `src/constants/finder.js` (`PROPERTY_TYPES`,
+`propertyTypeLabel`) and `src/constants/categories.js` (`categoryLabel`, `RENT_LEASE_LABEL`)
+instead of retyping them. Stored values (`office`, `plot`, `open_land`, ...) never change.
+Purposes stay sentence case ("For sale", "For rent"), as do descriptive phrases around a
+name ("Independent houses for rent").
 
 ### Status labels and badges
 

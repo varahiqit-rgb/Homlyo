@@ -1,11 +1,13 @@
 // Enforces COPY_STANDARD.md: sentence case for labels, badges and titles,
-// and no regressions to known Title Case strings.
+// and no regressions to known Title Case strings - except property type and
+// listing category names, which are Title Case (§1, "Category names").
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
 import { PROPERTY_TYPES, TYPE_GROUP_LABELS } from "./constants/finder";
-import { PURPOSE_LABELS } from "./constants/categories";
+import { PURPOSE_LABELS, SEARCH_CATEGORIES } from "./constants/categories";
+import { LISTING_CATEGORIES } from "./constants/listingForm";
 import { LISTING_BADGES } from "./constants/serviceNames";
 import { VERIFICATION_STATES, VERIFICATION_DOCS, DOC_STATUS } from "./utils/verificationStatus";
 import { titleForPage } from "./utils/pageMeta";
@@ -34,13 +36,28 @@ describe("Copy standard: sentence case", () => {
   it("status, badge and category labels", () => {
     [
       ...Object.values(PURPOSE_LABELS),
-      ...PROPERTY_TYPES.map((t) => t.label),
-      ...Object.values(TYPE_GROUP_LABELS),
       ...Object.values(LISTING_BADGES),
       ...Object.values(VERIFICATION_STATES).map((s) => s.label),
       ...VERIFICATION_DOCS.map((d) => d.label),
       ...Object.values(DOC_STATUS).map((d) => d.label),
     ].forEach(expectSentenceCase);
+  });
+
+  it("property type and category names are Title Case, on both sides of a slash", () => {
+    const names = [
+      ...PROPERTY_TYPES.map((t) => t.label),
+      ...Object.values(TYPE_GROUP_LABELS),
+      ...SEARCH_CATEGORIES.map((c) => c.label),
+      ...LISTING_CATEGORIES.map((c) => c.label),
+    ];
+    expect(names).toEqual(expect.arrayContaining([
+      "Office Space", "Shop / Showroom", "Open Plot", "Open Land", "Warehouse / Godown",
+      "Plots & Lands", "Rent / Lease", "New Projects", "Gated Communities",
+    ]));
+    for (const name of names) {
+      const lower = name.split(/[\s/]+/).filter((w) => w && w !== "&" && !/^[A-Z0-9]/.test(w));
+      expect(lower, `"${name}" should be Title Case`).toEqual([]);
+    }
   });
 
   it("page titles", () => {
@@ -65,7 +82,7 @@ describe("Copy standard: no Title Case regressions in the source", () => {
   const BANNED = [
     "Add Property", "Add property<", "Saved Properties\"", "My Properties\"", "Sign In Required",
     "Legally Verified\"", "Verification Pending\"", "Protection Active\"", "Under Review by Legal Team",
-    "Verification Declined", "Plots & Lands", "New Projects\"", "Gated Communities\"",
+    "Verification Declined",
     "\"For Sale\"", "\"For Rent\"", "Request a Security Assessment", "Explore Protection Plans",
     "Search Properties<", "View Details <", "HOMLYO Live Chat", "Privacy Reminder<",
     "I Understand, Continue", "Complete Verification<",

@@ -10,6 +10,7 @@ import { errorMessageFrom } from "../../utils/apiErrors";
 import { deleteProperty, getProperty, listProperties, openDocument, updateProperty } from "../adminApi";
 import { AdminTable, Alert, Check, Drawer, KeyValues, ListBody, Pagination } from "../components";
 import { date, dateTime, humanize, money } from "../format";
+import { propertyTypeLabel } from "../../constants/finder";
 import useAdminQuery from "../useAdminQuery";
 
 const VERIFICATION = ["pending", "in_review", "approved", "rejected"];
@@ -90,7 +91,7 @@ export default function AdminProperties({ navigateTo }) {
                     render: (p) => (
                       <>
                         <span className="adm-cell-main">{p.title}</span>
-                        <span className="adm-cell-sub">{p.city}, {p.state} · {humanize(p.property_type)}</span>
+                        <span className="adm-cell-sub">{p.city}, {p.state} · {propertyTypeLabel(p.property_type) || humanize(p.property_type)}</span>
                       </>
                     ),
                   },
@@ -205,7 +206,7 @@ function PropertyDrawer({ id, navigateTo, onClose, onChanged }) {
             <h3 className="adm-section-title">Listing</h3>
             <KeyValues
               items={[
-                ["Type", `${humanize(p.property_type)} · ${humanize(p.purpose)}`],
+                ["Type", `${propertyTypeLabel(p.property_type) || humanize(p.property_type)} · ${humanize(p.purpose)}`],
                 ["Price", money(p.price)],
                 ["Address", [p.location, p.locality, p.city, p.state, p.pincode].filter(Boolean).join(", ")],
                 ["Size", `${p.area} sq ft · ${p.bedrooms} bed · ${p.bathrooms} bath`],

@@ -8,6 +8,7 @@ import {
 import { getProperties, getPropertyCategories } from "../../api/propertyApi";
 import { getLocations } from "../../api/platformApi";
 import { HOME_CATEGORIES, RENT_LEASE_LABEL } from "../../constants/categories";
+import { propertyTypeLabel } from "../../constants/finder";
 import { asList } from "../../utils/format";
 import { COMPARE_KEY, RECENT_KEY, toggleCompare, useLocalList } from "../../utils/localLists";
 import PropertyCard from "../../components/ui/PropertyCard";
@@ -45,16 +46,11 @@ const MODES = [
   { key: "commercial", label: "Commercial" },
 ];
 
+// Labels come from the central property type list (finder.js).
 const TYPE_OPTIONS = [
   { key: "", label: "Any type" },
-  { key: "apartment", label: "Apartment" },
-  { key: "house", label: "Independent house" },
-  { key: "villa", label: "Villa" },
-  { key: "builder_floor", label: "Builder floor" },
-  { key: "plot", label: "Open plot" },
-  { key: "open_land", label: "Open land" },
-  { key: "office", label: "Office" },
-  { key: "shop", label: "Shop / showroom" },
+  ...["apartment", "house", "villa", "builder_floor", "plot", "open_land", "office", "shop"]
+    .map((key) => ({ key, label: propertyTypeLabel(key) })),
 ];
 
 const CATEGORY_ART = {
@@ -138,7 +134,7 @@ export default function HomePage({ navigateTo }) {
     <SiteLayout navigateTo={navigateTo} overlay>
       {/* ------------------------------------------------ hero */}
       <section className="hp-hero hp-hero--full" ref={heroRef}>
-        <HeroSlides navigateTo={navigateTo} hostRef={heroRef} />
+        <HeroSlides hostRef={heroRef} />
         <div className="hp-hero__shade" aria-hidden="true" />
         <div className="st-wrap hp-hero__grid">
           <div className="hp-hero__copy">

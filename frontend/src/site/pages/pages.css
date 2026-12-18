@@ -87,7 +87,9 @@
 .pp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.2rem 0 1.4rem; }
 .pp-actions .is-on { background: var(--hm-ink); color: #fff; border-color: var(--hm-ink); }
 .pp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 2rem; align-items: start; }
-.pp-main { display: grid; gap: 1.5rem; min-width: 0; }
+/* One shrinkable column: wide content (e.g. a long photo-thumbnail strip)
+   scrolls inside its own box instead of widening the page on phones. */
+.pp-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; }
 .pp-section { background: #fff; border: 1px solid var(--hm-border); border-radius: 22px; padding: 1.4rem; }
 .pp-section h2 { font-size: 1.2rem; margin-bottom: 0.9rem; }
 .pp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 1.2rem; margin: 0; }

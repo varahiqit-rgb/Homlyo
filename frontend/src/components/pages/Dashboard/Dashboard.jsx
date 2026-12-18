@@ -323,7 +323,10 @@ function Dashboard({ navigateTo }) {
                     {row.title}
                   </button>
                   <span className="dash-svc__badges">
-                    <Badge status={row.verification_status}>{displayLabel(row.verification_display)}</Badge>
+                    {/* Verification is a separate, opt-in service: no badge until requested. */}
+                    {row.verification_status !== "not_requested" && (
+                      <Badge status={row.verification_status}>{displayLabel(row.verification_display)}</Badge>
+                    )}
                     {row.assessment && <Badge status={row.assessment.status}>{displayLabel(row.assessment.status_display)}</Badge>}
                     {row.protection.active && <Badge status="active">Protection active</Badge>}
                     {row.protection.awaiting_payment && <Badge status="payment_pending">Payment pending</Badge>}

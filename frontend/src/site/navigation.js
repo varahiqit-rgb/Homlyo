@@ -5,7 +5,8 @@
 // this folder, the rest are existing member pages (sign-in when needed).
 // ============================================================
 
-import { RENT_LEASE_LABEL } from "../constants/categories";
+import { RENT_LEASE_LABEL, categoryLabel } from "../constants/categories";
+import { propertyTypeLabel } from "../constants/finder";
 
 export const MEGA_MENU = Object.freeze([
   {
@@ -28,10 +29,10 @@ export const MEGA_MENU = Object.freeze([
       {
         title: "Land & business",
         links: [
-          { label: "Plots & lands", to: "search?category=plots&purpose=sale" },
+          { label: categoryLabel("plots"), to: "search?category=plots&purpose=sale" },
           { label: "Commercial property", to: "search?category=commercial&purpose=sale" },
-          { label: "Gated communities", to: "search?category=gated&purpose=sale" },
-          { label: "New projects", to: "projects" },
+          { label: categoryLabel("gated"), to: "search?category=gated&purpose=sale" },
+          { label: categoryLabel("new_projects"), to: "projects" },
         ],
       },
       {
@@ -64,7 +65,7 @@ export const MEGA_MENU = Object.freeze([
       {
         title: "Commercial to rent",
         links: [
-          { label: "Office space", to: "search?category=rent&property_type=office" },
+          { label: propertyTypeLabel("office"), to: "search?category=rent&property_type=office" },
           { label: "Shops & showrooms", to: "search?category=rent&property_type=shop" },
           { label: "Warehouses", to: "search?category=rent&property_type=warehouse" },
         ],
@@ -108,7 +109,7 @@ export const MEGA_MENU = Object.freeze([
     key: "projects",
     label: "Projects",
     tone: "discover",
-    eyebrow: "New projects",
+    eyebrow: categoryLabel("new_projects"),
     lede: "Launches and under-construction projects, as declared by the people who list them.",
     cta: { label: "Browse projects", to: "projects" },
     columns: [
@@ -118,7 +119,7 @@ export const MEGA_MENU = Object.freeze([
           { label: "All new projects", to: "projects" },
           { label: "Under construction", to: "search?category=new_projects&availability=under_construction" },
           { label: "Ready to move", to: "search?category=new_projects&availability=ready" },
-          { label: "Gated communities", to: "search?category=gated" },
+          { label: categoryLabel("gated"), to: "search?category=gated" },
         ],
       },
       {
@@ -221,9 +222,9 @@ export const FOOTER_COLUMNS = Object.freeze([
       { label: "Buy", to: "search?category=buy" },
       { label: RENT_LEASE_LABEL, to: "search?category=rent" },
       { label: "Sell your property", to: "add-property" },
-      { label: "Plots & lands", to: "search?category=plots" },
+      { label: categoryLabel("plots"), to: "search?category=plots" },
       { label: "Commercial", to: "search?category=commercial" },
-      { label: "New projects", to: "projects" },
+      { label: categoryLabel("new_projects"), to: "projects" },
       { label: "Map search", to: "search?view=map" },
       { label: "Explore by area", to: "areas" },
       { label: "Compare", to: "compare" },

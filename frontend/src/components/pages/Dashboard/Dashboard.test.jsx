@@ -124,7 +124,8 @@ describe("Dashboard overview", () => {
     const navigateTo = vi.fn();
     render(<Dashboard navigateTo={navigateTo} />);
     const list = await screen.findByLabelText("Services by listing");
-    expect(list.textContent).toContain("Not requested");
+    // Not requested = no verification badge (it's an opt-in service), only the action.
+    expect(list.textContent).not.toContain("Not requested");
     expect(list.textContent).toContain("Inspection scheduled");
     fireEvent.click(screen.getByRole("button", { name: "Request verification" }));
     expect(navigateTo).toHaveBeenCalledWith("verification", 1);

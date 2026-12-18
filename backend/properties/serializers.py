@@ -11,6 +11,16 @@ from .models import (
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_IMAGE_EXT = {"jpg", "jpeg", "png", "webp"}
 ALLOWED_IMAGE_MIME = {"image/jpeg", "image/png", "image/webp"}
+# Photos: other names phones, cameras and Windows give the same JPEG / PNG /
+# WebP files. The file's real content (checked with Pillow) decides; these
+# only stop an obviously different kind of file early.
+PHOTO_EXT_ALIASES = {"jfif", "jpe", "pjpeg"}
+PHOTO_MIME_ALIASES = {"image/jpg", "image/pjpeg", "image/x-png", "application/octet-stream"}
+# Pillow format -> the extension the stored file gets ("mpo": some camera JPEGs).
+PHOTO_FORMATS = {"jpeg": "jpg", "mpo": "jpg", "png": "png", "webp": "webp"}
+# Decoding is checked in full (catches cut-off uploads); refuse absurd
+# dimensions first so a small file can't make the server decode a huge image.
+MAX_PHOTO_PIXELS = 50_000_000
 
 MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 ALLOWED_DOCUMENT_EXT = {"pdf", "jpg", "jpeg", "png", "webp"}
@@ -53,13 +63,21 @@ def find_duplicate_listing(request, attrs):
 
 
 def validate_uploaded_image(image):
-    """Extension + size + MIME + real-content checks for uploaded images."""
+    """Extension + size + MIME + real-content checks for uploaded images.
+
+    The real content decides: the bytes must decode (Pillow ``verify``) as a
+    JPEG, PNG or WebP. A valid photo whose name or browser-reported type
+    doesn't match (a PNG saved as ".jpg", a ".jfif" JPEG, "image/pjpeg") is
+    accepted and stored with the extension of its real format, so it is
+    served with the right content type. Anything else is rejected with a
+    message that says what to do.
+    """
     if image is None:
         return image
 
     name = (getattr(image, "name", "") or "").lower()
     ext = name.rsplit(".", 1)[1] if "." in name else ""
-    if ext not in ALLOWED_IMAGE_EXT:
+    if ext not in ALLOWED_IMAGE_EXT | PHOTO_EXT_ALIASES:
         raise serializers.ValidationError(
             "Unsupported image type. Allowed: JPG, PNG, WEBP."
         )
@@ -67,11 +85,13 @@ def validate_uploaded_image(image):
     if image.size and image.size > MAX_IMAGE_BYTES:
         raise serializers.ValidationError("Image must be 5 MB or smaller.")
 
-    content_type = getattr(image, "content_type", "") or ""
-    if content_type and content_type not in ALLOWED_IMAGE_MIME:
-        raise serializers.ValidationError("Unsupported image content type.")
+    content_type = (getattr(image, "content_type", "") or "").lower()
+    if content_type and content_type not in ALLOWED_IMAGE_MIME | PHOTO_MIME_ALIASES:
+        raise serializers.ValidationError(
+            "Unsupported image type. Allowed: JPG, PNG, WEBP."
+        )
 
-    # Verify the bytes really are a (non-corrupt) image of the claimed kind.
+    # Verify the bytes really are a complete, non-corrupt image.
     try:
         from PIL import Image
 
@@ -79,14 +99,35 @@ def validate_uploaded_image(image):
         with Image.open(image) as img:
             img.verify()
         detected = (img.format or "").lower()
+        too_big = img.width * img.height > MAX_PHOTO_PIXELS
         image.seek(0)
     except Exception:
-        raise serializers.ValidationError("The uploaded file is not a valid image.")
+        too_big = None
+    if too_big:
+        raise serializers.ValidationError(
+            "This photo's dimensions are too large (over 50 megapixels). Please resize it and try again."
+        )
+    try:
+        if too_big is None:
+            raise ValueError("not an image")
+        # verify() doesn't decode pixel data: a cut-off upload passes it.
+        # Decoding catches truncated and corrupted files.
+        with Image.open(image) as img:
+            img.load()
+        image.seek(0)
+    except Exception:
+        raise serializers.ValidationError(
+            "This file is damaged or isn't a real image. Please choose another JPG, PNG or WEBP photo."
+        )
 
-    normalised = {"jpg": "jpeg"}.get(ext, ext)
-    if detected and detected not in {normalised, "mpo"}:  # MPO = some JPEGs
-        raise serializers.ValidationError("Image contents do not match its extension.")
-
+    real_ext = PHOTO_FORMATS.get(detected)
+    if not real_ext:
+        raise serializers.ValidationError(
+            "Unsupported image type. Allowed: JPG, PNG, WEBP."
+        )
+    if {"jpeg": "jpg"}.get(ext, ext) != real_ext:
+        base = (getattr(image, "name", "") or "photo").rsplit(".", 1)[0] or "photo"
+        image.name = f"{base}.{real_ext}"
     return image
 
 

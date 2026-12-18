@@ -94,10 +94,10 @@ export default function NextSteps({ property, navigateTo, uploadIssues = [] }) {
         <article className="ns-card">
           <span className="ns-card__icon"><BadgeCheck size={20} aria-hidden="true" /></span>
           <h4>Property Verification</h4>
-          <p>Our legal team reviews your ownership and address documents and adds a “Legally verified” badge.
-            You'll upload the documents and confirm the request on the next screen.</p>
-          <button className="hm-btn" onClick={() => navigateTo("verification", property.id)}>
-            Upload documents <ArrowRight size={15} aria-hidden="true" />
+          <p>A separate, optional service: our legal team reviews your ownership and address documents and adds a
+            “Legally verified” badge. It hasn't started and only starts if you request it.</p>
+          <button className="hm-btn hm-btn--ghost" onClick={() => navigateTo("verification", property.id)}>
+            About verification <ArrowRight size={15} aria-hidden="true" />
           </button>
         </article>
 

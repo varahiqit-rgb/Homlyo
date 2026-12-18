@@ -83,6 +83,7 @@ class AdminFixtureMixin(TestCase):
         self.property = Property.objects.create(
             owner=self.user, title="Garden House", property_type="house", purpose="sale",
             description="d", price=100, location="l", city="Pune", state="MH", area=50,
+            verification_status="pending",  # verification requested (default is not_requested)
         )
         plan = SecurityPlan.objects.create(name="Std", plan_type="standard", price=1500)
         self.order = SecurityOrder.objects.create(

@@ -13,27 +13,28 @@ import { SEARCH_CATEGORIES, RESIDENTIAL_TYPES, RENT_LEASE_LABEL, categoryLabel }
 
 /**
  * Every property type the API accepts, grouped for the type selector.
- * Keys are the stored values and never change; labels are sentence case.
- * "plot" is shown as "Open plot" (same stored value, no duplicate option).
+ * Keys are the stored values and never change. Type and category names are
+ * Title Case (every word, both sides of a "/"): COPY_STANDARD.md.
+ * "plot" is shown as "Open Plot" (same stored value, no duplicate option).
  */
 export const PROPERTY_TYPES = Object.freeze([
   { key: "apartment", label: "Apartment", group: "residential" },
   { key: "villa", label: "Villa", group: "residential" },
-  { key: "house", label: "Independent house", group: "residential" },
-  { key: "builder_floor", label: "Builder floor", group: "residential" },
-  { key: "office", label: "Office space", group: "commercial" },
-  { key: "shop", label: "Shop / showroom", group: "commercial" },
-  { key: "warehouse", label: "Warehouse / godown", group: "commercial" },
-  { key: "commercial", label: "Other commercial", group: "commercial" },
-  { key: "plot", label: "Open plot", group: "land" },
-  { key: "open_land", label: "Open land", group: "land" },
-  { key: "agricultural_land", label: "Agricultural land", group: "land" },
+  { key: "house", label: "Independent House", group: "residential" },
+  { key: "builder_floor", label: "Builder Floor", group: "residential" },
+  { key: "office", label: "Office Space", group: "commercial" },
+  { key: "shop", label: "Shop / Showroom", group: "commercial" },
+  { key: "warehouse", label: "Warehouse / Godown", group: "commercial" },
+  { key: "commercial", label: "Other Commercial", group: "commercial" },
+  { key: "plot", label: "Open Plot", group: "land" },
+  { key: "open_land", label: "Open Land", group: "land" },
+  { key: "agricultural_land", label: "Agricultural Land", group: "land" },
 ]);
 
 export const TYPE_GROUP_LABELS = Object.freeze({
   residential: "Residential",
   commercial: "Commercial",
-  land: "Plots & lands",
+  land: "Plots & Lands",
 });
 
 const typesIn = (...groups) => PROPERTY_TYPES.filter((t) => groups.includes(t.group)).map((t) => t.key);

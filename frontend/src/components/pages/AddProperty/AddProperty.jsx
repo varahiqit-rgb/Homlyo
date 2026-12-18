@@ -24,6 +24,7 @@ import { getMyMembership } from "../../../api/membershipApi";
 import { getMyProfessional } from "../../../api/platformApi";
 import { readNavPayload, safeGet, safeRemove, safeSet } from "../../../utils/storage";
 import { fieldErrorsFrom } from "../../../utils/apiErrors";
+import { shrinkPhoto } from "../../../utils/photoPrep";
 import { FREE_LISTING_LIMIT } from "../../../constants/serviceNames";
 import {
   EMPTY_LISTING,
@@ -32,6 +33,7 @@ import {
   changedFields,
   fromListing,
   photoError,
+  photoTypeError,
   stepErrors,
   toPayload,
 } from "../../../constants/listingForm";
@@ -180,17 +182,29 @@ function AddProperty({ navigateTo, mode = "create" }) {
   };
   const set = (k) => (e) => update({ [k]: e.target.value });
 
-  const onPick = (kind, fileList) => {
-    const files = Array.from(fileList || []);
+  const onPick = async (kind, fileList) => {
+    const picked = Array.from(fileList || []);
     const problems = [];
+    const files = [];
+    // A photo over 5 MB (most phone cameras) gets a smaller copy made in the
+    // browser instead of being refused; the server limit stays 5 MB.
+    for (const f of picked) {
+      let file = f;
+      if (!photoTypeError(f) && f.size > PHOTO_LIMITS.maxBytes) {
+        file = (await shrinkPhoto(f, PHOTO_LIMITS.maxBytes)) || f;
+      }
+      const err = photoError(file);
+      if (err) {
+        problems.push(file === f && f.size > PHOTO_LIMITS.maxBytes
+          ? `"${f.name}" is larger than 5 MB and couldn't be made smaller in this browser. Please choose a smaller photo.`
+          : err);
+        continue;
+      }
+      files.push(file);
+    }
     setPhotos((p) => {
       const next = { ...p };
       for (const f of files) {
-        const err = photoError(f);
-        if (err) {
-          problems.push(err);
-          continue;
-        }
         if (kind === "floor_plan") {
           if (next.plans.length + next.existingPlans.length >= PHOTO_LIMITS.floorPlans) {
             problems.push(`You can add up to ${PHOTO_LIMITS.floorPlans} floor plans.`);

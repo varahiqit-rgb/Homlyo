@@ -84,7 +84,8 @@ describe("My Properties", () => {
     const navigateTo = vi.fn();
     render(<MyProperties navigateTo={navigateTo} />);
     expect(await screen.findByText("Inspection scheduled")).toBeTruthy();
-    expect(screen.getByText("Verification not requested")).toBeTruthy();
+    // Verification is a separate opt-in service: no status badge until requested.
+    expect(screen.queryByText(/verification not requested/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /request security assessment/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /request verification for sea view flat/i }));
     expect(navigateTo).toHaveBeenCalledWith("verification", 3);

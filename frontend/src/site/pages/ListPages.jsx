@@ -10,6 +10,7 @@ import PropertyCard from "../../components/ui/PropertyCard";
 import PropertyImage from "../../components/ui/PropertyImage";
 import { CardSkeletonGrid } from "../../components/ui/States";
 import { propertyTypeLabel } from "../../constants/finder";
+import { categoryLabel } from "../../constants/categories";
 import { asList } from "../../utils/format";
 import {
   COMPARE_KEY, RECENT_KEY, clearCompare, clearRecent, removeCompare, toggleCompare, useLocalList,
@@ -206,7 +207,7 @@ export function ProjectsPage({ navigateTo }) {
     <SiteLayout navigateTo={navigateTo} active="projects">
       <PageHero
         tone="discover"
-        eyebrow="New projects"
+        eyebrow={categoryLabel("new_projects")}
         title="New and under-construction projects"
         lede="Listings their owners, agents or builders have marked as part of a new project, grouped by project. Check the RERA registration before you book."
         crumbs={[{ label: "Home", to: "home" }, { label: "Projects" }]}

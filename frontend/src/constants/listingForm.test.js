@@ -30,9 +30,16 @@ describe("listing form rules", () => {
     expect(rent.purposes).toEqual(["rent", "lease"]);
     expect(LISTING_CATEGORIES.find((c) => c.key === "commercial").purposes).toEqual(["sale", "rent", "lease"]);
     expect(LISTING_CATEGORIES.filter((c) => c.purposes.includes("lease")).map((c) => c.key)).toEqual(["rent", "commercial"]);
-    // Open plot keeps the stored value "plot"; open land is its own type.
+    // Open Plot keeps the stored value "plot"; Open Land is its own type.
     expect(typesFor("plots").map((t) => [t.key, t.label])).toEqual([
-      ["plot", "Open plot"], ["open_land", "Open land"], ["agricultural_land", "Agricultural land"]]);
+      ["plot", "Open Plot"], ["open_land", "Open Land"], ["agricultural_land", "Agricultural Land"]]);
+    // Sell and Rent / Lease both offer Open Plot and Open Land next to homes.
+    for (const key of ["buy", "rent"]) {
+      const types = typesFor(key).map((t) => [t.key, t.label]);
+      expect(types).toEqual(expect.arrayContaining([["plot", "Open Plot"], ["open_land", "Open Land"]]));
+      expect(types.map(([k]) => k)).not.toContain("agricultural_land");
+      expect(types.map(([k]) => k)).toEqual(expect.arrayContaining(["apartment", "villa", "house", "builder_floor"]));
+    }
     expect(typesFor("commercial").every((t) => t.group === "commercial")).toBe(true);
   });
 
@@ -89,10 +96,32 @@ describe("listing form rules", () => {
     expect(fromListing({ ...listing, purpose: "use" }).legacyUse).toBe(true);
   });
 
+  it("reopens Open Plot / Open Land in the right category and keeps the type", () => {
+    for (const property_type of ["plot", "open_land"]) {
+      for (const purpose of ["rent", "lease"]) {
+        const l = { ...toPayload(base), id: 2, property_type, purpose, amenities: [] };
+        expect(categoryOfListing(l)).toBe("rent");
+        const f = fromListing(l);
+        expect(f.property_type).toBe(property_type);
+        expect(typesFor(f.category).some((t) => t.key === property_type)).toBe(true);
+        expect(purposesFor(f)).toContain(purpose);
+      }
+      const sale = { ...toPayload(base), id: 3, property_type, purpose: "sale", amenities: [] };
+      expect(categoryOfListing(sale)).toBe("plots");
+      expect(fromListing(sale).property_type).toBe(property_type);
+    }
+  });
+
   it("checks photo type and size in the browser", () => {
     expect(photoError({ name: "a.jpg", type: "image/jpeg", size: 1000 })).toBe("");
     expect(photoError({ name: "a.gif", type: "image/gif", size: 1000 })).toMatch(/JPG, PNG or WEBP/);
     expect(photoError({ name: "a.png", type: "image/png", size: 6 * 1024 * 1024 })).toMatch(/5 MB/);
+    // Other names / types browsers and Windows give real JPEGs are fine; the server checks content.
+    expect(photoError({ name: "scan.JFIF", type: "image/jpeg", size: 1000 })).toBe("");
+    expect(photoError({ name: "a.jpg", type: "image/pjpeg", size: 1000 })).toBe("");
+    expect(photoError({ name: "a.jpg", type: "", size: 1000 })).toBe("");
+    expect(photoError({ name: "a.heic", type: "image/heic", size: 1000 })).toMatch(/JPG, PNG or WEBP/);
+    expect(photoError({ name: "a.jpg", type: "image/jpeg", size: 0 })).toMatch(/empty/);
   });
 });
 

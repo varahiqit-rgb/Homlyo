@@ -265,7 +265,7 @@ function MyProperties({ navigateTo }) {
                   <div className="ls-row__body">
                     <h3 className="ls-row__title">{p.title}</h3>
                     <div className="ls-row__meta">
-                      <span>{displayLabel(p.property_type_display) || propertyTypeLabel(p.property_type)}</span>
+                      <span>{propertyTypeLabel(p.property_type) || displayLabel(p.property_type_display)}</span>
                       <span>{PURPOSE_LABELS[p.purpose] || displayLabel(p.purpose_display)}</span>
                       <span>{[p.locality, p.city].filter(Boolean).join(", ") || p.location}</span>
                       <span>Listed {formatDate(p.created_at)}</span>
@@ -275,9 +275,12 @@ function MyProperties({ navigateTo }) {
                       <Badge status={p.status === "available" ? "active" : "neutral"}>
                         {STATUS_LABEL[p.status] || p.status}
                       </Badge>
-                      <Badge status={p.verification_status}>
-                        {VERIFICATION_LABEL[p.verification_status] || "Verification"}
-                      </Badge>
+                      {/* Verification is a separate, opt-in service: no badge until requested. */}
+                      {p.verification_status !== "not_requested" && (
+                        <Badge status={p.verification_status}>
+                          {VERIFICATION_LABEL[p.verification_status] || "Verification"}
+                        </Badge>
+                      )}
                       {p.moderation_hold && <Badge status="warning">On hold: hidden from search</Badge>}
                       {services[p.id]?.assessment && (
                         <Badge status={services[p.id].assessment.status}>

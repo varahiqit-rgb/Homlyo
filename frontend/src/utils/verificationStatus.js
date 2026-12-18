@@ -64,7 +64,8 @@ export const docStatusLabel = (s) => DOC_STATUS[s]?.label || "Uploaded";
 
 /** The display state key for a property (+ its documents, when loaded). */
 export function verificationState(property, documents) {
-  const raw = property?.verification_status || (property?.is_verified ? "approved" : "pending");
+  // Verification is opt-in: no status means it was never requested.
+  const raw = property?.verification_status || (property?.is_verified ? "approved" : "not_requested");
   if (raw !== "rejected") return raw;
   const docs = documents || property?.documents || [];
   const summary = property?.document_summary;

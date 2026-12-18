@@ -39,7 +39,7 @@ describe("Dashboard Marketplace", () => {
     await screen.findByText("Office floor");
     const group = screen.getByRole("group", { name: /listing purpose/i });
     const labels = within(group).getAllByRole("button").map((b) => b.textContent);
-    expect(labels).toEqual(["All", "Buy", "Rent / Lease", "Commercial", "Plots & lands", "New projects", "Gated communities"]);
+    expect(labels).toEqual(["All", "Buy", "Rent / Lease", "Commercial", "Plots & Lands", "New Projects", "Gated Communities"]);
     expect(screen.queryByText(/in use/i)).toBeNull();
     fireEvent.click(within(group).getByRole("button", { name: "Rent / Lease" }));
     await waitFor(() => expect(lastQuery().get("category")).toBe("rent"));

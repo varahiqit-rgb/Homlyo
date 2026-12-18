@@ -20,11 +20,15 @@ const api = vi.hoisted(() => ({
   startAssessment: vi.fn(),
   getPaymentConfig: vi.fn(),
   getMyProfessional: vi.fn(),
+  requestVerification: vi.fn(),
+  shrinkPhoto: vi.fn(),
 }));
+vi.mock("../../../utils/photoPrep", () => ({ shrinkPhoto: api.shrinkPhoto }));
 vi.mock("../../../api/propertyApi", () => ({
   createProperty: api.createProperty, patchProperty: api.patchProperty,
   getPropertyDetails: api.getPropertyDetails, uploadPropertyImage: api.uploadPropertyImage,
   deletePropertyImage: api.deletePropertyImage, getEnquiryCounts: api.getEnquiryCounts,
+  requestVerification: api.requestVerification,
 }));
 vi.mock("../../../api/securityApi", () => ({
   getSecurityPlans: api.getSecurityPlans, startAssessment: api.startAssessment,
@@ -122,6 +126,39 @@ describe("Add Property wizard", { timeout: 20000 }, () => {
     expect(await screen.findByText(/isn't a JPG, PNG or WEBP image/i)).toBeTruthy();
   });
 
+  it("accepts .jfif / image/pjpeg JPEGs and makes a large phone photo smaller instead of refusing it", async () => {
+    const big = (name) => {
+      const f = new File(["x"], name, { type: "image/jpeg" });
+      Object.defineProperty(f, "size", { value: 7 * 1024 * 1024 });
+      return f;
+    };
+    const small = new File(["small"], "camera.jpg", { type: "image/jpeg" });
+    api.shrinkPhoto.mockImplementation(async (f) => (f.name === "camera.jpg" ? small : null));
+    await fillPlotListing();
+    type("Expected price", "4800000");
+    type("plot / land area", "2400");
+    next();
+    next(); // photos
+    const input = document.querySelector('input[type="file"]');
+    fireEvent.change(input, { target: { files: [
+      new File(["a"], "scan.jfif", { type: "image/jpeg" }),
+      new File(["b"], "old.jpg", { type: "image/pjpeg" }),
+      big("camera.jpg"),
+      big("huge.png"),
+    ] } });
+    expect(await screen.findByText(/"huge.png" is larger than 5 MB and couldn't be made smaller/)).toBeTruthy();
+    expect(api.shrinkPhoto).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/isn't a JPG, PNG or WEBP/)).toBeNull();
+    // Cover + 2 gallery photos: the .jfif, the pjpeg and the shrunk camera photo.
+    expect(screen.getAllByRole("button", { name: /^Remove / })).toHaveLength(3);
+    next();
+    fireEvent.click(screen.getByRole("button", { name: /publish listing/i }));
+    expect(await screen.findByText("Your listing is live")).toBeTruthy();
+    const uploaded = api.uploadPropertyImage.mock.calls.map((c) => c[1]);
+    expect(uploaded).toContain(small);
+    expect(uploaded.every((f) => f.size <= 5 * 1024 * 1024)).toBe(true);
+  });
+
   it("reviews, publishes, uploads photos and offers optional next steps", async () => {
     await fillPlotListing();
     type("Expected price", "4800000");
@@ -188,10 +225,17 @@ describe("Next steps", { timeout: 20000 }, () => {
     expect(await screen.findByText(/assessment requested/i)).toBeTruthy();
   });
 
-  it("sends verification to the document step, and Skip for now leaves", async () => {
+  it("offers verification only as an optional, not-started service; Skip for now leaves", async () => {
     const navigateTo = vi.fn();
     await reachNextSteps(navigateTo);
-    fireEvent.click(screen.getByRole("button", { name: /upload documents/i }));
+    expect(screen.getByText(/hasn't started and only starts if you request it/i)).toBeTruthy();
+    // Publishing is a normal listing: no verification request, no verification fields sent.
+    expect(api.requestVerification).not.toHaveBeenCalled();
+    const payload = api.createProperty.mock.calls.at(-1)[0];
+    const sent = payload instanceof FormData ? [...payload.keys()] : Object.keys(payload);
+    expect(sent.filter((k) => /verif/i.test(k))).toEqual([]);
+    expect(navigateTo).not.toHaveBeenCalledWith("verification", expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: /about verification/i }));
     expect(navigateTo).toHaveBeenCalledWith("verification", 42);
     fireEvent.click(screen.getByRole("button", { name: /skip for now/i }));
     expect(navigateTo).toHaveBeenCalledWith("my-properties");

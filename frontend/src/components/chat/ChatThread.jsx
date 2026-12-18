@@ -98,7 +98,9 @@ export default function ChatThread({ conversation, onUpdated, staff = false, com
   }, [id]);
 
   const poll = useCallback(async () => {
-    if (!id || !lastId.current) return;
+    // after=0 also covers a thread that had no messages yet (e.g. only a
+    // call): the first message from the other side still arrives.
+    if (!id) return;
     const data = await getMessages(id, lastId.current);
     if (data?.status) setStatus(data.status);
     const fresh = (data?.results || []).filter((m) => !m.mine);

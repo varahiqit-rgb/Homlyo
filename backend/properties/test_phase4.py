@@ -233,8 +233,13 @@ class GalleryTests(TestCase):
         self.assertEqual(r.status_code, 400)
         r = self.upload(self.owner, name="x.gif", ctype="image/gif")
         self.assertEqual(r.status_code, 400)
+        r = self.upload(self.owner, data=b"GIF89a not really", name="x.jpg", ctype="image/jpeg")
+        self.assertEqual(r.status_code, 400)  # not a real JPG, PNG or WEBP
+        # A real PNG saved with a .jpg name is a valid photo: accepted and
+        # stored under its real extension (test_listing_photos_verification).
         r = self.upload(self.owner, data=png_bytes(fmt="PNG"), name="x.jpg", ctype="image/jpeg")
-        self.assertEqual(r.status_code, 400)  # contents don't match the extension
+        self.assertEqual(r.status_code, 201)
+        self.assertTrue(PropertyImage.objects.get(pk=r.data["id"]).image.name.endswith(".png"))
         r = self.upload(self.owner, kind="video")
         self.assertEqual(r.status_code, 400)
         big = SimpleUploadedFile("big.png", b"0" * (5 * 1024 * 1024 + 1), content_type="image/png")

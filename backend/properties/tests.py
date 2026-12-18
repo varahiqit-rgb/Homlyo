@@ -53,6 +53,8 @@ class PropertyAccessTests(TestCase):
             owner=self.owner, title="Pending Plot", property_type="plot",
             purpose="sale", description="x" * 20, price=1, location="l", city="c",
             state="s", area=1, is_verified=False,
+            # The owner has requested verification (new rows default to not_requested).
+            verification_status="pending",
         )
 
     def auth(self, user):

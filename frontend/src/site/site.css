@@ -323,7 +323,6 @@ html.st-noscroll, body.st-noscroll { overflow: hidden; }
 .st-header.is-overlay .st-iconbtn { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
 /* the hero slides up under the transparent header */
 .st-page--overlay .hp-hero--full { margin-top: -68px; padding-top: calc(68px + clamp(2.2rem, 1rem + 3.5vw, 4.2rem)); min-height: 100vh; }
-.st-page--overlay .hp-slides__bar { top: calc(68px + 0.8rem); }
 
 /* Footer phone line */
 .st-footer__contact { margin-top: 1rem; }

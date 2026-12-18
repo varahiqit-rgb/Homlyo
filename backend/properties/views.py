@@ -896,7 +896,7 @@ class PropertyViewSet(viewsets.ModelViewSet):
             "property_resubmit", request=request, user=request.user,
             property_id=obj.id,
         )
-        email_events.send_property_submitted(obj)
+        email_events.send_property_verification_requested(obj)
         self._notify(obj.owner, "property", "Property resubmitted",
                      f'"{obj.title}" was resubmitted for verification.')
         return Response(

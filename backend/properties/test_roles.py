@@ -33,6 +33,9 @@ def make_property(owner, **extra):
     data = dict(
         owner=owner, title="Garden House", property_type="house", purpose="sale",
         description="d", price=100, location="l", city="Pune", state="MH", area=50,
+        # A listing whose owner has requested verification (the model default
+        # is not_requested); tests override it for other states.
+        verification_status="pending",
     )
     data.update(extra)
     return Property.objects.create(**data)

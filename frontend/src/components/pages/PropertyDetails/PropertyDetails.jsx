@@ -38,6 +38,7 @@ import { factRows } from "./factRows";
 import { RESIDENTIAL_TYPES } from "../../../constants/categories";
 import { openChat } from "../../../api/chatApi";
 import { displayLabel } from "../../../utils/displayLabel";
+import { propertyTypeLabel } from "../../../constants/finder";
 
 const VERIFY_UI = {
   approved: { icon: CheckCircle2, label: "Legally verified", tone: "verified" },
@@ -146,8 +147,8 @@ function PropertyDetails({ navigateTo }) {
     }
   };
 
-  const vStatus = property?.verification_status || (property?.is_verified ? "approved" : "pending");
-  const vui = VERIFY_UI[vStatus] || VERIFY_UI.pending;
+  const vStatus = property?.verification_status || (property?.is_verified ? "approved" : "not_requested");
+  const vui = VERIFY_UI[vStatus] || VERIFY_UI.not_requested;
   const listerWord = property?.listed_by === "builder" ? "builder" : property?.listed_by === "agent" ? "agent" : "owner";
 
   return (
@@ -252,7 +253,7 @@ function PropertyDetails({ navigateTo }) {
                 </div>
 
                 <dl className="ap-dl" style={{ marginTop: 16 }}>
-                  <div><dt>Type</dt><dd>{displayLabel(property.property_type_display) || property.property_type}</dd></div>
+                  <div><dt>Type</dt><dd>{propertyTypeLabel(property.property_type) || displayLabel(property.property_type_display) || property.property_type}</dd></div>
                   <div><dt>Purpose</dt><dd>{PURPOSE_LABELS[property.purpose] || displayLabel(property.purpose_display) || property.purpose}</dd></div>
                   <div><dt>Listing status</dt><dd>{{ available: "Available", sold: "Sold", rented: "Rented / leased" }[property.status] || property.status}</dd></div>
                   <div><dt>Listed</dt><dd>{formatDate(property.created_at)}</dd></div>

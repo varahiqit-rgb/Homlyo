@@ -40,19 +40,19 @@ export const HOME_CATEGORIES = Object.freeze([
   },
   {
     key: "plots",
-    label: "Plots & lands",
+    label: "Plots & Lands",
     Icon: LandPlot,
     description: "Open plots, open land and agricultural land.",
   },
   {
     key: "new_projects",
-    label: "New projects",
+    label: "New Projects",
     Icon: Layers,
     description: "Listings in newly launched or under-construction projects.",
   },
   {
     key: "gated",
-    label: "Gated communities",
+    label: "Gated Communities",
     Icon: ShieldCheck,
     description: "Properties inside gated, managed communities.",
   },
