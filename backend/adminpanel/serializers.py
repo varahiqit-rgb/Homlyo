@@ -85,12 +85,18 @@ class AdminUserDetailSerializer(AdminUserListSerializer):
         }
 
     def get_recent_properties(self, obj):
-        rows = obj.properties.order_by("-created_at")[:5]
+        rows = obj.properties.order_by("-created_at").prefetch_related("documents")[:5]
         return [
             {
                 "id": p.id, "title": p.title, "city": p.city,
                 "verification_status": p.verification_status,
                 "created_at": p.created_at,
+                # Type and review status only (admin follow-up: which required
+                # documents are missing or need correction). No file name, path
+                # or download link - those stay on the property detail views.
+                "documents": [
+                    {"doc_type": d.doc_type, "status": d.status} for d in p.documents.all()
+                ],
             }
             for p in rows
         ]
@@ -157,12 +163,16 @@ class AdminPropertyDetailSerializer(AdminPropertyListSerializer):
         read_only_fields = fields
 
     def get_owner(self, obj):
+        # Single-record view (audited in AdminPropertyDetailView.get): the
+        # full mobile is returned so an administrator can follow up with the
+        # owner. List endpoints (AdminPropertyListSerializer) carry no mobile.
         owner = obj.owner
         if owner is None:
             return None
         return {
             "id": owner.id, "name": owner.name, "email": owner.email,
-            "mobile": mask_phone(owner.mobile),
+            "mobile": owner.mobile or "",
+            "phone_country": owner.phone_country or "",
             "email_verified": owner.email_verified,
             "phone_verified": owner.phone_verified,
             "is_verified": owner.is_verified,

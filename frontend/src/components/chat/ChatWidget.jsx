@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, MessageCircle, Plus, X } from "lucide-react";
+import { ArrowLeft, Headset, Plus, X } from "lucide-react";
 
 import { useAuth } from "../../auth/AuthContext";
 import { OPEN_CHAT_EVENT, listConversations } from "../../api/chatApi";
@@ -203,7 +203,7 @@ export default function ChatWidget({ navigateTo }) {
         aria-expanded={open}
         aria-label={open ? "Close HOMLYO live chat" : `Open HOMLYO live chat${unread ? `, ${unread} unread` : ""}`}
       >
-        {open ? <X size={22} aria-hidden="true" /> : <MessageCircle size={22} aria-hidden="true" />}
+        {open ? <X size={22} aria-hidden="true" /> : <Headset size={22} aria-hidden="true" />}
         {!open && <span className="cw__label">Chat with us</span>}
         {!open && unread > 0 && <span className="cw__badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
       </button>

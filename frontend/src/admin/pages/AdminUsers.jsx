@@ -12,6 +12,7 @@ import { getUser, listUsers, updateUser } from "../adminApi";
 import { AdminTable, Alert, Check, Drawer, KeyValues, ListBody, Pagination } from "../components";
 import { date, dateTime, ROLE_LABELS } from "../format";
 import useAdminQuery from "../useAdminQuery";
+import { UserWhatsAppFollowup } from "../WhatsAppTemplateSection";
 
 const STAFF_ROLES = ["user", "legal_expert", "security_executive"];
 // Older / operator-created accounts may have no verification timestamp.
@@ -229,6 +230,8 @@ function UserDrawer({ id, me, onClose, onChanged }) {
               </ul>
             )}
           </section>
+
+          <UserWhatsAppFollowup user={u} />
 
           <section>
             <h3 className="adm-section-title">Role and access</h3>

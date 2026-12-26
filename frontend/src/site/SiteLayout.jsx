@@ -1,5 +1,6 @@
 import { useRef } from "react";
 
+import FloatingWhatsAppButton from "../components/common/FloatingWhatsAppButton";
 import { useSiteEffects } from "./effects";
 import { BackToTop } from "./Motion";
 import SiteFooter from "./SiteFooter";
@@ -18,6 +19,7 @@ export default function SiteLayout({ navigateTo, active, children, tone = "", ov
         {children}
       </main>
       <SiteFooter navigateTo={navigateTo} />
+      <FloatingWhatsAppButton />
       <BackToTop />
     </div>
   );

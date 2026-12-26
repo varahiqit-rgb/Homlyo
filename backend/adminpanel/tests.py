@@ -409,6 +409,92 @@ class AdminDataTests(AdminFixtureMixin):
         self.assertNotIn("source_ip", detail)
         self.assertNotIn("203.0.113.9", str(listing) + str(detail))
 
+    def test_property_detail_returns_owner_mobile_for_admin_followup(self):
+        # Single-record detail: the full mobile, so the admin can follow up.
+        detail = self.client.get(reverse("admin-property-detail", args=[self.property.id]))
+        self.assertEqual(detail.status_code, 200)
+        owner = detail.json()["owner"]
+        self.assertEqual(owner["mobile"], self.user.mobile)
+        self.assertIn("phone_country", owner)
+        # Existing owner fields are unchanged.
+        for key in ("id", "name", "email", "email_verified", "phone_verified",
+                    "is_verified", "is_active"):
+            self.assertIn(key, owner)
+
+    def test_user_detail_recent_properties_carry_document_type_and_status_only(self):
+        PropertyDocument.objects.create(property=self.property, doc_type="ownership",
+                                        file="property_documents/secret-deed.pdf",
+                                        original_name="secret-deed.pdf", status="needs_correction")
+        detail = self.client.get(reverse("admin-user-detail", args=[self.user.id])).json()
+        recent = next(p for p in detail["recent_properties"] if p["id"] == self.property.id)
+        self.assertEqual(recent["documents"], [{"doc_type": "ownership", "status": "needs_correction"}])
+        # Existing recent-property fields are unchanged.
+        for key in ("id", "title", "city", "verification_status", "created_at"):
+            self.assertIn(key, recent)
+        # No file name, storage path or download link.
+        self.assertNotIn("secret-deed", str(detail))
+        self.assertNotIn("download", str(detail))
+        # The user list carries no documents at all.
+        rows = self.client.get(reverse("admin-users") + "?q=uma").json()["results"]
+        self.assertNotIn("recent_properties", rows[0])
+        self.assertNotIn("documents", rows[0])
+
+    def test_non_admins_cannot_read_user_document_status(self):
+        PropertyDocument.objects.create(property=self.property, doc_type="ownership",
+                                        file="property_documents/x.pdf", status="uploaded")
+        url = reverse("admin-user-detail", args=[self.user.id])
+        self.client.credentials()
+        self.assertEqual(self.client.get(url).status_code, 401)
+        for who in (self.user, self.legal, self.security, self.staff_only):
+            with self.subTest(who=who.email):
+                self.as_user(who)
+                resp = self.client.get(url)
+                self.assertEqual(resp.status_code, 403)
+                self.assertNotIn("doc_type", resp.content.decode())
+
+    def test_property_lists_never_expose_owner_mobile(self):
+        for url in (reverse("admin-properties"), reverse("admin-verification-queue")):
+            with self.subTest(url=url):
+                body = self.client.get(url).json()
+                rows = [r for r in body["results"] if r["id"] == self.property.id]
+                self.assertEqual(len(rows), 1)
+                self.assertNotIn("mobile", rows[0]["owner"])
+                self.assertNotIn(self.user.mobile, str(body))
+        # The owner verification list keeps its masked phone.
+        owners = self.client.get(reverse("admin-owner-verification")).json()["results"]
+        row = next(o for o in owners if o["id"] == self.user.id)
+        self.assertIn("*", row["mobile"])
+        self.assertNotIn(self.user.mobile, str(owners))
+
+    def test_public_property_endpoints_never_expose_owner_mobile(self):
+        self.property.status = "available"
+        self.property.save(update_fields=["status"])
+        urls = ["/api/properties/properties/", f"/api/properties/properties/{self.property.id}/"]
+        viewer = make_user("viewer@example.com")
+        for who in (None, viewer):
+            if who is None:
+                self.client.credentials()
+            else:
+                self.as_user(who)
+            for url in urls:
+                with self.subTest(url=url, who=getattr(who, "email", "anonymous")):
+                    resp = self.client.get(url)
+                    self.assertLess(resp.status_code, 500)
+                    self.assertNotIn(self.user.mobile, resp.content.decode())
+
+    def test_non_admins_cannot_read_owner_mobile(self):
+        url = reverse("admin-property-detail", args=[self.property.id])
+        self.client.credentials()
+        anon = self.client.get(url)
+        self.assertEqual(anon.status_code, 401)
+        self.assertNotIn(self.user.mobile, anon.content.decode())
+        for who in (self.user, self.legal, self.security, self.staff_only):
+            with self.subTest(who=who.email):
+                self.as_user(who)
+                resp = self.client.get(url)
+                self.assertEqual(resp.status_code, 403)
+                self.assertNotIn(self.user.mobile, resp.content.decode())
+
     def test_enquiry_status_update(self):
         url = reverse("admin-enquiry-detail", args=[self.enquiry.id])
         self.assertEqual(self.client.patch(url, {"status": "contacted"}, format="json").status_code, 200)
@@ -510,6 +596,17 @@ class AdminAuditTests(AdminFixtureMixin):
         self.assertIn("role_to=legal_expert", out)
         self.assertIn("event=admin_enquiry_update outcome=ok", out)
         self.assertIn("event=admin_user_update outcome=denied", out)
+
+    def test_property_detail_view_is_audited(self):
+        # The detail view returns the owner's full mobile, so it is logged.
+        self.as_user(self.admin)
+        with self.assertLogs("homlyo.security", level="INFO") as logs:
+            self.client.get(reverse("admin-property-detail", args=[self.property.id]))
+        out = "\n".join(logs.output)
+        self.assertIn("event=admin_property_view outcome=ok", out)
+        self.assertIn(f"property_id={self.property.id}", out)
+        self.assertIn(f"user_id={self.admin.id}", out)
+        self.assertNotIn(self.user.mobile, out)
 
 
 # ============================================================

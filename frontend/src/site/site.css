@@ -311,7 +311,8 @@ html.st-noscroll, body.st-noscroll { overflow: hidden; }
   .st-totop, .hp-hero [class*="hero__float"], .hp-hero .hp-hero__badge { animation: none; }
   .st-progress { display: none; }
 }
-@media (max-width: 760px) { .st-totop { left: 12px; bottom: 84px; } }
+/* Above the floating WhatsApp button (styles/global.css .hm-wa-float: 84px + 48px + 12px gap). */
+@media (max-width: 760px) { .st-totop { left: 14px; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); } }
 
 /* ---------------------------------------------------------------- header over a photo hero (homepage) */
 .st-header { transition: box-shadow 0.3s, background 0.3s, border-color 0.3s, color 0.3s; }

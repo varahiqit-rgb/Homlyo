@@ -12,6 +12,8 @@ import useGate from "../useGate";
 import Visual from "../media/Visual";
 import CallHomlyo from "../../components/common/CallHomlyo";
 import { HOMLYO_PHONE } from "../../constants/contact";
+import WhatsAppButton from "../../components/common/WhatsAppButton";
+import { HOMLYO_WHATSAPP, SUPPORT_WHATSAPP_MESSAGE } from "../../utils/whatsappLink";
 import "./pages.css";
 import { displayLabel } from "../../utils/displayLabel";
 
@@ -296,6 +298,14 @@ export function SupportPage({ navigateTo }) {
                 <CallHomlyo className="pg-callus__link" label="Phone" />
               </p>
               <p className="st-muted st-small">Tap the number to call from your phone, or dial {HOMLYO_PHONE.local} from India.</p>
+              <p className="pg-callus__line">
+                <WhatsAppButton
+                  phone={`+${HOMLYO_WHATSAPP.number}`}
+                  message={SUPPORT_WHATSAPP_MESSAGE}
+                  label={`WhatsApp ${HOMLYO_WHATSAPP.display}`}
+                />
+              </p>
+              <p className="st-muted st-small">WhatsApp opens with a draft message. Review it and press Send to reach the HOMLYO team.</p>
             </div>
             <div className="st-card">
               <h2 className="st-h3"><MessagesSquare size={18} aria-hidden="true" /> Live chat</h2>

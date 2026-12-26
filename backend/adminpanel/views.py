@@ -290,7 +290,11 @@ class AdminPropertyDetailView(AdminAPIView):
         )
 
     def get(self, request, pk):
-        return Response(s.AdminPropertyDetailSerializer(self._get(pk)).data)
+        obj = self._get(pk)
+        # The owner's full mobile is shown here, so the view itself is audited.
+        log_security_event("admin_property_view", request=request, user=request.user,
+                           property_id=obj.pk, owner_id=obj.owner_id)
+        return Response(s.AdminPropertyDetailSerializer(obj).data)
 
     def patch(self, request, pk):
         obj = self._get(pk)

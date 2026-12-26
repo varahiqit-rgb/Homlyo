@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { submitEnquiry } from "../../api/contactApi";
 import CallHomlyo from "../common/CallHomlyo";
+import WhatsAppButton from "../common/WhatsAppButton";
+import { HOMLYO_WHATSAPP, SUPPORT_WHATSAPP_MESSAGE } from "../../utils/whatsappLink";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import { IconCheckCircle } from "./icons";
 import FaqSection from "./FaqSection";
@@ -147,7 +149,13 @@ export default function EnquirySection() {
               We reply using the contact details you give.
             </p>
             <p className="hm-form-card__call">
-              Prefer to talk? <CallHomlyo label="Call us on" />
+              Prefer to talk? <CallHomlyo label="Call us on" />{" "}
+              or{" "}
+              <WhatsAppButton
+                phone={`+${HOMLYO_WHATSAPP.number}`}
+                message={SUPPORT_WHATSAPP_MESSAGE}
+                label="message us on WhatsApp"
+              />
             </p>
             <form className="hm-form-grid" onSubmit={onSubmit} noValidate ref={formRef}>
               <div className="hm-field">

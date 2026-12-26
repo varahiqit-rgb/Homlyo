@@ -12,6 +12,7 @@ import { AdminTable, Alert, Check, Drawer, KeyValues, ListBody, Pagination } fro
 import { date, dateTime, humanize, money } from "../format";
 import { propertyTypeLabel } from "../../constants/finder";
 import useAdminQuery from "../useAdminQuery";
+import { PropertyWhatsAppFollowup } from "../WhatsAppTemplateSection";
 
 const VERIFICATION = ["pending", "in_review", "approved", "rejected"];
 const LISTING = ["available", "sold", "rented"];
@@ -233,6 +234,7 @@ function PropertyDrawer({ id, navigateTo, onClose, onChanged }) {
               <p className="adm-note">No owner on record.</p>
             )}
           </section>
+          <PropertyWhatsAppFollowup property={p} />
           <section>
             <h3 className="adm-section-title">Verification</h3>
             <KeyValues

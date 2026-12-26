@@ -45,7 +45,7 @@ def check_sms_and_currency(app_configs, **kwargs):
                 issues.append(Error(
                     f"WHATSAPP_ENABLED=True but {', '.join(missing)} is not set; WhatsApp "
                     "codes will be refused as unavailable.",
-                    hint="See 'WhatsApp OTP' in backend/README.md, or set WHATSAPP_ENABLED=False.",
+                    hint="See 'WhatsApp OTP' in the root README.md, or set WHATSAPP_ENABLED=False.",
                     id="homlyo.E102",
                 ))
         elif wa_provider in ("console", "locmem"):

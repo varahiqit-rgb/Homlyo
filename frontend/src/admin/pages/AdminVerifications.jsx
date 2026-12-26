@@ -10,6 +10,7 @@ import { errorMessageFrom } from "../../utils/apiErrors";
 import {
   decideVerification,
   getProperty,
+  getUser,
   listOwnerVerifications,
   listVerificationQueue,
   openDocument,
@@ -18,6 +19,7 @@ import {
 import { AdminTable, Alert, Check, Drawer, KeyValues, ListBody, Pagination, Tabs } from "../components";
 import { date, dateTime, humanize } from "../format";
 import useAdminQuery from "../useAdminQuery";
+import { PropertyWhatsAppFollowup, UserWhatsAppFollowup } from "../WhatsAppTemplateSection";
 
 // Mirrors properties.views.VERIFICATION_TRANSITIONS (the server enforces it).
 const DECISIONS = [
@@ -201,6 +203,7 @@ function VerificationDrawer({ id, onClose, onChanged }) {
               ))}
             </ul>
           </section>
+          <PropertyWhatsAppFollowup property={p} />
           <section>
             <h3 className="adm-section-title">Decision</h3>
             <div className="adm-actions">
@@ -274,6 +277,7 @@ function DocumentRow({ doc, onOpen, onReview }) {
 function OwnerList() {
   const [filters, setFilters] = useState({ state: "", q: "", page: 1 });
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState(null); // owner row from the list
   const query = useAdminQuery(() => listOwnerVerifications(filters), JSON.stringify(filters));
   const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value, page: 1 }));
 
@@ -312,6 +316,7 @@ function OwnerList() {
             <AdminTable
               caption="Owner verification"
               rows={rows}
+              onRowClick={(o) => setSelected(o)}
               columns={[
                 {
                   key: "name",
@@ -348,6 +353,70 @@ function OwnerList() {
           </>
         )}
       </ListBody>
+      {selected && <OwnerDrawer owner={selected} onClose={() => setSelected(null)} />}
     </Card>
+  );
+}
+
+/**
+ * Owner detail from the existing, audited GET /api/admin/users/{id}/ (full
+ * phone only here; the owner list keeps it masked). `owner` is the list row,
+ * used for the title and document counts while the record loads.
+ */
+function OwnerDrawer({ owner, onClose }) {
+  const detail = useAdminQuery(() => getUser(owner.id), `owner-${owner.id}`);
+  const u = detail.data;
+  return (
+    <Drawer open title={u?.name || owner.name || owner.email || "Owner"} subtitle={u?.email || owner.email} onClose={onClose}>
+      {detail.status === "loading" && !u && <ListSkeleton rows={4} />}
+      {detail.status === "error" && (
+        <ErrorState message={errorMessageFrom(detail.error, "Unable to load this owner.")} onRetry={detail.reload} />
+      )}
+      {detail.status !== "loading" && detail.status !== "error" && !u && (
+        <p className="adm-note">No account details were returned for this owner.</p>
+      )}
+      {u && (
+        <>
+          <section>
+            <h3 className="adm-section-title">Owner</h3>
+            <KeyValues
+              items={[
+                ["Name", u.name || "—"],
+                ["E-mail", u.email],
+                ["Phone", <span key="m" className="adm-mono">{u.mobile || "—"}</span>],
+                ["Account verified", <Check key="v" ok={u.is_verified} />],
+                ["E-mail OTP", <Check key="e" ok={u.email_verified} />],
+                ["Phone OTP", <Check key="p" ok={u.phone_verified} />],
+                ["Account active", <Check key="a" ok={u.is_active} />],
+              ]}
+            />
+          </section>
+          <section>
+            <h3 className="adm-section-title">Verification documents</h3>
+            <KeyValues
+              items={[
+                ["Identity docs", `${owner.identity_docs_verified ?? 0}/${owner.identity_docs ?? 0} verified`],
+                ["Ownership docs", `${owner.ownership_docs_verified ?? 0}/${owner.ownership_docs ?? 0} verified`],
+                ["Listings", `${owner.verified_property_count ?? 0}/${owner.property_count ?? 0} verified`],
+              ]}
+            />
+            {u.recent_properties?.length > 0 && (
+              <ul className="ap-list" style={{ marginTop: 12 }}>
+                {u.recent_properties.map((rp) => (
+                  <li key={rp.id} className="ap-listrow">
+                    <div className="ap-listrow__body">
+                      <strong>{rp.title}</strong>
+                      <small>{rp.city} · {date(rp.created_at)}</small>
+                    </div>
+                    <VerificationChip stateKey={verificationState(rp)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <UserWhatsAppFollowup user={u} />
+        </>
+      )}
+    </Drawer>
   );
 }

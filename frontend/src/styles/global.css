@@ -458,3 +458,52 @@ h4 {
   letter-spacing: 0.01em;
 }
 .hm-call__label { font-weight: 500; }
+
+/* ---------------- WhatsApp click-to-chat link (components/common/WhatsAppButton.jsx) */
+.hm-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: #0f7a43;
+  font-weight: 600;
+  text-decoration: none;
+}
+.hm-wa:hover .hm-wa__label,
+.hm-wa:focus-visible .hm-wa__label { text-decoration: underline; }
+.hm-wa[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.hm-wa.hm-btn { color: #fff; background: #0f7a43; border-color: #0f7a43; }
+.hm-wa.hm-btn:hover .hm-wa__label { text-decoration: none; }
+/* Floating public button: bottom-left, above the back-to-top button
+   (.st-totop) and under the Live Chat panel (.cw, z-index 90).
+   White with the green WhatsApp logo, so it never reads as the green
+   HOMLYO Live Chat launcher (bottom-right). */
+.hm-wa-float {
+  position: fixed;
+  left: 20px;
+  bottom: 76px;
+  z-index: 54;
+  min-height: 48px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--hm-border, #e6ddcf);
+  border-radius: var(--hm-radius-pill, 999px);
+  background: #fff;
+  color: var(--hm-text, #141824);
+  box-shadow: var(--hm-shadow-md);
+  transition: transform 0.2s;
+}
+.hm-wa-float .hm-wa__icon { width: 22px; height: 22px; color: #25d366; } /* WhatsApp brand green (logo) */
+.hm-wa-float:hover { transform: translateY(-2px); }
+.hm-wa-float:hover .hm-wa__label { text-decoration: none; }
+.hm-wa-float:focus-visible { outline: 3px solid var(--hm-glow, #5cc4a0); outline-offset: 2px; }
+/* Phones/small tablets: .st-totop sits at bottom 84px here to clear the
+   property page's fixed mobile bar (.pp-mbar). WhatsApp takes that slot and
+   back-to-top moves above it (site/site.css), so the two never overlap. */
+@media (max-width: 760px) {
+  .hm-wa-float { left: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 640px) {
+  .hm-wa-float { width: 48px; padding: 0; justify-content: center; }
+  .hm-wa-float .hm-wa__label { display: none; }
+}
+@media print { .hm-wa-float { display: none; } }
